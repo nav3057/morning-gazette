@@ -336,6 +336,52 @@ export async function clearAllState(): Promise<void> {
   }
 }
 
+/**
+ * Clears ONLY cached editions & browser CacheStorage (keeping user Blueprint, API key & Taste Profile).
+ */
+export async function clearEditionCacheOnly(): Promise<void> {
+  await clearStore("editions");
+  if (typeof window !== "undefined" && "caches" in window) {
+    try {
+      const names = await window.caches.keys();
+      await Promise.all(names.map((n) => window.caches.delete(n)));
+    } catch {
+      // ignore CacheStorage restrictions
+    }
+  }
+}
+
+/**
+ * Nuclear browser reset for fast debugging: wipes IndexedDB, CacheStorage, Service Workers, and web storage.
+ */
+export async function hardResetBrowserApp(): Promise<void> {
+  await clearAllState();
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.clear();
+      window.sessionStorage.clear();
+    } catch {
+      // ignore storage errors
+    }
+    if ("caches" in window) {
+      try {
+        const names = await window.caches.keys();
+        await Promise.all(names.map((n) => window.caches.delete(n)));
+      } catch {
+        // ignore
+      }
+    }
+    if ("serviceWorker" in navigator) {
+      try {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
 const REDACTED_EXPORT_SETTING_KEYS = new Set(["gemini_api_key"]);
 
 export async function exportAllState(): Promise<ExportedState> {

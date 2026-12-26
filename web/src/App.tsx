@@ -13,11 +13,13 @@ import {
 } from "./schema/blueprint";
 import {
   clearAllState,
+  clearEditionCacheOnly,
   createEmptyTasteProfile,
   exportAllState,
   getBlueprint,
   getSetting,
   getTasteProfile,
+  hardResetBrowserApp,
   importAllState,
   listEditions,
   listSnapshots,
@@ -446,6 +448,34 @@ export const App: React.FC = () => {
     if (!rawText.trim()) return null;
     const { blueprint: built } = parseAiContextResponse(rawText, { catalog });
     return built;
+  };
+
+  const handleClearEditionCache = async () => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await clearEditionCacheOnly();
+      if (blueprint) {
+        await compileWithBlueprint(blueprint, true, false);
+        setStatusMsg("Cleared edition & browser caches and rebuilt fresh from live daily_pool.json.");
+      } else {
+        setStatusMsg("Cleared local cache. Reloading fresh assets…");
+        window.location.reload();
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to clear cache.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleHardResetCache = async () => {
+    setBusy(true);
+    try {
+      await hardResetBrowserApp();
+    } finally {
+      window.location.reload();
+    }
   };
 
   const handleChangePoliticsBusiness = async (bias: PoliticsBusinessBias) => {
@@ -939,10 +969,13 @@ export const App: React.FC = () => {
           }}
           onSaveApiKeyInline={async (newKey) => {
             await handleSaveApiKey(newKey);
-            if (blueprint && !edition.is_demo && newKey.trim()) {
-              await compileWithBlueprint(blueprint, true, false, newKey);
+            if (newKey.trim()) {
+              const targetBp = blueprint || activeBlueprint;
+              await compileWithBlueprint(targetBp, true, false, newKey);
             }
           }}
+          onClearEditionCache={handleClearEditionCache}
+          onHardResetCache={handleHardResetCache}
           onChangePoliticsBusiness={
             blueprint && !edition.is_demo ? handleChangePoliticsBusiness : undefined
           }
@@ -1020,6 +1053,7 @@ export const App: React.FC = () => {
             onSaveApiKey={handleSaveApiKey}
             onFinishAndBuild={(bp, keyOverride) => compileWithBlueprint(bp, true, false, keyOverride)}
             onOpenDemo={handleOpenDemo}
+            onHardResetCache={handleHardResetCache}
           />
         </main>
       </div>

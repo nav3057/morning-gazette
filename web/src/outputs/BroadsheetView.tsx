@@ -14,7 +14,12 @@ import {
   type ThemeMode,
 } from "../schema/blueprint";
 import { resolveCitations } from "../engine/pipeline";
-import { detectAiProvider, getProviderDisplayName } from "../engine/geminiClient";
+import {
+  detectAiProvider,
+  getProviderDisplayName,
+  testAiApiKey,
+  type ApiKeyTestResult,
+} from "../engine/geminiClient";
 import { generateStoryDeepDive, type StoryDeepDiveResult } from "../engine/deepDive";
 import { getAutoLearningSummary } from "../editor/tasteProfile";
 import { MOOD_OPTIONS } from "../editor/moodEngine";
@@ -51,6 +56,8 @@ interface BroadsheetViewProps {
   onSaveEditorNote?: (note: string) => Promise<void>;
   onToggleFollowPodcast?: (showName: string) => Promise<void>;
   onMutePodcastShow?: (showName: string) => Promise<void>;
+  onClearEditionCache?: () => Promise<void>;
+  onHardResetCache?: () => Promise<void>;
   onOpenShare?: () => void;
   onRefreshEdition?: () => void;
   onQuickPersonalizeForExport?: (nextBlueprint: Blueprint) => Promise<Edition>;
@@ -96,6 +103,8 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   onSaveEditorNote,
   onToggleFollowPodcast,
   onMutePodcastShow,
+  onClearEditionCache,
+  onHardResetCache,
   onOpenShare,
   onRefreshEdition,
   onQuickPersonalizeForExport,
@@ -118,6 +127,9 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   const [studioUnlockConfirm, setStudioUnlockConfirm] = useState(false);
   const [inlineKeyInput, setInlineKeyInput] = useState(apiKey || "");
   const [inlineKeyBusy, setInlineKeyBusy] = useState(false);
+  const [keyTestBusy, setKeyTestBusy] = useState(false);
+  const [keyTestResult, setKeyTestResult] = useState<ApiKeyTestResult | null>(null);
+  const [showCacheMenu, setShowCacheMenu] = useState(false);
   const [editorNoteDraft, setEditorNoteDraft] = useState(blueprint?.editorial.editor_note || "");
   const [editorNoteBusy, setEditorNoteBusy] = useState(false);
   const [localSpeaking, setLocalSpeaking] = useState(false);
@@ -467,11 +479,60 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
               >
                 {epubBusy ? "Building…" : "Kindle .epub"}
               </button>
+              {(onClearEditionCache || onHardResetCache) && (
+                <div className="cache-menu-wrap">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-subtle"
+                    title="Clear cached edition or reset browser state"
+                    disabled={isRefreshing}
+                    onClick={() => setShowCacheMenu((v) => !v)}
+                  >
+                    ↻ Clear Cache
+                  </button>
+                  {showCacheMenu && (
+                    <div className="cache-popover">
+                      <div className="kicker" style={{ marginBottom: 6 }}>
+                        Quick Cache &amp; Debug Reset
+                      </div>
+                      {onClearEditionCache && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-dark"
+                          style={{ width: "100%", marginBottom: 6 }}
+                          disabled={isRefreshing}
+                          onClick={async () => {
+                            setShowCacheMenu(false);
+                            await onClearEditionCache();
+                          }}
+                        >
+                          Clear Cache &amp; Rebuild (Keep Setup &amp; Key)
+                        </button>
+                      )}
+                      {onHardResetCache && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          style={{ width: "100%" }}
+                          disabled={isRefreshing}
+                          onClick={async () => {
+                            setShowCacheMenu(false);
+                            await onHardResetCache();
+                          }}
+                        >
+                          Hard Reset All &amp; Reload (Fresh Start)
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
               <button
                 type="button"
                 className="btn btn-sm btn-subtle"
                 title="Editorial Desk & Settings"
                 onClick={() => {
+                  setShowCacheMenu(false);
                   setStudioUnlockConfirm(false);
                   setShowDeskDrawer(true);
                 }}
@@ -1611,8 +1672,26 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     className="text-input"
                     placeholder="Paste Gemini (AIza…), Groq (gsk_…), or OpenRouter (sk-or-…) free key"
                     value={inlineKeyInput}
-                    onChange={(e) => setInlineKeyInput(e.target.value)}
+                    onChange={(e) => {
+                      setInlineKeyInput(e.target.value);
+                      setKeyTestResult(null);
+                    }}
                   />
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={keyTestBusy || !inlineKeyInput.trim()}
+                    onClick={async () => {
+                      setKeyTestBusy(true);
+                      try {
+                        setKeyTestResult(await testAiApiKey(inlineKeyInput));
+                      } finally {
+                        setKeyTestBusy(false);
+                      }
+                    }}
+                  >
+                    {keyTestBusy ? "Testing…" : "Test Key"}
+                  </button>
                   <button
                     type="button"
                     className="btn btn-sm btn-dark"
@@ -1630,6 +1709,15 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     {inlineKeyBusy ? "Saving…" : "Save & Re-Edit"}
                   </button>
                 </div>
+                {keyTestResult && (
+                  <div
+                    className={`key-test-pill ${keyTestResult.ok ? "is-ok" : "is-err"}`}
+                    role="status"
+                  >
+                    {keyTestResult.ok ? "✓ " : "✕ "}
+                    {keyTestResult.message}
+                  </div>
+                )}
               </div>
             )}
 

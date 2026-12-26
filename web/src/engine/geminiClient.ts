@@ -2,14 +2,16 @@ import { GoogleGenAI } from "@google/genai";
 
 export const TEXT_FALLBACK_MODELS = [
   "gemini-3.1-flash-lite",
+  "gemini-3.1-flash-lite-preview",
   "gemini-2.5-flash-lite",
   "gemini-2.5-flash",
-  "gemini-4-helium",
+  "gemini-3-flash-preview",
 ] as const;
 
 export const TTS_FALLBACK_MODELS = [
+  "gemini-3.1-flash-tts-preview",
+  "gemini-2.5-flash-preview-tts",
   "gemini-3.8-flash-lite-tts",
-  "gemini-3.8-flash-tts",
 ] as const;
 
 export type AiProviderId = "gemini" | "groq" | "openrouter";
@@ -127,10 +129,83 @@ function extractJsonObject<T = Record<string, unknown>>(text: string): T {
 }
 
 function isRetryableModelError(err: unknown): boolean {
-  const msg = String(err || "");
-  return ["429", "503", "404", "RESOURCE_EXHAUSTED", "UNAVAILABLE", "NOT_FOUND"].some(
-    (code) => msg.includes(code)
-  );
+  const status = (err as { status?: number } | null)?.status;
+  if (status === 404 || status === 429 || status === 503 || status === 500) {
+    return true;
+  }
+  const msg = err instanceof Error ? err.message : String(err || "");
+  if (/API_KEY_INVALID|API key not valid|invalid api key|PERMISSION_DENIED/i.test(msg)) {
+    return false;
+  }
+  return [
+    "429",
+    "503",
+    "404",
+    "RESOURCE_EXHAUSTED",
+    "UNAVAILABLE",
+    "NOT_FOUND",
+    "not found for API version",
+    "is not supported for generateContent",
+    "overloaded",
+  ].some((code) => msg.toLowerCase().includes(code.toLowerCase()));
+}
+
+async function callGeminiRestOnce(
+  apiKey: string,
+  model: string,
+  prompt: string,
+  temperature: number,
+  maxOutputTokens = 8192
+): Promise<string> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent`;
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey.trim(),
+    },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature,
+        maxOutputTokens,
+      },
+    }),
+  });
+
+  if (!resp.ok) {
+    let errDetail = "";
+    try {
+      const errJson = (await resp.json()) as { error?: { message?: string; status?: string } };
+      errDetail = errJson?.error?.message || errJson?.error?.status || "";
+    } catch {
+      errDetail = await resp.text().catch(() => "");
+    }
+    const err = new Error(
+      `Gemini HTTP ${resp.status} (${model}): ${errDetail.slice(0, 180) || resp.statusText}`
+    ) as Error & { status?: number };
+    err.status = resp.status;
+    throw err;
+  }
+
+  const data = (await resp.json()) as {
+    candidates?: Array<{
+      content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+      finishReason?: string;
+    }>;
+  };
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  // Ignore any thinking-only parts on 2.5/3 reasoning models and take the JSON answer part
+  const textPart =
+    parts.filter((p) => !p.thought && typeof p.text === "string").map((p) => p.text).join("") ||
+    parts.map((p) => p.text || "").join("");
+  if (!textPart.trim()) {
+    throw new Error(`Gemini (${model}) returned an empty response.`);
+  }
+  return textPart;
 }
 
 export async function generateGeminiJson<T = Record<string, unknown>>(
@@ -139,16 +214,17 @@ export async function generateGeminiJson<T = Record<string, unknown>>(
   options?: {
     model?: string;
     temperature?: number;
+    maxOutputTokens?: number;
   }
 ): Promise<T> {
-  if (!apiKey.trim()) {
+  const trimmedKey = apiKey.trim();
+  if (!trimmedKey) {
     throw new Error("Missing API key.");
   }
-  const provider = detectAiProvider(apiKey);
+  const provider = detectAiProvider(trimmedKey);
   if (provider === "groq" || provider === "openrouter") {
-    return generateOpenAiCompatJson<T>(apiKey, prompt, provider, options?.temperature ?? 0.4);
+    return generateOpenAiCompatJson<T>(trimmedKey, prompt, provider, options?.temperature ?? 0.4);
   }
-  const ai = new GoogleGenAI({ apiKey: apiKey.trim() });
   const preferred = options?.model || TEXT_FALLBACK_MODELS[0];
   const models = [preferred, ...TEXT_FALLBACK_MODELS.filter((m) => m !== preferred)];
 
@@ -156,16 +232,14 @@ export async function generateGeminiJson<T = Record<string, unknown>>(
   for (const model of models) {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
-        const response = await ai.models.generateContent({
+        const rawText = await callGeminiRestOnce(
+          trimmedKey,
           model,
-          contents: prompt,
-          config: {
-            responseMimeType: "application/json",
-            temperature: options?.temperature ?? 0.4,
-            maxOutputTokens: 16384,
-          },
-        });
-        return extractJsonObject<T>(response.text || "");
+          prompt,
+          options?.temperature ?? 0.4,
+          options?.maxOutputTokens ?? 8192
+        );
+        return extractJsonObject<T>(rawText);
       } catch (err) {
         lastError = err;
         if (err instanceof SyntaxError && attempt === 0) {
@@ -179,6 +253,85 @@ export async function generateGeminiJson<T = Record<string, unknown>>(
     }
   }
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
+}
+
+export interface ApiKeyTestResult {
+  ok: boolean;
+  provider: string;
+  model?: string;
+  latencyMs: number;
+  message: string;
+}
+
+/**
+ * 10-token live connectivity test for Gemini, Groq, or OpenRouter keys right in the browser.
+ * Tells the user immediately which exact model responded or the exact HTTP reason it failed.
+ */
+export async function testAiApiKey(apiKey: string): Promise<ApiKeyTestResult> {
+  const trimmed = (apiKey || "").trim();
+  const providerLabel = getProviderDisplayName(trimmed);
+  const start = Date.now();
+  if (!trimmed) {
+    return {
+      ok: false,
+      provider: providerLabel,
+      latencyMs: 0,
+      message: "Paste an API key first (Gemini AIza…, Groq gsk_…, or OpenRouter sk-or-…).",
+    };
+  }
+
+  const provider = detectAiProvider(trimmed);
+  if (provider === "groq" || provider === "openrouter") {
+    try {
+      await generateOpenAiCompatJson(trimmed, 'Return ONLY JSON: {"ok": true}', provider, 0);
+      const ms = Date.now() - start;
+      return {
+        ok: true,
+        provider: providerLabel,
+        model: provider === "groq" ? "llama-3.3-70b-versatile" : "free-tier",
+        latencyMs: ms,
+        message: `Connected to ${providerLabel} in ${ms}ms!`,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        provider: providerLabel,
+        latencyMs: Date.now() - start,
+        message: formatFriendlyAiError(err, trimmed),
+      };
+    }
+  }
+
+  // Try each Gemini model in order so we can report the EXACT working model or failure
+  let lastErr: unknown = null;
+  for (const model of TEXT_FALLBACK_MODELS) {
+    try {
+      const txt = await callGeminiRestOnce(trimmed, model, 'Return ONLY JSON: {"ok": true}', 0, 64);
+      extractJsonObject(txt);
+      const ms = Date.now() - start;
+      return {
+        ok: true,
+        provider: providerLabel,
+        model,
+        latencyMs: ms,
+        message: `Connected! Model "${model}" responded in ${ms}ms.`,
+      };
+    } catch (err) {
+      lastErr = err;
+      if (isRetryableModelError(err)) {
+        continue;
+      }
+      break;
+    }
+  }
+
+  const rawDetail = lastErr instanceof Error ? lastErr.message : String(lastErr || "Unknown error");
+  return {
+    ok: false,
+    provider: providerLabel,
+    latencyMs: Date.now() - start,
+    message: `${formatFriendlyAiError(lastErr, trimmed)} [${rawDetail.slice(0, 120)}]`,
+  };
 }
 
 function decodeBase64ToBytes(b64: string): Uint8Array {

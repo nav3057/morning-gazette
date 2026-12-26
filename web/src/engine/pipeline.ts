@@ -1940,10 +1940,13 @@ export async function runFreshOnOpen(
   const localToday = new Date().toLocaleDateString("en-CA");
   const utcToday = new Date().toISOString().slice(0, 10);
 
-  const poolUrl = options?.poolUrl || "./daily_pool.json";
+  const basePoolUrl = options?.poolUrl || "./daily_pool.json";
+  const poolUrl = options?.forceRebuild
+    ? `${basePoolUrl}${basePoolUrl.includes("?") ? "&" : "?"}t=${Date.now()}`
+    : basePoolUrl;
   let pool: DailyPool | null = null;
   try {
-    const resp = await fetch(poolUrl);
+    const resp = await fetch(poolUrl, options?.forceRebuild ? { cache: "no-store" } : undefined);
     if (resp.ok) {
       pool = (await resp.json()) as DailyPool;
     }

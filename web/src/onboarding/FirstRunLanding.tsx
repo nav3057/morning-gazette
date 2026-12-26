@@ -5,6 +5,7 @@ import {
   type SourcesCatalog,
 } from "../schema/blueprint";
 import type { DemoOption } from "../personalize/studioPresets";
+import { testAiApiKey, type ApiKeyTestResult } from "../engine/geminiClient";
 import { AI_CONTEXT_PROMPT } from "./aiContextPrompt";
 
 type OnboardingStage = "intake" | "reveal" | "assess";
@@ -21,6 +22,7 @@ interface FirstRunLandingProps {
   onSaveApiKey: (key: string) => Promise<void>;
   onFinishAndBuild: (bp: Blueprint, keyOverride?: string) => Promise<void>;
   onOpenDemo: (demo: DemoOption) => void;
+  onHardResetCache?: () => Promise<void>;
 }
 
 const BIAS_OPTIONS: Array<{
@@ -81,6 +83,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
   onSaveApiKey,
   onFinishAndBuild,
   onOpenDemo,
+  onHardResetCache,
 }) => {
   const [stage, setStage] = useState<OnboardingStage>("intake");
   const [parsedBp, setParsedBp] = useState<Blueprint | null>(null);
@@ -106,6 +109,8 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
 
   // Quick Assessment controls
   const [keyDraft, setKeyDraft] = useState(apiKey);
+  const [keyTesting, setKeyTesting] = useState(false);
+  const [keyTestRes, setKeyTestRes] = useState<ApiKeyTestResult | null>(null);
   const [newVoiceInput, setNewVoiceInput] = useState("");
   const [newPodInput, setNewPodInput] = useState("");
 
@@ -465,6 +470,18 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
             >
               Or preview a sample edition first
             </button>
+            {onHardResetCache && (
+              <>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  className="link-quiet"
+                  onClick={() => void onHardResetCache()}
+                >
+                  ↻ Clear Local Cache &amp; Reload
+                </button>
+              </>
+            )}
           </div>
 
           {showExtOption && (
@@ -892,9 +909,36 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                   className="text-input"
                   placeholder="Paste any free key: Gemini (AIza…), Groq (gsk_…), or OpenRouter (sk-or-…) — auto-detected"
                   value={keyDraft}
-                  onChange={(e) => setKeyDraft(e.target.value)}
+                  onChange={(e) => {
+                    setKeyDraft(e.target.value);
+                    setKeyTestRes(null);
+                  }}
                 />
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={keyTesting || !keyDraft.trim()}
+                  onClick={async () => {
+                    setKeyTesting(true);
+                    try {
+                      setKeyTestRes(await testAiApiKey(keyDraft));
+                    } finally {
+                      setKeyTesting(false);
+                    }
+                  }}
+                >
+                  {keyTesting ? "Testing…" : "Test Key"}
+                </button>
               </div>
+              {keyTestRes && (
+                <div
+                  className={`key-test-pill ${keyTestRes.ok ? "is-ok" : "is-err"}`}
+                  role="status"
+                >
+                  {keyTestRes.ok ? "✓ " : "✕ "}
+                  {keyTestRes.message}
+                </div>
+              )}
               <p className="landing-muted" style={{ margin: "6px 0 0 0", fontSize: "0.78rem" }}>
                 Runs directly from your browser and stays in local IndexedDB — zero servers in
                 between. Both Google AI Studio and Groq offer generous free tiers with no credit card.

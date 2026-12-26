@@ -11,6 +11,15 @@ export default defineConfig({
       manifest: false,
       includeAssets: ["manifest.webmanifest", "icons/*", "demos/*.json"],
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
+        navigateFallbackDenylist: [
+          /daily_pool\.json/,
+          /sources_catalog\.json/,
+          /morning-gazette-chrome-extension\.zip/,
+          /\/demos\//,
+        ],
         globPatterns: ["**/*.{js,css,html,svg,png,woff2,json,mjs}"],
         globIgnores: ["**/daily_pool.json"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
