@@ -3,7 +3,7 @@ import path from "node:path";
 import JSZip from "jszip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { generateGeminiAudio } from "../engine/geminiClient";
-import { compileEditionFromPool } from "../engine/pipeline";
+import { compileEditionFromPool, runFreshOnOpen } from "../engine/pipeline";
 import { buildBlueprintFromResumeOrBio, inferBlueprintFromText } from "../onboarding/resumePdf";
 import { buildEpubUint8Array } from "../outputs/epubExport";
 import {
@@ -214,6 +214,139 @@ describe("Browser Pipeline, IndexedDB State, EPUB 3 Export, Demos & Resume Mappe
     const secHtml = await zip.file("OEBPS/sec_semiconductors.xhtml")!.async("string");
     expect(secHtml).toContain("Outside Your Bubble");
     expect(secHtml).toContain("Why selected:");
+    expect(secHtml).toContain('xml:lang="en"');
+
+    // Kindle strict-XML parity: strip control chars, avoid HTML4 named entities, distinct reader IDs
+    const edA: Edition = structuredClone(edition);
+    edA.reader_name = "Alex";
+    edA.editors_brief.headline = "Chip\u0007 Breakthrough\u000b";
+    const edB: Edition = structuredClone(edition);
+    edB.reader_name = "Morgan";
+
+    const [zipA, zipB] = await Promise.all([
+      JSZip.loadAsync(await buildEpubUint8Array(edA)),
+      JSZip.loadAsync(await buildEpubUint8Array(edB)),
+    ]);
+    const opfA = await zipA.file("OEBPS/content.opf")!.async("string");
+    const opfB = await zipB.file("OEBPS/content.opf")!.async("string");
+    const frontA = await zipA.file("OEBPS/p1_front.xhtml")!.async("string");
+    expect(frontA).not.toMatch(/[\x00-\x08\x0b\x0c\x0e-\x1f]/);
+    expect(frontA).not.toMatch(/&(middot|nbsp|mdash|ndash|larr|rarr|ldquo|rdquo|deg|bull);/);
+    expect(opfA).toContain("morning-gazette-");
+    expect(opfA).toContain("-alex");
+    expect(opfB).toContain("-morgan");
+    expect(opfA).not.toEqual(opfB);
+  });
+
+  it("runFreshOnOpen emits instant local interim edition before AI calls finish and keeps total calls <= 4", async () => {
+    const bp = createDefaultBlueprint();
+    bp.sections = [
+      {
+        slug: "semiconductors",
+        title: "Semiconductors",
+        source_domains: ["semiconductors"],
+        stories: 3,
+        include_podcasts: false,
+        outside_bubble_slot: true,
+        expires_at: null,
+      },
+      {
+        slug: "tech_ai",
+        title: "AI & Systems",
+        source_domains: ["tech_ai"],
+        stories: 3,
+        include_podcasts: false,
+        outside_bubble_slot: true,
+        expires_at: null,
+      },
+    ];
+    const nowIso = new Date().toISOString();
+    const pool: DailyPool = {
+      schema_version: "1.0",
+      generated_at: nowIso,
+      date: nowIso.slice(0, 10),
+      domains: {
+        semiconductors: { label: "Semiconductors", topic_keys: ["semiconductor_work"] },
+        tech_ai: { label: "AI & Systems", topic_keys: ["tech_ai"] },
+      },
+      items: [
+        makePoolItem(1, { domain: "semiconductors", source: "SemiEng" }),
+        makePoolItem(2, { domain: "semiconductors", source: "EETimes", title: "Wafer Metrology Speeds Up" }),
+        makePoolItem(3, { domain: "semiconductors", source: "Quanta", title: "Quantum Optics Noise Floor Drops" }),
+        makePoolItem(4, { domain: "tech_ai", source: "ArsTechnica", title: "Compiler Runtime Cuts Latency" }),
+        makePoolItem(5, { domain: "tech_ai", source: "IEEE", title: "Sparse Attention Reduces KV Cache" }),
+        makePoolItem(6, { domain: "tech_ai", source: "Nature", title: "Ocean Acoustics Maps Deep Currents" }),
+      ],
+      podcasts: [],
+      stats: {
+        feed_count: 2,
+        ok_feeds: 2,
+        failed_feeds: 0,
+        item_count: 6,
+        podcast_count: 0,
+        domain_count: 2,
+      },
+    };
+
+    const callOrder: string[] = [];
+    let geminiCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("daily_pool.json")) {
+        return new Response(JSON.stringify(pool), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.includes("open-meteo.com")) {
+        return new Response(JSON.stringify({}), { status: 200 });
+      }
+      if (url.includes("generativelanguage.googleapis.com")) {
+        geminiCalls += 1;
+        callOrder.push(`gemini_${geminiCalls}`);
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        sections: {},
+                        headline: "AI Morning Brief",
+                        paragraphs: ["Synthesized front brief [[semiconductors:1]]."],
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response("not found", { status: 404 });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const interimEditions: Edition[] = [];
+      const res = await runFreshOnOpen(bp, {
+        apiKey: "dummy-browser-key-for-pipeline-test",
+        forceRebuild: true,
+        onInterimEdition: (ed) => {
+          callOrder.push("interim");
+          interimEditions.push(ed);
+        },
+      });
+      expect(interimEditions).toHaveLength(1);
+      expect(interimEditions[0].llm_enhanced).toBe(false);
+      expect(callOrder[0]).toBe("interim");
+      expect(geminiCalls).toBeLessThanOrEqual(4);
+      expect(res.edition.llm_enhanced).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("validates all 3 zero-key demo editions and deterministic resume/bio mapper makes zero network calls", async () => {

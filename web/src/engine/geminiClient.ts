@@ -30,11 +30,36 @@ export function getProviderDisplayName(apiKey: string): string {
   return "Google Gemini";
 }
 
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number
+): Promise<Response> {
+  if (typeof AbortController === "undefined" || timeoutMs <= 0) {
+    return fetch(url, init);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (controller.signal.aborted) {
+      const timeoutErr = new Error(`Request timed out after ${Math.round(timeoutMs / 1000)}s`);
+      timeoutErr.name = "TimeoutError";
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function generateOpenAiCompatJson<T = Record<string, unknown>>(
   apiKey: string,
   prompt: string,
   provider: "groq" | "openrouter",
-  temperature = 0.4
+  temperature = 0.4,
+  timeoutMs = 25_000
 ): Promise<T> {
   const endpoint =
     provider === "groq"
@@ -48,28 +73,32 @@ async function generateOpenAiCompatJson<T = Record<string, unknown>>(
   let lastError: unknown = null;
   for (const model of models) {
     try {
-      const resp = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey.trim()}`,
-          ...(provider === "openrouter"
-            ? { "HTTP-Referer": typeof window !== "undefined" ? window.location.origin : "https://nav3057.github.io/morning-gazette/" }
-            : {}),
+      const resp = await fetchWithTimeout(
+        endpoint,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey.trim()}`,
+            ...(provider === "openrouter"
+              ? { "HTTP-Referer": typeof window !== "undefined" ? window.location.origin : "https://nav3057.github.io/morning-gazette/" }
+              : {}),
+          },
+          body: JSON.stringify({
+            model,
+            temperature,
+            response_format: { type: "json_object" },
+            messages: [
+              {
+                role: "system",
+                content: "You are a senior newspaper editor. Return ONLY valid JSON matching the requested schema.",
+              },
+              { role: "user", content: prompt },
+            ],
+          }),
         },
-        body: JSON.stringify({
-          model,
-          temperature,
-          response_format: { type: "json_object" },
-          messages: [
-            {
-              role: "system",
-              content: "You are a senior newspaper editor. Return ONLY valid JSON matching the requested schema.",
-            },
-            { role: "user", content: prompt },
-          ],
-        }),
-      });
+        timeoutMs
+      );
       if (!resp.ok) {
         const errBody = await resp.text().catch(() => "");
         const err = new Error(`${provider.toUpperCase()} HTTP ${resp.status}: ${errBody.slice(0, 140)}`);
@@ -104,6 +133,9 @@ export function formatFriendlyAiError(err: unknown, apiKey?: string): string {
   }
   if (/404|NOT_FOUND/i.test(raw)) {
     return `${provider} model unavailable for this key (404) — fell back cleanly to local edition.`;
+  }
+  if (/timed out|TimeoutError|AbortError/i.test(raw)) {
+    return `${provider} timed out — kept your fast local edition instead.`;
   }
   if (/Failed to fetch|NetworkError|CORS/i.test(raw)) {
     return `Could not reach ${provider} (network/offline) — compiled local edition instead.`;
@@ -147,6 +179,9 @@ function isRetryableModelError(err: unknown): boolean {
     "not found for API version",
     "is not supported for generateContent",
     "overloaded",
+    "timed out",
+    "TimeoutError",
+    "AbortError",
   ].some((code) => msg.toLowerCase().includes(code.toLowerCase()));
 }
 
@@ -155,26 +190,31 @@ async function callGeminiRestOnce(
   model: string,
   prompt: string,
   temperature: number,
-  maxOutputTokens = 8192
+  maxOutputTokens = 8192,
+  timeoutMs = 25_000
 ): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent`;
-  const resp = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey.trim(),
-    },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: {
-        responseMimeType: "application/json",
-        temperature,
-        maxOutputTokens,
+  const resp = await fetchWithTimeout(
+    url,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey.trim(),
       },
-    }),
-  });
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature,
+          maxOutputTokens,
+        },
+      }),
+    },
+    timeoutMs
+  );
 
   if (!resp.ok) {
     let errDetail = "";
@@ -283,7 +323,7 @@ export async function testAiApiKey(apiKey: string): Promise<ApiKeyTestResult> {
   const provider = detectAiProvider(trimmed);
   if (provider === "groq" || provider === "openrouter") {
     try {
-      await generateOpenAiCompatJson(trimmed, 'Return ONLY JSON: {"ok": true}', provider, 0);
+      await generateOpenAiCompatJson(trimmed, 'Return ONLY JSON: {"ok": true}', provider, 0, 12_000);
       const ms = Date.now() - start;
       return {
         ok: true,
@@ -306,7 +346,7 @@ export async function testAiApiKey(apiKey: string): Promise<ApiKeyTestResult> {
   let lastErr: unknown = null;
   for (const model of TEXT_FALLBACK_MODELS) {
     try {
-      const txt = await callGeminiRestOnce(trimmed, model, 'Return ONLY JSON: {"ok": true}', 0, 64);
+      const txt = await callGeminiRestOnce(trimmed, model, 'Return ONLY JSON: {"ok": true}', 0, 64, 12_000);
       extractJsonObject(txt);
       const ms = Date.now() - start;
       return {

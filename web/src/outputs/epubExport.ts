@@ -7,8 +7,11 @@ import {
 } from "../schema/blueprint";
 import { resolveCitations } from "../engine/pipeline";
 
+const XML_CTRL_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g;
+
 function esc(val: unknown): string {
   return String(val ?? "")
+    .replace(XML_CTRL_RE, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -93,7 +96,7 @@ a.ul { text-decoration: underline; }
 function xhtmlWrap(title: string, body: string): string {
   return `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en" lang="en">
 <head>
   <meta charset="utf-8" />
   <title>${esc(title)}</title>
@@ -316,7 +319,19 @@ ${briefs}
 
 export async function buildEpubZip(edition: Edition): Promise<JSZip> {
   const zip = new JSZip();
-  const bookId = `urn:uuid:morning-gazette-${edition.date}`;
+  const cleanReader = String(edition.reader_name || "").trim();
+  const readerSlug = cleanReader
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 32);
+  const bookId = readerSlug
+    ? `urn:uuid:morning-gazette-${edition.date}-${readerSlug}`
+    : `urn:uuid:morning-gazette-${edition.date}`;
+  const docTitle =
+    cleanReader && cleanReader.toLowerCase() !== "reader"
+      ? `${edition.title} — ${cleanReader} (${edition.date})`
+      : `${edition.title} (${edition.date})`;
   const modifiedIso = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 
   // 1. Mandatory uncompressed first entry for valid EPUB 3
@@ -356,7 +371,7 @@ export async function buildEpubZip(edition: Edition): Promise<JSZip> {
     "OEBPS/nav.xhtml",
     `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en" lang="en">
 <head>
   <meta charset="utf-8" />
   <title>Contents</title>
@@ -399,7 +414,7 @@ export async function buildEpubZip(edition: Edition): Promise<JSZip> {
     <meta name="dtb:uid" content="${esc(bookId)}" />
     <meta name="dtb:depth" content="1" />
   </head>
-  <docTitle><text>${esc(edition.title)} — ${esc(edition.date)}</text></docTitle>
+  <docTitle><text>${esc(docTitle)}</text></docTitle>
   <navMap>
 ${navPoints}
   </navMap>
@@ -431,7 +446,7 @@ ${navPoints}
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="BookId" xml:lang="en">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:identifier id="BookId">${esc(bookId)}</dc:identifier>
-    <dc:title>${esc(edition.title)} (${esc(edition.date)})</dc:title>
+    <dc:title>${esc(docTitle)}</dc:title>
     <dc:creator>${esc(edition.reader_name)}</dc:creator>
     <dc:language>en</dc:language>
     <meta property="dcterms:modified">${esc(modifiedIso)}</meta>

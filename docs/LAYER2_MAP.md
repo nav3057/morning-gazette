@@ -45,6 +45,6 @@
   - `manifest.json`, `analyzer.js`, `popup.html`, `popup.js`, `popup.css` — Packaged into `web/public/morning-gazette-chrome-extension.zip`. *(Chrome Web Store publishing deferred until 100 users.)*
 
 ## Verification & Quota Notes
-- **Tests (38 Vitest tests across 7 suites):** `cd web && npm test && npm run build`
+- **Tests (49 Vitest tests across 8 suites):** `cd web && npm test && npm run build`
 - **Gemini Quota (`gemini-3.1-flash-lite`):** `<= 4` calls/edition (~27K tokens); AI Studio Free Tier (~500 RPD / 15 RPM / 250K TPM, resets midnight PT); Pay-As-You-Go ~\$0.55/mo (excludes prompts from training).
 - **Deferred Milestones:** Step E Chrome Web Store at 100 users; monetization / newsletter forwarding email at 1,000 users.

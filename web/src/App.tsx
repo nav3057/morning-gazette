@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createDefaultBlueprint,
   type Blueprint,
@@ -154,7 +154,10 @@ export const App: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [sharedBanner, setSharedBanner] = useState<string | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
+  const [bgRefreshing, setBgRefreshing] = useState<boolean>(false);
   const [booting, setBooting] = useState<boolean>(true);
+  const [bootProgress, setBootProgress] = useState<string>("Opening your local newspaper…");
+  const [bootSlow, setBootSlow] = useState<boolean>(false);
   const [showStudio, setShowStudio] = useState<boolean>(false);
   const [studioTab, setStudioTab] = useState<StudioTab>("start");
   const [historyPreview, setHistoryPreview] = useState<HistoryAnalysisResult | null>(null);
@@ -163,6 +166,7 @@ export const App: React.FC = () => {
     hasHistory: false,
     hasBio: false,
   });
+  const compileRunIdRef = useRef<number>(0);
 
   const activeBlueprint = useMemo(() => {
     if (blueprint) return blueprint;
@@ -170,11 +174,49 @@ export const App: React.FC = () => {
     return createDefaultBlueprint();
   }, [blueprint, edition]);
 
+  // Surface an escape hatch on boot-splash if startup ever takes >4 seconds
   useEffect(() => {
-    (async () => {
+    if (!booting) {
+      setBootSlow(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setBootSlow(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, [booting]);
+
+  useEffect(() => {
+    const fetchCatalogOnce = async (): Promise<SourcesCatalog | null> => {
       try {
-        const [savedBp, savedKey, savedVerifiedModel, savedTheme, savedSnaps, savedTaste] = await Promise.all([
+        const catResp = await fetch("./sources_catalog.json");
+        if (catResp.ok) {
+          const catData = (await catResp.json()) as SourcesCatalog;
+          if (catData?.domains || catData?.allowed_domain_ids) {
+            setCatalog(catData);
+            return catData;
+          }
+        }
+      } catch {
+        // Offline fallback handled cleanly
+      }
+      return null;
+    };
+
+    const catalogPromise = fetchCatalogOnce();
+
+    (async () => {
+      let keepBootSplash = false;
+      try {
+        const [
+          savedBp,
+          savedEditions,
+          savedKey,
+          savedVerifiedModel,
+          savedTheme,
+          savedSnaps,
+          savedTaste,
+        ] = await Promise.all([
           getBlueprint(),
+          listEditions(),
           getSetting<string>("gemini_api_key"),
           getSetting<string>("verified_ai_model"),
           getSetting<ThemeMode>("active_theme"),
@@ -193,20 +235,13 @@ export const App: React.FC = () => {
           setTheme(savedTheme);
         }
 
-        // Fetch catalog up-front so #preset= domain allowlist validation uses live registry
-        let liveCatalog: SourcesCatalog | null = null;
-        try {
-          const catResp = await fetch("./sources_catalog.json");
-          if (catResp.ok) {
-            const catData = (await catResp.json()) as SourcesCatalog;
-            if (catData?.domains || catData?.allowed_domain_ids) {
-              liveCatalog = catData;
-              setCatalog(catData);
-            }
-          }
-        } catch {
-          // Offline fallback handled cleanly
-        }
+        const hasHashHandoff =
+          typeof window !== "undefined" &&
+          (window.location.hash.includes("history_profile=") ||
+            window.location.hash.includes("preset="));
+
+        // Only block boot on sources_catalog.json if a URL hash needs live domain validation
+        const liveCatalog = hasHashHandoff ? await catalogPromise : null;
 
         // Check for a synced Chrome Extension `#history_profile=` handoff (zero raw URLs)
         if (typeof window !== "undefined" && window.location.hash.includes("history_profile=")) {
@@ -248,21 +283,46 @@ export const App: React.FC = () => {
             } catch {
               // ignore history restrictions
             }
+            const runId = ++compileRunIdRef.current;
+            setBgRefreshing(true);
+            setBootProgress("Opening shared newspaper template…");
             try {
               const { edition: sharedEd } = await runFreshOnOpen(sharedBp, {
                 apiKey: savedKey || undefined,
                 forceRebuild: true,
+                onProgress: (msg) => {
+                  if (compileRunIdRef.current === runId) {
+                    setBootProgress(msg);
+                    setStatusMsg(`✨ ${msg}`);
+                  }
+                },
+                onInterimEdition: (interim) => {
+                  if (compileRunIdRef.current !== runId) return;
+                  interim.is_demo = true;
+                  setEdition(interim);
+                  setShowStudio(false);
+                  setBooting(false);
+                  setStatusMsg("✨ Opened shared template — AI Editor polishing in the background…");
+                },
               });
-              sharedEd.is_demo = true;
-              setEdition(sharedEd);
-              setShowStudio(false);
-              setStatusMsg(
-                `Opened shared newspaper template (${sharedBp.sections.length} sections). Drop your resume anytime to make it yours!`
-              );
+              if (compileRunIdRef.current === runId) {
+                sharedEd.is_demo = true;
+                setEdition(sharedEd);
+                setShowStudio(false);
+                setStatusMsg(
+                  `Opened shared newspaper template (${sharedBp.sections.length} sections). Drop your resume anytime to make it yours!`
+                );
+              }
             } catch {
-              setBlueprint(sharedBp);
-              setShowStudio(true);
-              setStudioTab("topics");
+              if (compileRunIdRef.current === runId) {
+                setBlueprint(sharedBp);
+                setShowStudio(true);
+                setStudioTab("topics");
+              }
+            } finally {
+              if (compileRunIdRef.current === runId) {
+                setBgRefreshing(false);
+              }
             }
             return;
           }
@@ -274,31 +334,86 @@ export const App: React.FC = () => {
         if (savedBp) {
           setBlueprint(savedBp);
           if (!savedTheme) setTheme(savedBp.presentation.theme);
-          // Fresh on Open
-          try {
-            const { edition: fresh, fromCache } = await runFreshOnOpen(savedBp, {
-              apiKey: savedKey || undefined,
-            });
-            setEdition(fresh);
+
+          // INSTANT BOOT: render cached edition in <50ms so returning readers NEVER stall on splash!
+          const cachedLatest = savedEditions[0] || null;
+          if (cachedLatest) {
+            setEdition(cachedLatest);
             setShowStudio(false);
-            if (!fromCache) {
-              setStatusMsg(
-                fresh.llm_enhanced
-                  ? `Compiled fresh AI-edited edition (${fresh.date}).`
-                  : fresh.llm_error
-                    ? `Key issue: ${fresh.llm_error}`
-                    : `Compiled fresh edition (${fresh.date}) locally.`
-              );
-            }
-          } catch {
-            // Daily pool may not exist yet in dev; stay in Studio with saved blueprint ready
-            setShowStudio(true);
+            setBooting(false);
+          } else {
+            keepBootSplash = true;
           }
+
+          // Background Fresh-on-Open check & progressive AI upgrade
+          const runId = ++compileRunIdRef.current;
+          setBgRefreshing(true);
+          if (cachedLatest) {
+            setStatusMsg("Checking for today's fresh edition…");
+          } else {
+            setBootProgress("Fetching today's daily news pool…");
+          }
+
+          void (async () => {
+            try {
+              const { edition: fresh, fromCache, poolError } = await runFreshOnOpen(savedBp, {
+                apiKey: savedKey || undefined,
+                onProgress: (msg) => {
+                  if (compileRunIdRef.current !== runId) return;
+                  setBootProgress(msg);
+                  if (cachedLatest) {
+                    setStatusMsg(`✨ ${msg} (you can read while it updates)`);
+                  }
+                },
+                onInterimEdition: (interim) => {
+                  if (compileRunIdRef.current !== runId) return;
+                  if (!cachedLatest) {
+                    setEdition(interim);
+                    setShowStudio(false);
+                    setBooting(false);
+                  }
+                  setStatusMsg(
+                    "✨ Showing fast local draft — AI Editor polishing today's briefing in the background…"
+                  );
+                },
+              });
+              if (compileRunIdRef.current !== runId) return;
+              setEdition(fresh);
+              setShowStudio(false);
+              setBooting(false);
+              if (fromCache) {
+                setStatusMsg(poolError || null);
+              } else {
+                setStatusMsg(
+                  fresh.llm_enhanced
+                    ? `Compiled fresh AI-edited edition (${fresh.date}).`
+                    : fresh.llm_error
+                      ? `Key issue: ${fresh.llm_error}`
+                      : `Compiled fresh edition (${fresh.date}) locally.`
+                );
+              }
+            } catch {
+              if (compileRunIdRef.current !== runId) return;
+              if (!cachedLatest) {
+                setShowStudio(true);
+                setBooting(false);
+              } else {
+                setStatusMsg("Offline — showing your latest local edition.");
+              }
+            } finally {
+              if (compileRunIdRef.current === runId) {
+                setBgRefreshing(false);
+              }
+            }
+          })();
+          return;
         }
       } catch {
         // Safe startup fallback
       } finally {
-        setBooting(false);
+        if (!keepBootSplash) {
+          setBooting(false);
+        }
       }
     })();
 
@@ -306,13 +421,6 @@ export const App: React.FC = () => {
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { demos?: DemoOption[] } | null) => {
         if (data?.demos?.length) setDemos(data.demos);
-      })
-      .catch(() => {});
-
-    fetch("./sources_catalog.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: SourcesCatalog | null) => {
-        if (data?.domains || data?.allowed_domain_ids) setCatalog(data);
       })
       .catch(() => {});
   }, []);
@@ -424,9 +532,12 @@ export const App: React.FC = () => {
     recordSnapshot = false,
     apiKeyOverride?: string
   ) => {
+    const runId = ++compileRunIdRef.current;
     setBusy(true);
+    setBgRefreshing(false);
     setErrorMsg(null);
     const effectiveKey = (apiKeyOverride !== undefined ? apiKeyOverride : apiKey).trim();
+    const hadNoEdition = !edition || showStudio;
     try {
       if (recordSnapshot && blueprint) {
         await pushSnapshot(blueprint, "Editorial Desk update");
@@ -441,7 +552,25 @@ export const App: React.FC = () => {
       const { edition: compiled } = await runFreshOnOpen(bp, {
         apiKey: effectiveKey || undefined,
         forceRebuild,
+        onProgress: (msg) => {
+          if (compileRunIdRef.current === runId) {
+            setStatusMsg(`✨ ${msg}`);
+          }
+        },
+        onInterimEdition:
+          hadNoEdition && effectiveKey
+            ? (interim) => {
+                if (compileRunIdRef.current !== runId) return;
+                setEdition(interim);
+                setShowStudio(false);
+                setSharedBanner(null);
+                setStatusMsg(
+                  "✨ Your paper is live — AI Editor is polishing briefs in the background…"
+                );
+              }
+            : undefined,
       });
+      if (compileRunIdRef.current !== runId) return;
       setEdition(compiled);
       setShowStudio(false);
       setSharedBanner(null);
@@ -453,13 +582,16 @@ export const App: React.FC = () => {
             : "Compiled personalized edition locally (key-free basic mode)."
       );
     } catch (err) {
+      if (compileRunIdRef.current !== runId) return;
       setErrorMsg(
         err instanceof Error
           ? `Blueprint saved! ${err.message}`
           : "Blueprint saved locally, but daily_pool.json could not be loaded."
       );
     } finally {
-      setBusy(false);
+      if (compileRunIdRef.current === runId) {
+        setBusy(false);
+      }
     }
   };
 
@@ -970,6 +1102,32 @@ export const App: React.FC = () => {
         <div className="boot-splash">
           <div className="kicker">Loading Local Edition</div>
           <h1 style={{ margin: "6px 0 0 0", letterSpacing: "0.06em" }}>THE MORNING GAZETTE</h1>
+          <p className="landing-muted" style={{ marginTop: 10 }}>
+            {bootProgress}
+          </p>
+          {bootSlow && (
+            <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 16, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="btn btn-sm btn-dark"
+                onClick={() => {
+                  compileRunIdRef.current += 1;
+                  setBgRefreshing(false);
+                  setShowStudio(true);
+                  setBooting(false);
+                }}
+              >
+                Open Setup
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => void handleHardResetCache()}
+              >
+                ↻ Reset Local Cache
+              </button>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -1005,7 +1163,7 @@ export const App: React.FC = () => {
           audioStyle={activeBlueprint.presentation.audio_style || "executive_5m"}
           apiKey={apiKey}
           verifiedModel={verifiedModel}
-          isRefreshing={busy}
+          isRefreshing={busy || bgRefreshing}
           onBackToSetup={() => {
             setStudioTab("start");
             setShowStudio(true);

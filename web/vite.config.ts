@@ -19,6 +19,8 @@ export default defineConfig({
           /sources_catalog\.json/,
           /morning-gazette-chrome-extension\.zip/,
           /\/demos\//,
+          /sw\.js$/,
+          /workbox-.*\.js$/,
         ],
         globPatterns: ["**/*.{js,css,html,svg,png,woff2,json,mjs}"],
         globIgnores: ["**/daily_pool.json"],

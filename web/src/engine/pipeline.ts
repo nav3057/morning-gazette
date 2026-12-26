@@ -995,6 +995,23 @@ function candidateToEditionArticle(cand: CandidateItem, sectionSlug: string, ind
   };
 }
 
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit | undefined,
+  timeoutMs: number
+): Promise<Response> {
+  if (typeof AbortController === "undefined" || timeoutMs <= 0) {
+    return fetch(url, init);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...(init || {}), signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function fetchWeatherForCity(
   cityName: string,
   lat: number,
@@ -1006,7 +1023,7 @@ export async function fetchWeatherForCity(
     `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
     `&temperature_unit=fahrenheit&timezone=auto&forecast_days=4`;
   try {
-    const resp = await fetch(url);
+    const resp = await fetchWithTimeout(url, undefined, 6_000);
     if (!resp.ok) return null;
     const data = (await resp.json()) as {
       current?: { temperature_2m?: number; apparent_temperature?: number; weather_code?: number };
@@ -1242,6 +1259,7 @@ export async function compileEditionFromPool(
     tasteProfile?: TasteProfile;
     seenKeys?: Set<string>;
     fetchWeather?: boolean;
+    onProgress?: (msg: string) => void;
   }
 ): Promise<Edition> {
   const todayStr = pool.date || new Date().toISOString().slice(0, 10);
@@ -1472,6 +1490,9 @@ export async function compileEditionFromPool(
   const moodCtx = resolveEditorialMood(blueprint, { tasteProfile, weather });
 
   // Stage 3: <= 1 AI call
+  if (apiKey) {
+    options?.onProgress?.("AI Managing Editor selecting today's stories…");
+  }
   const { selectedBySlug, stage3UsedAi, stage3Error } = await stage3ManagingEditor(
     finalistsBySlug,
     blueprint,
@@ -1819,9 +1840,11 @@ Return ONLY valid JSON:
       }
     };
 
-    for (const batch of batches) {
-      if (llmCalls >= 3) break;
-      await runStage4Batch(batch);
+    const maxStage4Batches = Math.max(0, 3 - llmCalls);
+    const batchesToRun = batches.slice(0, maxStage4Batches);
+    if (batchesToRun.length > 0) {
+      options?.onProgress?.("AI Editor synthesizing section briefs in parallel…");
+      await Promise.all(batchesToRun.map((batch) => runStage4Batch(batch)));
     }
   }
 
@@ -1874,6 +1897,7 @@ Return ONLY valid JSON:
   let frontParagraphs = detFrontParas;
 
   if (apiKey && llmCalls < 4 && populatedSecs.length > 0) {
+    options?.onProgress?.("Writing Front Page Morning Summary…");
     const frontContext = [
       buildCareerArcPromptLine(blueprint),
       blueprint.profile.cities.length
@@ -1992,6 +2016,8 @@ export async function runFreshOnOpen(
     apiKey?: string;
     forceRebuild?: boolean;
     poolUrl?: string;
+    onProgress?: (msg: string) => void;
+    onInterimEdition?: (edition: Edition) => void;
   }
 ): Promise<{ edition: Edition; fromCache: boolean; poolError?: string }> {
   const hasKey = Boolean(options?.apiKey?.trim());
@@ -1999,13 +2025,18 @@ export async function runFreshOnOpen(
   const localToday = new Date().toLocaleDateString("en-CA");
   const utcToday = new Date().toISOString().slice(0, 10);
 
+  options?.onProgress?.("Fetching today's daily news pool…");
   const basePoolUrl = options?.poolUrl || "./daily_pool.json";
   const poolUrl = options?.forceRebuild
     ? `${basePoolUrl}${basePoolUrl.includes("?") ? "&" : "?"}t=${Date.now()}`
     : basePoolUrl;
   let pool: DailyPool | null = null;
   try {
-    const resp = await fetch(poolUrl, options?.forceRebuild ? { cache: "no-store" } : undefined);
+    const resp = await fetchWithTimeout(
+      poolUrl,
+      options?.forceRebuild ? { cache: "no-store" } : undefined,
+      12_000
+    );
     if (resp.ok) {
       pool = (await resp.json()) as DailyPool;
     }
@@ -2050,11 +2081,27 @@ export async function runFreshOnOpen(
     getSeenKeys(14, true),
   ]);
 
+  // If an AI key is configured and caller wants an immediate readable draft, emit fast local edition first (<50ms)
+  if (hasKey && options?.onInterimEdition) {
+    try {
+      const interim = await compileEditionFromPool(pool, blueprint, {
+        tasteProfile,
+        seenKeys,
+        fetchWeather: false,
+      });
+      interim.pool_generated_at = pool.generated_at;
+      options.onInterimEdition(interim);
+    } catch {
+      // Non-fatal — full compile continues cleanly
+    }
+  }
+
   const edition = await compileEditionFromPool(pool, blueprint, {
     apiKey: options?.apiKey,
     tasteProfile,
     seenKeys,
     fetchWeather: true,
+    onProgress: options?.onProgress,
   });
   edition.blueprint_hash = bpHash;
   edition.pool_generated_at = pool.generated_at;
