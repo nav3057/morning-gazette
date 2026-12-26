@@ -9,14 +9,51 @@ import { resolveCitations } from "../engine/pipeline";
 
 const XML_CTRL_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g;
 
+function stripLoneSurrogates(input: string): string {
+  let out = "";
+  for (let i = 0; i < input.length; i += 1) {
+    const c = input.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      if (i + 1 < input.length) {
+        const next = input.charCodeAt(i + 1);
+        if (next >= 0xdc00 && next <= 0xdfff) {
+          out += input[i] + input[i + 1];
+          i += 1;
+        }
+      }
+    } else if (c < 0xdc00 || c > 0xdfff) {
+      out += input[i];
+    }
+  }
+  return out;
+}
+
 function esc(val: unknown): string {
-  return String(val ?? "")
+  return stripLoneSurrogates(String(val ?? ""))
     .replace(XML_CTRL_RE, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function safeSlug(raw: string, fallbackIdx: number): string {
+  const cleaned = String(raw || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 40);
+  return cleaned || `section_${fallbackIdx + 1}`;
+}
+
+function shortStableHash(input: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h.toString(36);
 }
 
 const EPUB_CSS = `
@@ -169,7 +206,10 @@ ${sourcesHtml}
   return xhtmlWrap(`${edition.title} — Front Page`, body);
 }
 
-function renderHubXhtml(edition: Edition): string {
+function renderHubXhtml(
+  edition: Edition,
+  slugBySection: Map<EditionSection, string>
+): string {
   const weatherLine = edition.weather
     ? `<p><strong>${esc(edition.weather.location)}:</strong> ${edition.weather.current_temp}${esc(edition.weather.unit_symbol)} (${esc(edition.weather.condition)}, H ${edition.weather.high}° / L ${edition.weather.low}°)</p>`
     : "";
@@ -194,8 +234,9 @@ function renderHubXhtml(edition: Edition): string {
     const right = secs[i + 1];
     const renderCell = (sec?: EditionSection) => {
       if (!sec) return `<td class="grid-cell"></td>`;
+      const slug = slugBySection.get(sec) || safeSlug(sec.slug, i);
       return `<td class="grid-cell">
-        <a href="sec_${esc(sec.slug)}.xhtml">
+        <a href="sec_${esc(slug)}.xhtml">
           <p class="kicker">${esc(sec.articles.length)} Stories</p>
           <p class="card-title">${esc(sec.title)}</p>
           <p class="card-hook">${esc(sec.hub_teaser)}</p>
@@ -205,18 +246,20 @@ function renderHubXhtml(edition: Edition): string {
     rows.push(`<tr>${renderCell(left)}${renderCell(right)}</tr>`);
   }
 
+  const infoContent = `${weatherLine}${secWeatherLine}${extraWeatherLines}${marketsLine}`;
+  const gridHtml =
+    rows.length > 0
+      ? `<table class="grid-table">\n  ${rows.join("\n")}\n</table>`
+      : `<p class="body-p">No sections available in today&#39;s edition.</p>`;
+
   const body = `
 <table class="nav-bar"><tr>
   <td><a class="ul" href="p1_front.xhtml">&#8592; Front Page</a></td>
   <td class="nav-right">Weather, Watchlist &amp; Sections</td>
 </tr></table>
-<div class="info-box">
-  ${weatherLine}${secWeatherLine}${extraWeatherLines}${marketsLine}
-</div>
-<p class="kicker">Today's Sections</p>
-<table class="grid-table">
-  ${rows.join("\n")}
-</table>
+${infoContent ? `<div class="info-box">\n  ${infoContent}\n</div>` : ""}
+<p class="kicker">Today&#39;s Sections</p>
+${gridHtml}
 `;
   return xhtmlWrap(`${edition.title} — Sections Hub`, body);
 }
@@ -291,6 +334,11 @@ function renderSectionXhtml(edition: Edition, sec: EditionSection): string {
     })
     .join("\n");
 
+  const storyGridHtml =
+    storyRows.length > 0
+      ? `<table class="grid-table">\n    ${storyRows.join("\n")}\n  </table>`
+      : `<p class="body-p">No fresh stories matched this section today.</p>`;
+
   const body = `
 <table class="nav-bar"><tr>
   <td><a class="ul" href="p2_hub.xhtml">&#8592; Sections Hub</a></td>
@@ -306,9 +354,7 @@ ${edSources}
     <td><a class="ul" href="p2_hub.xhtml">&#8592; Hub</a></td>
     <td class="nav-right">${esc(sec.title)} (${sec.articles.length} Stories)</td>
   </tr></table>
-  <table class="grid-table">
-    ${storyRows.join("\n")}
-  </table>
+  ${storyGridHtml}
 </div>
 
 ${briefs}
@@ -319,19 +365,21 @@ ${briefs}
 
 export async function buildEpubZip(edition: Edition): Promise<JSZip> {
   const zip = new JSZip();
-  const cleanReader = String(edition.reader_name || "").trim();
-  const readerSlug = cleanReader
+  const safeDate = (edition.date || "").trim() || new Date().toISOString().slice(0, 10);
+  const cleanReader = stripLoneSurrogates(String(edition.reader_name || "")).trim();
+  const asciiSlug = cleanReader
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 32);
+  const readerSlug = asciiSlug || (cleanReader ? `r-${shortStableHash(cleanReader)}` : "");
   const bookId = readerSlug
-    ? `urn:uuid:morning-gazette-${edition.date}-${readerSlug}`
-    : `urn:uuid:morning-gazette-${edition.date}`;
+    ? `urn:uuid:morning-gazette-${safeDate}-${readerSlug}`
+    : `urn:uuid:morning-gazette-${safeDate}`;
   const docTitle =
     cleanReader && cleanReader.toLowerCase() !== "reader"
-      ? `${edition.title} — ${cleanReader} (${edition.date})`
-      : `${edition.title} (${edition.date})`;
+      ? `${edition.title} — ${cleanReader} (${safeDate})`
+      : `${edition.title} (${safeDate})`;
   const modifiedIso = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 
   // 1. Mandatory uncompressed first entry for valid EPUB 3
@@ -348,23 +396,40 @@ export async function buildEpubZip(edition: Edition): Promise<JSZip> {
 </container>`
   );
 
+  // Deduplicate & sanitize section slugs so ZIP entry names & OPF/NCX IDs never collide
+  const newsSections = edition.sections.filter((s) => s.kind === "news");
+  const slugBySection = new Map<EditionSection, string>();
+  const usedSlugs = new Set<string>();
+  newsSections.forEach((sec, idx) => {
+    const base = safeSlug(sec.slug, idx);
+    let candidate = base;
+    let suffix = 2;
+    while (usedSlugs.has(candidate)) {
+      candidate = `${base}_${suffix}`;
+      suffix += 1;
+    }
+    usedSlugs.add(candidate);
+    slugBySection.set(sec, candidate);
+  });
+
   // 3. CSS + Content Chapters
   zip.file("OEBPS/style.css", EPUB_CSS);
   zip.file("OEBPS/p1_front.xhtml", renderFrontXhtml(edition));
-  zip.file("OEBPS/p2_hub.xhtml", renderHubXhtml(edition));
+  zip.file("OEBPS/p2_hub.xhtml", renderHubXhtml(edition, slugBySection));
 
-  const newsSections = edition.sections.filter((s) => s.kind === "news");
   for (const sec of newsSections) {
-    zip.file(`OEBPS/sec_${sec.slug}.xhtml`, renderSectionXhtml(edition, sec));
+    const slug = slugBySection.get(sec)!;
+    zip.file(`OEBPS/sec_${slug}.xhtml`, renderSectionXhtml(edition, sec));
   }
 
   // 4. nav.xhtml (EPUB 3 navigation)
   const navItems = [
     `<li><a href="p1_front.xhtml">Front Page Editorial</a></li>`,
     `<li><a href="p2_hub.xhtml">Weather, Watchlist &amp; Sections Hub</a></li>`,
-    ...newsSections.map(
-      (s) => `<li><a href="sec_${esc(s.slug)}.xhtml">${esc(s.title)}</a></li>`
-    ),
+    ...newsSections.map((s) => {
+      const slug = slugBySection.get(s)!;
+      return `<li><a href="sec_${esc(slug)}.xhtml">${esc(s.title || "Section")}</a></li>`;
+    }),
   ].join("\n      ");
 
   zip.file(
@@ -392,11 +457,14 @@ export async function buildEpubZip(edition: Edition): Promise<JSZip> {
   const navPoints = [
     { id: "p1", label: "Front Page Editorial", src: "p1_front.xhtml" },
     { id: "p2", label: "Sections Hub", src: "p2_hub.xhtml" },
-    ...newsSections.map((s) => ({
-      id: `sec_${s.slug}`,
-      label: s.title,
-      src: `sec_${s.slug}.xhtml`,
-    })),
+    ...newsSections.map((s) => {
+      const slug = slugBySection.get(s)!;
+      return {
+        id: `sec_${slug}`,
+        label: s.title || "Section",
+        src: `sec_${slug}.xhtml`,
+      };
+    }),
   ]
     .map(
       (pt, i) => `    <navPoint id="${esc(pt.id)}" playOrder="${i + 1}">
@@ -428,16 +496,16 @@ ${navPoints}
     `<item id="css" href="style.css" media-type="text/css" />`,
     `<item id="p1_front" href="p1_front.xhtml" media-type="application/xhtml+xml" />`,
     `<item id="p2_hub" href="p2_hub.xhtml" media-type="application/xhtml+xml" />`,
-    ...newsSections.map(
-      (s) =>
-        `<item id="sec_${esc(s.slug)}" href="sec_${esc(s.slug)}.xhtml" media-type="application/xhtml+xml" />`
-    ),
+    ...newsSections.map((s) => {
+      const slug = slugBySection.get(s)!;
+      return `<item id="sec_${esc(slug)}" href="sec_${esc(slug)}.xhtml" media-type="application/xhtml+xml" />`;
+    }),
   ].join("\n    ");
 
   const spineEntries = [
     `<itemref idref="p1_front" />`,
     `<itemref idref="p2_hub" />`,
-    ...newsSections.map((s) => `<itemref idref="sec_${esc(s.slug)}" />`),
+    ...newsSections.map((s) => `<itemref idref="sec_${esc(slugBySection.get(s)!)}" />`),
   ].join("\n    ");
 
   zip.file(

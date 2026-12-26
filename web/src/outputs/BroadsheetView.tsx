@@ -25,6 +25,7 @@ import { generateStoryDeepDive, type StoryDeepDiveResult } from "../engine/deepD
 import { getAutoLearningSummary } from "../editor/tasteProfile";
 import { MOOD_OPTIONS } from "../editor/moodEngine";
 import { downloadEditionEpub } from "./epubExport";
+import { KindleDeliveryModal, type KindleDeliveryTab } from "./KindleDeliveryModal";
 import {
   compileMorningAudioScript,
   isLocalSpeechSupported,
@@ -150,6 +151,8 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
 
   // Pre-PDF / Pre-EPUB Optional Personalization Quick-Check Modal
   const [exportModalMode, setExportModalMode] = useState<null | "pdf" | "epub">(null);
+  const [kindleModalOpen, setKindleModalOpen] = useState(false);
+  const [kindleModalTab, setKindleModalTab] = useState<KindleDeliveryTab>("instant");
   const [expName, setExpName] = useState("");
   const [expResearchDepth, setExpResearchDepth] = useState(40);
   const [expTone, setExpTone] = useState<EditorialTone>("economist_sharp");
@@ -490,9 +493,12 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 type="button"
                 className="btn btn-sm btn-dark"
                 disabled={epubBusy}
-                onClick={() => openExportModal("epub")}
+                onClick={() => {
+                  setKindleModalTab("instant");
+                  setKindleModalOpen(true);
+                }}
               >
-                {epubBusy ? "Building…" : "Kindle .epub"}
+                {epubBusy ? "Building…" : "Kindle Delivery"}
               </button>
               {(onClearEditionCache || onHardResetCache) && (
                 <div className="cache-menu-wrap">
@@ -1834,6 +1840,17 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 ))}
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-dark"
+                  onClick={() => {
+                    setShowDeskDrawer(false);
+                    setKindleModalTab("relay");
+                    setKindleModalOpen(true);
+                  }}
+                >
+                  Kindle Delivery (Instant &amp; Daily Autopilot)
+                </button>
                 {onRefreshEdition && (
                   <button
                     type="button"
@@ -1903,6 +1920,16 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
           </div>
         </div>
       )}
+
+      <KindleDeliveryModal
+        open={kindleModalOpen}
+        onClose={() => setKindleModalOpen(false)}
+        blueprint={effectiveBlueprint}
+        edition={edition}
+        initialTab={kindleModalTab}
+        onQuickPersonalizeForExport={onQuickPersonalizeForExport}
+        onOpenFullStudio={onBackToSetup}
+      />
 
       <PrintBroadsheet edition={edition} />
     </div>

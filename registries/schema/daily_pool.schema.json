@@ -95,11 +95,73 @@
         "failed_feeds": { "type": "integer", "minimum": 0 },
         "item_count": { "type": "integer", "minimum": 0 },
         "podcast_count": { "type": "integer", "minimum": 0 },
-        "domain_count": { "type": "integer", "minimum": 0 }
+        "domain_count": { "type": "integer", "minimum": 0 },
+        "ai_enriched_items": { "type": "integer", "minimum": 0 },
+        "ai_enriched_podcasts": { "type": "integer", "minimum": 0 }
       }
     }
   },
   "$defs": {
+    "AiBrief": {
+      "type": "object",
+      "required": ["headline", "hook", "paragraphs"],
+      "additionalProperties": false,
+      "properties": {
+        "headline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "hook": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "paragraphs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1200
+          }
+        },
+        "why_it_matters": {
+          "type": "string",
+          "maxLength": 400
+        }
+      }
+    },
+    "AiTakeaways": {
+      "type": "object",
+      "required": ["takeaways"],
+      "additionalProperties": false,
+      "properties": {
+        "guest": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "credibility": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "takeaways": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "verbatim_quote": {
+          "type": "string",
+          "maxLength": 400
+        }
+      }
+    },
     "CorroboratingSource": {
       "type": "object",
       "required": ["source", "title", "url"],
@@ -201,6 +263,9 @@
         },
         "is_peer_reviewed_journal": {
           "type": "boolean"
+        },
+        "ai_brief": {
+          "$ref": "#/$defs/AiBrief"
         }
       }
     },
@@ -291,6 +356,9 @@
             "minLength": 1,
             "maxLength": 60
           }
+        },
+        "ai_takeaways": {
+          "$ref": "#/$defs/AiTakeaways"
         }
       }
     }

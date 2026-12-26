@@ -1,0 +1,29 @@
+name = "morning-gazette-kindle-relay"
+main = "src/index.ts"
+compatibility_date = "2025-02-14"
+
+[triggers]
+crons = ["0 * * * *"]
+
+[vars]
+# Provider options: "mock" (local testing), "resend", or "ses"
+MAIL_PROVIDER = "mock"
+SENDER_EMAIL = "gazette@example.com"
+SENDER_NAME = "Morning Gazette"
+DAILY_POOL_URL = "https://nav3057.github.io/morning-gazette/daily_pool.json"
+ALLOWED_ORIGIN = "*"
+AWS_REGION = "us-east-1"
+
+# Create your D1 database with:
+#   npx wrangler d1 create morning-gazette-kindle
+# Then paste the returned database_id below and apply schema.sql:
+#   npx wrangler d1 execute morning-gazette-kindle --remote --file=schema.sql
+[[d1_databases]]
+binding = "DB"
+database_name = "morning-gazette-kindle"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# Configure secrets in Cloudflare (never commit secrets to wrangler.toml):
+#   Resend:     npx wrangler secret put RESEND_API_KEY
+#   Amazon SES: npx wrangler secret put AWS_ACCESS_KEY_ID
+#               npx wrangler secret put AWS_SECRET_ACCESS_KEY

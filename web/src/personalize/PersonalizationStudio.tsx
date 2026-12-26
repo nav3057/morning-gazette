@@ -6,6 +6,7 @@ import {
   type BlueprintCity,
   type BlueprintSection,
   type EcosystemLens,
+  type Edition,
   type EducationLevel,
   type SourcesCatalog,
   type TasteProfile,
@@ -52,6 +53,7 @@ import { HistoryReviewCard } from "./HistoryReviewCard";
 import { EcosystemStudioCard } from "./EcosystemStudioCard";
 import { StepTopicsView } from "./StepTopicsView";
 import { AdvancedFineTuneDrawer } from "./AdvancedFineTuneDrawer";
+import { KindleDeliveryModal, type KindleDeliveryTab } from "../outputs/KindleDeliveryModal";
 
 export type { StudioTab, DemoOption };
 
@@ -64,6 +66,7 @@ interface PersonalizationStudioProps {
   busy: boolean;
   initialTab?: StudioTab;
   hasActiveEdition: boolean;
+  edition?: Edition | null;
   sharedBanner?: string | null;
   historyPreview?: HistoryAnalysisResult | null;
   tasteProfile?: TasteProfile;
@@ -98,6 +101,7 @@ export const PersonalizationStudio: React.FC<PersonalizationStudioProps> = ({
   busy,
   initialTab = "start",
   hasActiveEdition,
+  edition,
   sharedBanner,
   historyPreview,
   tasteProfile,
@@ -128,6 +132,7 @@ export const PersonalizationStudio: React.FC<PersonalizationStudioProps> = ({
   const [previewPulse, setPreviewPulse] = useState(0);
   const [inlineToast, setInlineToast] = useState<string | null>(null);
   const [focusHighlight, setFocusHighlight] = useState<"share" | "ai" | null>(null);
+  const [kindleModalTab, setKindleModalTab] = useState<KindleDeliveryTab | null>(null);
 
   // Async action indicators
   const [lensExpanding, setLensExpanding] = useState(false);
@@ -1280,6 +1285,86 @@ export const PersonalizationStudio: React.FC<PersonalizationStudioProps> = ({
                 </div>
               )}
             </section>
+
+            {/* Automatic Daily Kindle Delivery (All 3 Options) */}
+            <section
+              id="studio-kindle-card"
+              className="paper-box"
+              style={{ gridColumn: "1 / -1" }}
+            >
+              <div className="section-header-bar" style={{ marginBottom: 8 }}>
+                <div>
+                  <p className="kicker">E-Ink Broadsheet · Instant or Automatic Daily Delivery</p>
+                  <h2 className="headline" style={{ fontSize: "1.22rem", marginBottom: 2 }}>
+                    Automatic Daily Kindle Delivery
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-dark"
+                  onClick={() => setKindleModalTab("relay")}
+                >
+                  Open Kindle Delivery Desk →
+                </button>
+              </div>
+              <p className="muted-meta" style={{ marginTop: 0, marginBottom: 12 }}>
+                Send your personalized newspaper to Kindle E-Ink right now or set up hands-free
+                daily morning delivery — pick whichever path fits you best:
+              </p>
+              <div className="kindle-studio-grid">
+                <div className="kindle-studio-tile">
+                  <div className="kicker" style={{ marginBottom: 2 }}>
+                    Option 1 · 10 sec
+                  </div>
+                  <strong>Instant Send (.epub)</strong>
+                  <p className="muted-meta" style={{ margin: "4px 0 10px 0" }}>
+                    Download today&apos;s strict EPUB 3 and drop it onto Amazon&apos;s official web
+                    uploader. Zero whitelisting.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => setKindleModalTab("instant")}
+                  >
+                    Instant Send →
+                  </button>
+                </div>
+                <div className="kindle-studio-tile">
+                  <div className="kicker" style={{ marginBottom: 2 }}>
+                    Option 2 · Path A (30 sec)
+                  </div>
+                  <strong>Daily Autopilot · Cloud Relay</strong>
+                  <p className="muted-meta" style={{ margin: "4px 0 10px 0" }}>
+                    Connect your local or Cloudflare Worker relay, whitelist once, and wake up to
+                    a fresh Kindle edition daily.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-dark"
+                    onClick={() => setKindleModalTab("relay")}
+                  >
+                    Configure Cloud Relay →
+                  </button>
+                </div>
+                <div className="kindle-studio-tile">
+                  <div className="kicker" style={{ marginBottom: 2 }}>
+                    Option 3 · Path B ($0 Forever)
+                  </div>
+                  <strong>Own Gmail / Apps Script</strong>
+                  <p className="muted-meta" style={{ margin: "4px 0 10px 0" }}>
+                    Generate a personalized <code>Code.gs</code> script that emails your Kindle
+                    directly from your own Google account.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => setKindleModalTab("apps_script")}
+                  >
+                    Generate Code.gs →
+                  </button>
+                </div>
+              </div>
+            </section>
           </div>
 
           {/* Collapsible Power-User Fine-Tune Drawer */}
@@ -1381,6 +1466,14 @@ export const PersonalizationStudio: React.FC<PersonalizationStudioProps> = ({
           </div>
         </div>
       </div>
+
+      <KindleDeliveryModal
+        open={kindleModalTab !== null}
+        onClose={() => setKindleModalTab(null)}
+        blueprint={draft}
+        edition={edition ?? null}
+        initialTab={kindleModalTab ?? "instant"}
+      />
     </div>
   );
 };

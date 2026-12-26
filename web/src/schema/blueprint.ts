@@ -144,6 +144,20 @@ export interface CorroboratingSource {
   summary?: string;
 }
 
+export interface PoolItemAiBrief {
+  headline: string;
+  hook: string;
+  paragraphs: string[];
+  why_it_matters?: string;
+}
+
+export interface PoolPodcastAiTakeaways {
+  guest?: string;
+  credibility?: string;
+  takeaways?: string[];
+  verbatim_quote?: string;
+}
+
 export interface PoolItem {
   id: string;
   title: string;
@@ -159,6 +173,7 @@ export interface PoolItem {
   snippet: string;
   corroborating_sources?: CorroboratingSource[];
   is_peer_reviewed_journal?: boolean;
+  ai_brief?: PoolItemAiBrief;
 }
 
 export interface PoolPodcastItem {
@@ -180,7 +195,10 @@ export interface PoolPodcastItem {
   audio_url?: string;
   guest?: string;
   topics?: string[];
+  ai_takeaways?: PoolPodcastAiTakeaways;
 }
+
+export type PoolPodcast = PoolPodcastItem;
 
 export interface DailyPool {
   schema_version: string;
@@ -197,6 +215,8 @@ export interface DailyPool {
     item_count: number;
     podcast_count: number;
     domain_count: number;
+    ai_enriched_items?: number;
+    ai_enriched_podcasts?: number;
   };
 }
 

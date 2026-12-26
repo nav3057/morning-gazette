@@ -15,8 +15,11 @@ import {
   buildResumeFollowUpAiPrompt,
   parseAiContextResponse,
 } from "./aiContextPrompt";
+import { EditorialBackdrop, PrintingPressBanner } from "./LandingEditorialChrome";
+import { FinishedArticleShowcase } from "./FinishedArticleShowcase";
 
 type OnboardingStage = "intake" | "reveal" | "assess";
+type SecondaryInputTab = "linkedin" | "ai_prompt" | null;
 
 interface FirstRunLandingProps {
   catalog: SourcesCatalog | null;
@@ -103,8 +106,76 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
   // LinkedIn walkthrough step animation (0..3 looping)
   const [animStep, setAnimStep] = useState<number>(0);
 
-  // Copy-paste AI Context Prompt state
-  const [showAiPromptBox, setShowAiPromptBox] = useState(false);
+  // Subtle pointer parallax for ambient editorial backdrop
+  const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const rafParallaxRef = useRef<number | null>(null);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  const todayDateline = React.useMemo(() => {
+    try {
+      return new Date()
+        .toLocaleDateString("en-US", {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        })
+        .toUpperCase();
+    } catch {
+      return "MORNING EDITION";
+    }
+  }, []);
+
+  const shortDateline = React.useMemo(() => {
+    try {
+      return new Date()
+        .toLocaleDateString("en-US", {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+        .toUpperCase();
+    } catch {
+      return "MORNING EDITION";
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (rafParallaxRef.current !== null) {
+        window.cancelAnimationFrame(rafParallaxRef.current);
+      }
+    };
+  }, []);
+
+  const handleBackdropPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const el = wrapRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
+    const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
+    if (rafParallaxRef.current !== null) {
+      window.cancelAnimationFrame(rafParallaxRef.current);
+    }
+    rafParallaxRef.current = window.requestAnimationFrame(() => {
+      setParallax({ x: nx, y: ny });
+      rafParallaxRef.current = null;
+    });
+  };
+
+  const handleBackdropPointerLeave = () => {
+    if (rafParallaxRef.current !== null) {
+      window.cancelAnimationFrame(rafParallaxRef.current);
+      rafParallaxRef.current = null;
+    }
+    setParallax({ x: 0, y: 0 });
+  };
+
+  // Compact Secondary Input Switcher state (collapsed by default on Stage 1)
+  const [secondaryTab, setSecondaryTab] = useState<SecondaryInputTab>(null);
   const [promptCopied, setPromptCopied] = useState(false);
   const [aiPasteText, setAiPasteText] = useState("");
 
@@ -130,14 +201,14 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Animate the LinkedIn "Save to PDF" mini walkthrough while on intake
+  // Animate the LinkedIn "Save to PDF" mini walkthrough only while its drawer is open
   useEffect(() => {
-    if (stage !== "intake") return;
+    if (stage !== "intake" || secondaryTab !== "linkedin") return;
     const id = window.setInterval(() => {
       setAnimStep((s) => (s + 1) % 4);
-    }, 2100);
+    }, 1950);
     return () => window.clearInterval(id);
-  }, [stage]);
+  }, [stage, secondaryTab]);
 
   // If Chrome Extension or shared preset injected a blueprint externally, jump straight to Reveal!
   useEffect(() => {
@@ -391,33 +462,167 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
   };
 
   return (
-    <div className="landing-wrap">
-      {/* Editorial Masthead */}
-      <header className="landing-masthead">
-        <div className="landing-edition-tag">
-          100% LOCAL-FIRST · ZERO ACCOUNTS · ZERO SERVER UPLOADS
-        </div>
-        <h1 className="landing-title">THE MORNING GAZETTE</h1>
-        <p className="landing-subtitle">
-          A calm, finite personal newspaper built strictly in your browser — primary research
-          journals, frontier podcasts, and signal-rich journalism tailored to your craft.
-        </p>
-      </header>
+    <div
+      ref={wrapRef}
+      className={`landing-wrap ${stage === "intake" ? "is-split-intake" : ""}`}
+      onPointerMove={handleBackdropPointerMove}
+      onPointerLeave={handleBackdropPointerLeave}
+    >
+      {/* Ambient Editorial Backdrop */}
+      <EditorialBackdrop
+        parallaxX={parallax.x}
+        parallaxY={parallax.y}
+        wide={stage === "intake"}
+      />
 
-      {externalNotice && (
-        <div className="landing-notice">{externalNotice}</div>
-      )}
-      {localError && (
-        <div className="landing-notice landing-notice-err">{localError}</div>
+      <div className="landing-foreground">
+      {/* Centered Masthead & 3-Step Stage Rail for Stage 2 ("reveal") & Stage 3 ("assess") */}
+      {stage !== "intake" && (
+        <>
+          <header className="landing-masthead masthead-enter">
+            <div className="masthead-rule-top" aria-hidden="true" />
+            <div className="landing-dateline-row">
+              <span className="landing-edition-tag">{todayDateline}</span>
+              <span className="landing-dateline-sep" aria-hidden="true">·</span>
+              <span className="landing-edition-tag">
+                100% LOCAL-FIRST · ZERO ACCOUNTS · ZERO SERVER UPLOADS
+              </span>
+            </div>
+            <h1 className="landing-title">THE MORNING GAZETTE</h1>
+            <p className="landing-subtitle">
+              A calm, finite personal newspaper built strictly in your browser — primary research
+              journals, frontier podcasts, and signal-rich journalism tailored to your craft.
+            </p>
+            <div className="masthead-rule-bottom" aria-hidden="true" />
+          </header>
+
+          <nav className="landing-stage-rail" aria-label="Onboarding steps">
+            {(
+              [
+                ["intake", "01", "Private Intake"],
+                ["reveal", "02", "Local Discovery"],
+                ["assess", "03", "Calibrate & Print"],
+              ] as const
+            ).map(([id, num, lbl], idx) => {
+              const stageOrder = stage === "reveal" ? 1 : 2;
+              const isCurrent = stage === id;
+              const isDone = idx < stageOrder;
+              return (
+                <div
+                  key={id}
+                  className={`stage-rail-step ${isCurrent ? "is-current" : ""} ${
+                    isDone ? "is-done" : ""
+                  }`}
+                  aria-current={isCurrent ? "step" : undefined}
+                >
+                  <span className="stage-rail-num">{isDone ? "✓" : num}</span>
+                  <span className="stage-rail-lbl">{lbl}</span>
+                </div>
+              );
+            })}
+          </nav>
+
+          {externalNotice && (
+            <div className="landing-notice">{externalNotice}</div>
+          )}
+          {localError && (
+            <div className="landing-notice landing-notice-err">{localError}</div>
+          )}
+        </>
       )}
 
-      {/* ==================== STAGE 1: CLEAN INTAKE ==================== */}
+      {/* ==================== STAGE 1: SINGLE-PAGE TWO-COLUMN SPLIT INTAKE ==================== */}
       {stage === "intake" && (
-        <section className="landing-stage fade-in-up">
-          <div className="landing-hero-grid">
-            {/* Primary Dropzone */}
+        <section className="landing-stage landing-split-grid">
+          {/* Left Column Primary Action & Onboarding Pane */}
+          <div className="landing-split-primary">
+            {/* Compact Letterpress Masthead */}
+            <header className="landing-masthead is-split-compact masthead-enter">
+              <div className="masthead-rule-top" aria-hidden="true" />
+              <div className="landing-dateline-row">
+                <span className="landing-edition-tag">{shortDateline}</span>
+                <span className="landing-dateline-sep" aria-hidden="true">·</span>
+                <span className="landing-edition-tag">
+                  100% LOCAL-FIRST · 0 BYTES UPLOADED
+                </span>
+              </div>
+              <h1 className="landing-title">THE MORNING GAZETTE</h1>
+              <p className="landing-subtitle">
+                A calm, finite personal newspaper built strictly in your browser — primary research
+                journals, frontier podcasts, and signal-rich journalism tailored to your craft.
+              </p>
+              <div className="masthead-rule-bottom" aria-hidden="true" />
+            </header>
+
+            {/* Compact 3-Step Stage Indicator */}
+            <nav className="landing-mini-steps" aria-label="Onboarding steps">
+              <span className="mini-step is-current" aria-current="step">
+                <span className="mini-step-num">01</span> Private Intake
+              </span>
+              <span className="mini-step-sep" aria-hidden="true">→</span>
+              <span className="mini-step">
+                <span className="mini-step-num">02</span> Local Discovery
+              </span>
+              <span className="mini-step-sep" aria-hidden="true">→</span>
+              <span className="mini-step">
+                <span className="mini-step-num">03</span> Calibrate &amp; Print
+              </span>
+            </nav>
+
+            {/* Ultra-Compact Local-First Micro-Flow Pill Strip */}
+            <div className="local-flow-strip" aria-label="Local-first editorial flow">
+              <span className="local-flow-pill">Resume / AI</span>
+              <span className="local-flow-arrow" aria-hidden="true">→</span>
+              <span className="local-flow-pill is-vault">
+                <svg
+                  className="local-flow-lock"
+                  viewBox="0 0 16 16"
+                  width="12"
+                  height="12"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="3.2"
+                    y="7"
+                    width="9.6"
+                    height="6.8"
+                    rx="1.2"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                  />
+                  <path
+                    d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                  />
+                </svg>
+                Browser Vault
+              </span>
+              <span className="local-flow-arrow" aria-hidden="true">→</span>
+              <span className="local-flow-pill">5-Screen Paper · Audio · Kindle</span>
+            </div>
+
+            {externalNotice && (
+              <div className="landing-notice">{externalNotice}</div>
+            )}
+            {localError && (
+              <div className="landing-notice landing-notice-err">{localError}</div>
+            )}
+
+            {busy && (
+              <PrintingPressBanner
+                compact
+                title="Loading Sample Broadsheet"
+                subtitle="Typesetting front page, primary journal picks, and Podcast Pulse…"
+              />
+            )}
+
+            {/* Primary Resume / LinkedIn PDF Dropzone */}
             <div
-              className={`landing-dropzone ${dragActive ? "is-dragging" : ""}`}
+              className={`landing-dropzone is-compact ${dragActive ? "is-dragging" : ""} ${
+                parseBusy ? "is-parsing" : ""
+              }`}
               onDragOver={(e) => {
                 e.preventDefault();
                 setDragActive(true);
@@ -438,6 +643,15 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 }
               }}
             >
+              {/* Letterpress corner registration brackets */}
+              <span className="drop-corner drop-corner-tl" aria-hidden="true" />
+              <span className="drop-corner drop-corner-tr" aria-hidden="true" />
+              <span className="drop-corner drop-corner-bl" aria-hidden="true" />
+              <span className="drop-corner drop-corner-br" aria-hidden="true" />
+
+              {/* Local PDF scanner beam active while reading locally */}
+              {parseBusy && <div className="drop-scan-beam" aria-hidden="true" />}
+
               <input
                 ref={fileInputRef}
                 type="file"
@@ -448,229 +662,343 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                   e.target.value = "";
                 }}
               />
-              <span className="landing-drop-kicker">Step 1 · Instant Private Setup</span>
+              <div className="drop-top-row">
+                <div className="drop-sheet-emblem" aria-hidden="true">
+                  <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
+                    <rect
+                      x="6"
+                      y="4"
+                      width="20"
+                      height="26"
+                      rx="1.5"
+                      className="drop-sheet-back"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                    />
+                    <path
+                      d="M10 6h12l6 6v18H10V6Z"
+                      className="drop-sheet-front"
+                      stroke="currentColor"
+                      strokeWidth="1.35"
+                    />
+                    <path
+                      d="M22 6v6h6M13.5 16h11M13.5 20h9M13.5 24h6.5"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                    />
+                  </svg>
+                </div>
+                <span className="landing-drop-kicker">Step 1 · Instant Private Setup</span>
+              </div>
               <h2 className="landing-drop-heading">
-                {parseBusy ? "Reading your PDF locally…" : "Drop your Resume or LinkedIn PDF"}
+                {parseBusy
+                  ? "Scanning your PDF locally…"
+                  : dragActive
+                    ? "Release to read locally in your browser"
+                    : "Drop your Resume or LinkedIn PDF"}
               </h2>
               <p className="landing-drop-desc">
                 Parsed 100% inside your browser via <code>pdf.js</code>. Zero bytes leave your
                 device — reveals your specialty, research depth, ecosystem, and cities in 2 seconds.
               </p>
-              <span className="btn btn-dark landing-drop-cta">
-                {parseBusy ? "Analyzing…" : "Choose Resume / LinkedIn PDF"}
-              </span>
+              <div className="drop-action-row">
+                <span className="btn btn-dark landing-drop-cta">
+                  {parseBusy ? "Reading Locally…" : "Choose Resume / LinkedIn PDF"}
+                </span>
+                <span className="drop-privacy-note">PDF stays in browser memory</span>
+              </div>
             </div>
 
-            {/* Looping Inline LinkedIn Export Animation */}
-            <div className="li-anim-card" aria-label="How to download your LinkedIn PDF in 3 clicks">
-              <div className="kicker" style={{ marginBottom: 8 }}>
-                How to grab your LinkedIn PDF (10 seconds)
-              </div>
-              <div className="li-mock-window">
-                <div className="li-mock-bar">
-                  <span className="li-dot" />
-                  <span className="li-dot" />
-                  <span className="li-dot" />
-                  <span className="li-mock-url">linkedin.com/in/your-profile</span>
-                </div>
-                <div className="li-mock-body">
-                  <div className="li-mock-header">
-                    <div className="li-avatar" />
-                    <div style={{ flex: 1 }}>
-                      <div className="li-line li-line-name" />
-                      <div className="li-line li-line-role" />
-                    </div>
-                  </div>
-                  <div className="li-mock-actions">
-                    <span className="li-pill li-pill-primary">Open to</span>
-                    <span className={`li-pill ${animStep === 1 ? "li-pill-pulse" : ""}`}>
-                      More ▾
+            {/* Compact Secondary Input Switcher */}
+            <div className="intake-alt-switcher">
+              <div className="intake-alt-bar">
+                <div className="intake-alt-tabs" role="tablist" aria-label="Alternative setup options">
+                  <button
+                    type="button"
+                    role="tab"
+                    id="tab-linkedin-guide"
+                    aria-selected={secondaryTab === "linkedin"}
+                    aria-controls="panel-linkedin-guide"
+                    className={`intake-alt-tab ${secondaryTab === "linkedin" ? "is-active" : ""}`}
+                    onClick={() => {
+                      setSecondaryTab((prev) => {
+                        const next = prev === "linkedin" ? null : "linkedin";
+                        if (next === "linkedin") setAnimStep(0);
+                        return next;
+                      });
+                    }}
+                  >
+                    <span>How to get LinkedIn PDF (10s)</span>
+                    <span className="intake-alt-chev" aria-hidden="true">
+                      {secondaryTab === "linkedin" ? "▴" : "▾"}
                     </span>
-                  </div>
-                  <div className={`li-dropdown ${animStep >= 1 && animStep <= 2 ? "is-open" : ""}`}>
-                    <div className="li-menu-item">Send profile in a message</div>
-                    <div className={`li-menu-item ${animStep === 2 ? "is-active" : ""}`}>
-                      <strong>Save to PDF</strong>
-                      {animStep === 2 && <span className="li-click-ring" />}
-                    </div>
-                  </div>
-                  <div className={`li-pdf-toast ${animStep === 3 ? "is-visible" : ""}`}>
-                    <span>📄 Profile.pdf saved — drop it on the left!</span>
-                  </div>
-                </div>
-              </div>
-              <ol className="li-steps-list">
-                <li className={animStep === 0 ? "is-current" : ""}>
-                  Open your <strong>LinkedIn Profile</strong>
-                </li>
-                <li className={animStep === 1 ? "is-current" : ""}>
-                  Click the <strong>More</strong> button under your headline
-                </li>
-                <li className={animStep === 2 ? "is-current" : ""}>
-                  Select <strong>Save to PDF</strong>
-                </li>
-                <li className={animStep === 3 ? "is-current" : ""}>
-                  Drag <code>Profile.pdf</code> straight onto this page
-                </li>
-              </ol>
-            </div>
-          </div>
+                  </button>
 
-          {/* Copy-Paste Tailored Prompt for ChatGPT / Claude / Gemini */}
-          <div className="ai-prompt-card">
-            <div className="ai-prompt-head">
-              <div>
-                <div className="kicker" style={{ marginBottom: 4 }}>
-                  No resume handy? Use what your AI already knows about you
+                  <button
+                    type="button"
+                    role="tab"
+                    id="tab-ai-prompt"
+                    aria-selected={secondaryTab === "ai_prompt"}
+                    aria-controls="panel-ai-prompt"
+                    className={`intake-alt-tab ${secondaryTab === "ai_prompt" ? "is-active" : ""}`}
+                    onClick={() =>
+                      setSecondaryTab((prev) => (prev === "ai_prompt" ? null : "ai_prompt"))
+                    }
+                  >
+                    <span>No resume? Copy AI Prompt</span>
+                    <span className="intake-alt-chev" aria-hidden="true">
+                      {secondaryTab === "ai_prompt" ? "▴" : "▾"}
+                    </span>
+                  </button>
                 </div>
-                <h3 style={{ margin: 0, fontSize: "1.08rem" }}>
-                  Copy-Paste Prompt for ChatGPT, Claude, or Gemini
-                </h3>
-                <p className="landing-muted" style={{ margin: "4px 0 0 0" }}>
-                  Paste this prompt into your preferred AI app, then paste its reply right here for
-                  an instant, deeply calibrated personal brief.
-                </p>
-              </div>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+
                 <button
                   type="button"
-                  className="btn btn-dark"
+                  className={`btn btn-sm intake-quick-copy ${promptCopied ? "btn-dark" : ""}`}
                   onClick={() => {
                     void handleCopyPrompt();
-                    setShowAiPromptBox(true);
+                    setSecondaryTab("ai_prompt");
                   }}
                 >
-                  {promptCopied ? "✓ Prompt Copied!" : "Copy Tailored Prompt"}
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => setShowAiPromptBox((v) => !v)}
-                >
-                  {showAiPromptBox ? "Hide" : "Paste Reply"}
+                  {promptCopied ? "✓ Copied!" : "Copy AI Prompt"}
                 </button>
               </div>
-            </div>
 
-            {showAiPromptBox && (
-              <div className="ai-prompt-body fade-in-up">
-                <details className="ai-prompt-preview">
-                  <summary>View prompt copied to clipboard</summary>
-                  <pre>{AI_CONTEXT_PROMPT}</pre>
-                </details>
-                <label className="kicker" htmlFor="ai-context-paste" style={{ display: "block", marginTop: 10 }}>
-                  Paste your AI app&apos;s reply here:
-                </label>
-                <textarea
-                  id="ai-context-paste"
-                  className="text-input ai-paste-area"
-                  rows={5}
-                  placeholder='Paste the JSON or profile summary from ChatGPT, Claude, or Gemini here…'
-                  value={aiPasteText}
-                  onChange={(e) => setAiPasteText(e.target.value)}
-                />
-                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+              {/* Drawer 1: Animated LinkedIn 4-Step Walkthrough */}
+              {secondaryTab === "linkedin" && (
+                <div
+                  id="panel-linkedin-guide"
+                  role="tabpanel"
+                  aria-labelledby="tab-linkedin-guide"
+                  className="intake-alt-drawer fade-in-up"
+                >
+                  <div
+                    className="li-anim-card is-compact"
+                    aria-label="How to download your LinkedIn PDF in 3 clicks"
+                  >
+                    <div className="li-mock-window">
+                      <div className="li-mock-bar">
+                        <span className="li-dot" />
+                        <span className="li-dot" />
+                        <span className="li-dot" />
+                        <span className="li-mock-url">linkedin.com/in/your-profile</span>
+                      </div>
+                      <div className="li-mock-body">
+                        <div className="li-mock-header">
+                          <div className="li-avatar" />
+                          <div style={{ flex: 1 }}>
+                            <div className="li-line li-line-name" />
+                            <div className="li-line li-line-role" />
+                          </div>
+                        </div>
+                        <div className="li-mock-actions">
+                          <span className="li-pill li-pill-primary">Open to</span>
+                          <span className={`li-pill ${animStep === 1 ? "li-pill-pulse" : ""}`}>
+                            More ▾
+                          </span>
+                        </div>
+                        <div
+                          className={`li-dropdown ${animStep >= 1 && animStep <= 2 ? "is-open" : ""}`}
+                        >
+                          <div className="li-menu-item">Send profile in a message</div>
+                          <div className={`li-menu-item ${animStep === 2 ? "is-active" : ""}`}>
+                            <strong>Save to PDF</strong>
+                            {animStep === 2 && <span className="li-click-ring" />}
+                          </div>
+                        </div>
+                        <div className={`li-pdf-toast ${animStep === 3 ? "is-visible" : ""}`}>
+                          <span>📄 Profile.pdf saved — drop it above!</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="li-steps-col">
+                      <div className="kicker" style={{ marginBottom: 6 }}>
+                        4-Step Export (10 seconds)
+                      </div>
+                      <ol className="li-steps-list">
+                        <li className={animStep === 0 ? "is-current" : ""}>
+                          Open your <strong>LinkedIn Profile</strong>
+                        </li>
+                        <li className={animStep === 1 ? "is-current" : ""}>
+                          Click <strong>More</strong> under your headline
+                        </li>
+                        <li className={animStep === 2 ? "is-current" : ""}>
+                          Select <strong>Save to PDF</strong>
+                        </li>
+                        <li className={animStep === 3 ? "is-current" : ""}>
+                          Drag <code>Profile.pdf</code> onto the dropzone above
+                        </li>
+                      </ol>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Drawer 2: ChatGPT / Claude / Gemini Copy-Paste Prompt & Textarea */}
+              {secondaryTab === "ai_prompt" && (
+                <div
+                  id="panel-ai-prompt"
+                  role="tabpanel"
+                  aria-labelledby="tab-ai-prompt"
+                  className="intake-alt-drawer fade-in-up"
+                >
+                  <div className="intake-ai-drawer">
+                    <div className="intake-ai-head">
+                      <div>
+                        <div className="kicker" style={{ marginBottom: 2 }}>
+                          ChatGPT · Claude · Gemini
+                        </div>
+                        <p className="landing-muted" style={{ margin: 0, fontSize: "0.79rem" }}>
+                          Paste our prompt into your AI app, then paste its reply below for an
+                          instant, deeply calibrated personal brief.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-dark"
+                        onClick={() => void handleCopyPrompt()}
+                      >
+                        {promptCopied ? "✓ Prompt Copied!" : "Copy Tailored Prompt"}
+                      </button>
+                    </div>
+
+                    <details className="ai-prompt-preview" style={{ marginTop: 8 }}>
+                      <summary>View prompt copied to clipboard</summary>
+                      <pre>{AI_CONTEXT_PROMPT}</pre>
+                    </details>
+
+                    <label
+                      className="kicker"
+                      htmlFor="ai-context-paste"
+                      style={{ display: "block", marginTop: 10 }}
+                    >
+                      Paste your AI app&apos;s reply here:
+                    </label>
+                    <textarea
+                      id="ai-context-paste"
+                      className="text-input ai-paste-area"
+                      rows={4}
+                      placeholder="Paste the JSON or profile summary from ChatGPT, Claude, or Gemini here…"
+                      value={aiPasteText}
+                      onChange={(e) => setAiPasteText(e.target.value)}
+                    />
+                    <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-dark"
+                        disabled={parseBusy || !aiPasteText.trim()}
+                        onClick={() => void handleAnalyzeAiPaste()}
+                      >
+                        {parseBusy ? "Analyzing…" : "Analyze My AI Context →"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Column: Sticky Animated Finished-Article Showcase */}
+          <aside className="landing-split-right" aria-label="Finished article previews">
+            <FinishedArticleShowcase
+              demos={demos}
+              busy={busy}
+              onOpenDemo={onOpenDemo}
+            />
+          </aside>
+
+          {/* Quiet Footer Links (Bottom of Left Column on Desktop, Below Showcase on Mobile) */}
+          <div className="landing-split-quiet">
+            <div className="landing-secondary-bar is-left-aligned">
+              <button
+                type="button"
+                className="link-quiet"
+                aria-expanded={showExtOption}
+                onClick={() => {
+                  setShowExtOption((v) => !v);
+                  setShowSamples(false);
+                }}
+              >
+                Chrome Extension
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                className="link-quiet"
+                aria-expanded={showSamples}
+                onClick={() => {
+                  setShowSamples((v) => !v);
+                  setShowExtOption(false);
+                }}
+              >
+                Sample Editions
+              </button>
+              {onHardResetCache && (
+                <>
+                  <span aria-hidden="true">·</span>
                   <button
                     type="button"
-                    className="btn btn-dark"
-                    disabled={parseBusy || !aiPasteText.trim()}
-                    onClick={() => void handleAnalyzeAiPaste()}
+                    className="link-quiet"
+                    onClick={() => void onHardResetCache()}
                   >
-                    {parseBusy ? "Analyzing…" : "Analyze My AI Context →"}
+                    ↻ Reset Local Cache
                   </button>
+                </>
+              )}
+            </div>
+
+            {showExtOption && (
+              <div className="secondary-drawer fade-in-up">
+                <div className="kicker">Optional · Private Chrome History Sync</div>
+                <p className="landing-muted" style={{ margin: "4px 0 10px 0" }}>
+                  Slightly more setup than a PDF: install our unpacked local Chrome Extension, which
+                  scans your last 30 days locally, strips private/banking URLs, and hands only
+                  anonymized topics back to this tab.
+                </p>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                  <a
+                    href="./morning-gazette-chrome-extension.zip"
+                    download="morning-gazette-chrome-extension.zip"
+                    className="btn btn-sm btn-dark"
+                  >
+                    Download Extension (.zip)
+                  </a>
+                  <span className="landing-muted" style={{ fontSize: "0.8rem" }}>
+                    Unzip → open <code>chrome://extensions</code> → Developer Mode → Load unpacked →
+                    click the extension icon.
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {showSamples && (
+              <div className="secondary-drawer fade-in-up">
+                <div className="kicker" style={{ marginBottom: 8 }}>
+                  Instant Zero-Setup Sample Editions
+                </div>
+                <div className="sample-row">
+                  {demos.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      className="sample-chip-card"
+                      disabled={busy}
+                      onClick={() => onOpenDemo(d)}
+                    >
+                      <strong>{d.title}</strong>
+                      <span>{d.subtitle}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
           </div>
-
-          {/* Quiet Secondary Paths: Chrome Extension (Optional) & Instant Samples */}
-          <div className="landing-secondary-bar">
-            <button
-              type="button"
-              className="link-quiet"
-              onClick={() => {
-                setShowExtOption((v) => !v);
-                setShowSamples(false);
-              }}
-            >
-              Optional: Import via Chrome History Extension (advanced)
-            </button>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              className="link-quiet"
-              onClick={() => {
-                setShowSamples((v) => !v);
-                setShowExtOption(false);
-              }}
-            >
-              Or preview a sample edition first
-            </button>
-            {onHardResetCache && (
-              <>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  className="link-quiet"
-                  onClick={() => void onHardResetCache()}
-                >
-                  ↻ Clear Local Cache &amp; Reload
-                </button>
-              </>
-            )}
-          </div>
-
-          {showExtOption && (
-            <div className="secondary-drawer fade-in-up">
-              <div className="kicker">Optional · Private Chrome History Sync</div>
-              <p className="landing-muted" style={{ margin: "4px 0 10px 0" }}>
-                Slightly more setup than a PDF: install our unpacked local Chrome Extension, which
-                scans your last 30 days locally, strips private/banking URLs, and hands only
-                anonymized topics back to this tab.
-              </p>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                <a
-                  href="./morning-gazette-chrome-extension.zip"
-                  download="morning-gazette-chrome-extension.zip"
-                  className="btn btn-sm btn-dark"
-                >
-                  Download Extension (.zip)
-                </a>
-                <span className="landing-muted" style={{ fontSize: "0.8rem" }}>
-                  Unzip → open <code>chrome://extensions</code> → Developer Mode → Load unpacked →
-                  click the extension icon.
-                </span>
-              </div>
-            </div>
-          )}
-
-          {showSamples && (
-            <div className="secondary-drawer fade-in-up">
-              <div className="kicker" style={{ marginBottom: 8 }}>
-                Instant Zero-Setup Sample Editions
-              </div>
-              <div className="sample-row">
-                {demos.map((d) => (
-                  <button
-                    key={d.id}
-                    type="button"
-                    className="sample-chip-card"
-                    disabled={busy}
-                    onClick={() => onOpenDemo(d)}
-                  >
-                    <strong>{d.title}</strong>
-                    <span>{d.subtitle}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </section>
       )}
 
       {/* ==================== STAGE 2: ANIMATED DISCOVERY REVEAL ==================== */}
       {stage === "reveal" && parsedBp && (
-        <section className="landing-stage fade-in-up">
+        <section className="landing-stage stage-letterpress-enter">
           <div className="reveal-header">
             <span className="kicker">Parsed 100% Locally from {sourceLabel || "Your Context"}</span>
             <h2 className="reveal-title">Here is what your editorial desk discovered</h2>
@@ -864,7 +1192,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
 
       {/* ==================== STAGE 3: QUICK ASSESSMENT & API QUALITY ==================== */}
       {stage === "assess" && parsedBp && (
-        <section className="landing-stage fade-in-up">
+        <section className="landing-stage stage-letterpress-enter">
           <div className="reveal-header">
             <span className="kicker">Step 2 of 2 · 30-Second Calibration</span>
             <h2 className="reveal-title">Quick check on your personal context</h2>
@@ -1370,6 +1698,13 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
             )}
           </div>
 
+          {busy && (
+            <PrintingPressBanner
+              title="Typesetting Your First Edition"
+              subtitle="Selecting lead briefings · matching peer-reviewed papers · locking outside-your-bubble slot"
+            />
+          )}
+
           <div className="reveal-footer">
             <button type="button" className="btn" onClick={() => setStage("reveal")}>
               ← Back
@@ -1401,6 +1736,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
           </div>
         </section>
       )}
+      </div>
     </div>
   );
 };

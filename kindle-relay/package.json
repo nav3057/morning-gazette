@@ -1,0 +1,23 @@
+{
+  "name": "morning-gazette-kindle-relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker + D1 + Resend / Amazon SES / Local Mock automatic daily Send-to-Kindle delivery relay for Morning Gazette.",
+  "scripts": {
+    "dev:local": "tsx src/local-server.ts",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy",
+    "db:migrate:local": "npx wrangler d1 execute morning-gazette-kindle --local --file=schema.sql",
+    "db:migrate:remote": "npx wrangler d1 execute morning-gazette-kindle --remote --file=schema.sql",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250214.0",
+    "@types/node": "^22.13.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.0"
+  }
+}

@@ -44,6 +44,8 @@ jobs:
         run: uv sync --extra dev
 
       - name: Validate registries and build daily_pool.json
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           uv run python scripts/build_public_pool.py --output web/public/daily_pool.json
           uv run python -c "import json; d=json.load(open('web/public/daily_pool.json')); assert d['stats']['item_count'] >= 150, f'Too few items: {d[\"stats\"]}'; assert d['stats']['podcast_count'] >= 5, f'Too few podcasts: {d[\"stats\"]}'; print('Pool sanity check OK:', d['stats'])"

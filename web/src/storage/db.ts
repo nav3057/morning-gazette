@@ -382,7 +382,11 @@ export async function hardResetBrowserApp(): Promise<void> {
   }
 }
 
-const REDACTED_EXPORT_SETTING_KEYS = new Set(["gemini_api_key"]);
+const REDACTED_EXPORT_SETTING_KEYS = new Set([
+  "gemini_api_key",
+  "kindle_relay_subscription",
+  "kindle_delivery_prefs",
+]);
 
 export async function exportAllState(): Promise<ExportedState> {
   const [blueprints, snapshots, editions, seen_articles, taste_profile, rawSettings] =
@@ -445,8 +449,10 @@ export async function importAllState(rawJson: string | ExportedState): Promise<{
     }
   }
 
-  // Preserve locally stored Gemini API key across backup restore; never import third-party keys
+  // Preserve locally stored secrets/tokens across backup restore; never import third-party keys
   const existingApiKey = await getSetting<string>("gemini_api_key");
+  const existingRelaySub = await getSetting<unknown>("kindle_relay_subscription");
+  const existingKindlePrefs = await getSetting<unknown>("kindle_delivery_prefs");
 
   await clearAllState();
 
@@ -488,6 +494,12 @@ export async function importAllState(rawJson: string | ExportedState): Promise<{
   }
   if (existingApiKey) {
     await setSetting("gemini_api_key", existingApiKey);
+  }
+  if (existingRelaySub) {
+    await setSetting("kindle_relay_subscription", existingRelaySub);
+  }
+  if (existingKindlePrefs) {
+    await setSetting("kindle_delivery_prefs", existingKindlePrefs);
   }
 
   return { importedCounts: counts };

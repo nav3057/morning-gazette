@@ -1346,6 +1346,7 @@ export const App: React.FC = () => {
           busy={busy}
           initialTab={studioTab}
           hasActiveEdition={Boolean(edition)}
+          edition={edition}
           sharedBanner={sharedBanner}
           historyPreview={historyPreview}
           tasteProfile={tasteProfile}

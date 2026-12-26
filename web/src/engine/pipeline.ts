@@ -8,6 +8,7 @@ import {
   type PodcastBrief,
   type PodcastPulseDigest,
   type PoolItem,
+  type PoolItemAiBrief,
   type PoolPodcastItem,
   type StockQuote,
   type TasteProfile,
@@ -75,6 +76,7 @@ export interface CandidateItem {
   why_selected?: string;
   is_outside_bubble?: boolean;
   podcast_brief: PodcastBrief | null;
+  ai_brief?: PoolItemAiBrief;
   is_peer_reviewed_journal?: boolean;
   podcast_id?: string;
   podcast_guest?: string;
@@ -191,26 +193,39 @@ function podcastToCandidate(pod: PoolPodcastItem, idx: number): CandidateItem {
   const rawExcerpt = (pod.transcript_excerpt || "").trim();
   const sentences = extractCleanSentences(rawExcerpt);
 
-  // Skip first sentence if it starts mid-thought, prefer rich informative sentences
-  const takeaways = sentences.slice(0, 3).map((s) => clipWords(s, 36));
+  const aiPod = pod.ai_takeaways;
+  const aiTakeaways = Array.isArray(aiPod?.takeaways)
+    ? aiPod.takeaways.map((t) => String(t).trim()).filter(Boolean).slice(0, 4)
+    : [];
+
+  // Prefer pre-enriched ai_takeaways when available; fall back to clean excerpt sentences
+  const takeaways =
+    aiTakeaways.length > 0
+      ? aiTakeaways
+      : sentences.slice(0, 3).map((s) => clipWords(s, 36));
   if (takeaways.length === 0) {
     takeaways.push(
       `New frontier discussion on ${pod.podcast_name}: ${pod.title}. Open the episode link below or add a Gemini key for full transcript distillation.`
     );
   }
-  const quote = sentences[3] ? clipWords(sentences[3], 30) : takeaways[0];
+  const quote =
+    (aiPod?.verbatim_quote || "").trim() ||
+    (sentences[3] ? clipWords(sentences[3], 30) : takeaways[0]);
   const jumpUrl = pod.youtube_video_id
     ? `https://www.youtube.com/watch?v=${encodeURIComponent(pod.youtube_video_id)}`
     : pod.url;
 
-  const detectedGuest = (pod.guest || "").trim();
+  const detectedGuest = (aiPod?.guest || pod.guest || "").trim();
+  const credibility =
+    (aiPod?.credibility || "").trim() ||
+    (detectedGuest
+      ? `${detectedGuest} on ${pod.podcast_name}`
+      : `${pod.podcast_name} (${pod.transcript_source.replace(/_/g, " ")})`);
   const brief: PodcastBrief = {
     episode_title: pod.title,
     podcast_name: pod.podcast_name,
     guest: detectedGuest || pod.podcast_name,
-    credibility: detectedGuest
-      ? `${detectedGuest} on ${pod.podcast_name}`
-      : `${pod.podcast_name} (${pod.transcript_source.replace(/_/g, " ")})`,
+    credibility,
     takeaways,
     verbatim_quote: quote,
     timestamp_label: pod.youtube_video_id ? "Watch Episode on YouTube" : "Open Full Episode",
@@ -268,6 +283,7 @@ function poolItemToCandidate(item: PoolItem, idx: number): CandidateItem {
     editorial_score: 0,
     outside_bubble_score: 0,
     podcast_brief: null,
+    ...(!isWireOnly && item.ai_brief ? { ai_brief: item.ai_brief } : {}),
     is_peer_reviewed_journal: Boolean(item.is_peer_reviewed_journal),
   };
 }
@@ -914,11 +930,33 @@ function candidateToEditionArticle(cand: CandidateItem, sectionSlug: string, ind
       `"${cand.podcast_brief.verbatim_quote}"`,
     ];
   } else if (cand.is_wire_only) {
+    // STRICT PAYWALL WIRE RULE: never use ai_brief on wire-only items
     const wireNote = clipWords(
       cand.snippet || `${cand.source} reports on ${cand.title}. Follow the original link below for full paywalled coverage.`,
       38
     );
     summaryParagraphs = [wireNote];
+  } else if (
+    cand.ai_brief &&
+    Array.isArray(cand.ai_brief.paragraphs) &&
+    cand.ai_brief.paragraphs.some((p) => String(p || "").trim().length > 0)
+  ) {
+    const aiHead = (cand.ai_brief.headline || "").trim();
+    const aiHook = (cand.ai_brief.hook || "").trim();
+    const aiParas = cand.ai_brief.paragraphs
+      .map((p) => String(p || "").trim())
+      .filter(Boolean);
+    const whyMatters = (cand.ai_brief.why_it_matters || "").trim();
+
+    if (aiHead) boxHeadline = clipWords(aiHead, 12);
+    if (aiHook) shortHook = clipWords(aiHook, 28);
+    summaryParagraphs = [...aiParas];
+    if (
+      whyMatters &&
+      !summaryParagraphs.some((p) => p.toLowerCase().includes(whyMatters.toLowerCase()))
+    ) {
+      summaryParagraphs.push(`Why it matters: ${whyMatters}`);
+    }
   } else {
     const cleanSnip = (cand.snippet || "").trim();
     const sents = cleanSnip
