@@ -850,7 +850,12 @@ export const PersonalizationStudio: React.FC<PersonalizationStudioProps> = ({
         </div>
         {(
           [
-            { id: "start", num: 1, title: "Starter Combo", sub: "Pick a vibe or bio" },
+            {
+              id: "start",
+              num: 1,
+              title: hasActiveEdition || signalSummary?.hasResume ? "Your Context & AI" : "Start",
+              sub: "Resume, AI prompt & lenses",
+            },
             { id: "topics", num: 2, title: "Local & Topics", sub: "City + 1-tap tiles" },
             { id: "finish", num: 3, title: "Style & Share", sub: "Voice, look & link" },
           ] as Array<{ id: StepId; num: number; title: string; sub: string }>
@@ -930,53 +935,99 @@ export const PersonalizationStudio: React.FC<PersonalizationStudioProps> = ({
             onAddCustomLens={handleAddCustomLens}
           />
 
-          {/* 1-Tap Starter Combos (For readers who want instant presets with zero resume drop) */}
-          <section className="paper-box">
-            <div className="step-intro" style={{ marginBottom: 10 }}>
-              <div>
-                <p className="kicker">Or 1-Tap Starter Combos · Zero Files Needed</p>
-                <h2 className="headline" style={{ fontSize: "1.24rem", marginBottom: 2 }}>
-                  Pick a Ready-Made Newspaper Vibe
-                </h2>
-              </div>
-            </div>
-
-            <div className="combo-grid">
-              {STARTER_COMBOS.map((combo, idx) => {
-                const isSelected = activeComboId === combo.id;
-                return (
-                  <button
-                    key={combo.id}
-                    type="button"
-                    style={{ animationDelay: `${idx * 40}ms` }}
-                    className={`combo-card anim-card-rise ${isSelected ? "combo-card-active" : ""}`}
-                    onClick={() => applyStarterCombo(combo)}
-                  >
-                    <div className="combo-card-top">
-                      <span className="combo-icon" aria-hidden="true">
-                        {combo.icon}
-                      </span>
-                      <span className={`combo-badge ${isSelected ? "combo-badge-active" : ""}`}>
-                        {isSelected ? "✓ Selected" : combo.badge}
-                      </span>
-                    </div>
-                    <h3 className="combo-title">{combo.title}</h3>
-                    <p className="combo-tagline">{combo.tagline}</p>
-                    <div className="combo-pills">
-                      {combo.includeLocalNews && (
-                        <span className="mini-pill mini-pill-local">📍 Local Pulse</span>
-                      )}
-                      {combo.sections.map((s) => (
-                        <span key={s.slug} className="mini-pill">
-                          {s.title}
+          {/* Hide Starter Combos when user already has a Resume/personal blueprint so it never feels like a ghost reset */}
+          {hasActiveEdition ||
+          signalSummary?.hasResume ||
+          Boolean(draft.profile.current_employer) ||
+          draft.profile.name !== "Reader" ? (
+            <details className="paper-box" style={{ padding: "14px 18px" }}>
+              <summary className="kicker" style={{ cursor: "pointer", margin: 0 }}>
+                Need a clean slate? Expand optional 1-tap Starter Templates (replaces current sections)
+              </summary>
+              <div className="combo-grid" style={{ marginTop: 12 }}>
+                {STARTER_COMBOS.map((combo, idx) => {
+                  const isSelected = activeComboId === combo.id;
+                  return (
+                    <button
+                      key={combo.id}
+                      type="button"
+                      style={{ animationDelay: `${idx * 40}ms` }}
+                      className={`combo-card anim-card-rise ${isSelected ? "combo-card-active" : ""}`}
+                      onClick={() => applyStarterCombo(combo)}
+                    >
+                      <div className="combo-card-top">
+                        <span className="combo-icon" aria-hidden="true">
+                          {combo.icon}
                         </span>
-                      ))}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+                        <span className={`combo-badge ${isSelected ? "combo-badge-active" : ""}`}>
+                          {isSelected ? "✓ Selected" : combo.badge}
+                        </span>
+                      </div>
+                      <h3 className="combo-title">{combo.title}</h3>
+                      <p className="combo-tagline">{combo.tagline}</p>
+                      <div className="combo-pills">
+                        {combo.includeLocalNews && (
+                          <span className="mini-pill mini-pill-local">📍 Local Pulse</span>
+                        )}
+                        {combo.sections.map((s) => (
+                          <span key={s.slug} className="mini-pill">
+                            {s.title}
+                          </span>
+                        ))}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </details>
+          ) : (
+            <section className="paper-box">
+              <div className="step-intro" style={{ marginBottom: 10 }}>
+                <div>
+                  <p className="kicker">Or 1-Tap Starter Combos · Zero Files Needed</p>
+                  <h2 className="headline" style={{ fontSize: "1.24rem", marginBottom: 2 }}>
+                    Pick a Ready-Made Newspaper Vibe
+                  </h2>
+                </div>
+              </div>
+
+              <div className="combo-grid">
+                {STARTER_COMBOS.map((combo, idx) => {
+                  const isSelected = activeComboId === combo.id;
+                  return (
+                    <button
+                      key={combo.id}
+                      type="button"
+                      style={{ animationDelay: `${idx * 40}ms` }}
+                      className={`combo-card anim-card-rise ${isSelected ? "combo-card-active" : ""}`}
+                      onClick={() => applyStarterCombo(combo)}
+                    >
+                      <div className="combo-card-top">
+                        <span className="combo-icon" aria-hidden="true">
+                          {combo.icon}
+                        </span>
+                        <span className={`combo-badge ${isSelected ? "combo-badge-active" : ""}`}>
+                          {isSelected ? "✓ Selected" : combo.badge}
+                        </span>
+                      </div>
+                      <h3 className="combo-title">{combo.title}</h3>
+                      <p className="combo-tagline">{combo.tagline}</p>
+                      <div className="combo-pills">
+                        {combo.includeLocalNews && (
+                          <span className="mini-pill mini-pill-local">📍 Local Pulse</span>
+                        )}
+                        {combo.sections.map((s) => (
+                          <span key={s.slug} className="mini-pill">
+                            {s.title}
+                          </span>
+                        ))}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </div>
       )}
 

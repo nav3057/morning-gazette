@@ -47,6 +47,7 @@ import {
   type HistoryAnalysisResult,
 } from "./onboarding/historyImport";
 import { runFreshOnOpen } from "./engine/pipeline";
+import { testAiApiKey } from "./engine/geminiClient";
 import { BroadsheetView } from "./outputs/BroadsheetView";
 import { AskEditorBar } from "./editor/AskEditorBar";
 import { SundayCheckIn } from "./editor/SundayCheckIn";
@@ -146,6 +147,7 @@ export const App: React.FC = () => {
   const [edition, setEdition] = useState<Edition | null>(null);
   const [theme, setTheme] = useState<ThemeMode>("broadsheet");
   const [apiKey, setApiKey] = useState<string>("");
+  const [verifiedModel, setVerifiedModel] = useState<string>("");
   const [refineWithAi, setRefineWithAi] = useState<boolean>(true);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -170,9 +172,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     (async () => {
       try {
-        const [savedBp, savedKey, savedTheme, savedSnaps, savedTaste] = await Promise.all([
+        const [savedBp, savedKey, savedVerifiedModel, savedTheme, savedSnaps, savedTaste] = await Promise.all([
           getBlueprint(),
           getSetting<string>("gemini_api_key"),
+          getSetting<string>("verified_ai_model"),
           getSetting<ThemeMode>("active_theme"),
           listSnapshots(),
           getTasteProfile(),
@@ -181,6 +184,9 @@ export const App: React.FC = () => {
         setTasteProfile(savedTaste);
         if (savedKey) {
           setApiKey(savedKey);
+        }
+        if (savedVerifiedModel) {
+          setVerifiedModel(savedVerifiedModel);
         }
         if (savedTheme) {
           setTheme(savedTheme);
@@ -274,11 +280,15 @@ export const App: React.FC = () => {
             });
             setEdition(fresh);
             setShowStudio(false);
-            setStatusMsg(
-              fromCache
-                ? `Loaded today's cached edition (${fresh.date}) from IndexedDB.`
-                : `Compiled fresh edition (${fresh.date}) locally in browser.`
-            );
+            if (!fromCache) {
+              setStatusMsg(
+                fresh.llm_enhanced
+                  ? `Compiled fresh AI-edited edition (${fresh.date}).`
+                  : fresh.llm_error
+                    ? `Key issue: ${fresh.llm_error}`
+                    : `Compiled fresh edition (${fresh.date}) locally.`
+              );
+            }
           } catch {
             // Daily pool may not exist yet in dev; stay in Studio with saved blueprint ready
             setShowStudio(true);
@@ -351,21 +361,42 @@ export const App: React.FC = () => {
     [blueprint]
   );
 
-  const handleSaveApiKey = async (rawKey: string) => {
+  const handleSaveApiKey = async (rawKey: string, verifiedModelHint?: string) => {
     const trimmed = rawKey.trim();
     setApiKey(trimmed);
     await setSetting("gemini_api_key", trimmed);
-    setStatusMsg(
-      trimmed
-        ? "Gemini API key saved locally in IndexedDB only (never sent to any Morning Gazette server)."
-        : "Gemini API key cleared from IndexedDB."
-    );
+    if (!trimmed) {
+      setVerifiedModel("");
+      await setSetting("verified_ai_model", "");
+      setStatusMsg("API key cleared from this device.");
+      return;
+    }
+    if (verifiedModelHint) {
+      setVerifiedModel(verifiedModelHint);
+      await setSetting("verified_ai_model", verifiedModelHint);
+      setStatusMsg(`✓ Connected! Model "${verifiedModelHint}" verified and saved locally in IndexedDB.`);
+      return;
+    }
+    const testRes = await testAiApiKey(trimmed);
+    if (testRes.ok && testRes.model) {
+      setVerifiedModel(testRes.model);
+      await setSetting("verified_ai_model", testRes.model);
+      setStatusMsg(`✓ ${testRes.message} Saved locally in IndexedDB.`);
+    } else {
+      setVerifiedModel("");
+      await setSetting("verified_ai_model", "");
+      setStatusMsg(`Saved key locally, but live check reported: ${testRes.message}`);
+    }
   };
 
   const handleClearApiKey = async () => {
     setApiKey("");
-    await setSetting("gemini_api_key", "");
-    setStatusMsg("Gemini API key removed from this device.");
+    setVerifiedModel("");
+    await Promise.all([
+      setSetting("gemini_api_key", ""),
+      setSetting("verified_ai_model", ""),
+    ]);
+    setStatusMsg("API key removed from this device.");
   };
 
   const handleOpenDemo = async (demo: DemoOption) => {
@@ -592,17 +623,21 @@ export const App: React.FC = () => {
     setBusy(true);
     setErrorMsg(null);
     try {
-      const { blueprint: built, refinedByAi, matchedDomains } = await buildBlueprintFromResumeOrBio(
-        bio.trim(),
-        {
-          catalog,
-          apiKey: apiKey || undefined,
-          refineWithGemini: refineWithAi && Boolean(apiKey),
-          readerName: nameOverride && nameOverride !== "Reader" ? nameOverride : undefined,
-        }
-      );
+      const aiParsed = parseAiContextResponse(bio.trim(), {
+        catalog,
+        readerName: nameOverride && nameOverride !== "Reader" ? nameOverride : undefined,
+      });
+      const builtResult = aiParsed.parsedStructuredJson
+        ? { blueprint: aiParsed.blueprint, refinedByAi: false, matchedDomains: aiParsed.matchedDomains }
+        : await buildBlueprintFromResumeOrBio(bio.trim(), {
+            catalog,
+            apiKey: apiKey || undefined,
+            refineWithGemini: refineWithAi && Boolean(apiKey),
+            readerName: nameOverride && nameOverride !== "Reader" ? nameOverride : undefined,
+          });
+      const { blueprint: built, refinedByAi, matchedDomains } = builtResult;
       const fused =
-        signalSummary.hasResume || signalSummary.hasHistory
+        blueprint || signalSummary.hasResume || signalSummary.hasHistory
           ? fuseBlueprintsCumulatively(blueprint, built, {
               preferIncomingIdentity: false,
               rawTextHint: bio.trim(),
@@ -954,6 +989,7 @@ export const App: React.FC = () => {
           onThemeChange={handleThemeChange}
           audioStyle={activeBlueprint.presentation.audio_style || "executive_5m"}
           apiKey={apiKey}
+          verifiedModel={verifiedModel}
           isRefreshing={busy}
           onBackToSetup={() => {
             setStudioTab("start");
@@ -968,10 +1004,17 @@ export const App: React.FC = () => {
             setShowStudio(true);
           }}
           onSaveApiKeyInline={async (newKey) => {
-            await handleSaveApiKey(newKey);
-            if (newKey.trim()) {
-              const targetBp = blueprint || activeBlueprint;
-              await compileWithBlueprint(targetBp, true, false, newKey);
+            const trimmed = newKey.trim();
+            if (!trimmed) {
+              await handleSaveApiKey("");
+              return;
+            }
+            const check = await testAiApiKey(trimmed);
+            await handleSaveApiKey(trimmed, check.ok ? check.model : undefined);
+            const targetBp = blueprint || activeBlueprint;
+            await compileWithBlueprint(targetBp, true, false, trimmed);
+            if (check.ok && check.model) {
+              setStatusMsg(`✓ Connected! Model "${check.model}" (${check.latencyMs}ms) edited today's newspaper.`);
             }
           }}
           onClearEditionCache={handleClearEditionCache}
@@ -1051,7 +1094,13 @@ export const App: React.FC = () => {
             onParsePdf={handleFirstRunParsePdf}
             onParseAiContext={handleFirstRunParseAiContext}
             onSaveApiKey={handleSaveApiKey}
-            onFinishAndBuild={(bp, keyOverride) => compileWithBlueprint(bp, true, false, keyOverride)}
+            onFinishAndBuild={(bp, keyOverride, modelHint) => {
+              if (modelHint) {
+                setVerifiedModel(modelHint);
+                void setSetting("verified_ai_model", modelHint);
+              }
+              return compileWithBlueprint(bp, true, false, keyOverride);
+            }}
             onOpenDemo={handleOpenDemo}
             onHardResetCache={handleHardResetCache}
           />

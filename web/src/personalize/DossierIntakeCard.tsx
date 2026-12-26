@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import type { Blueprint } from "../schema/blueprint";
 import type { FusedSignalSummary } from "../onboarding/dossierFusion";
+import { buildResumeFollowUpAiPrompt } from "../onboarding/aiContextPrompt";
 
 interface DossierIntakeCardProps {
   draft: Blueprint;
@@ -216,17 +217,31 @@ export const DossierIntakeCard: React.FC<DossierIntakeCardProps> = ({
         </div>
 
         <div className="bio-compact">
-          <label
-            htmlFor="wizard-bio-input"
-            style={{ display: "block", fontWeight: 700, marginBottom: 4 }}
-          >
-            ✨ Or describe yourself in 1 sentence
-          </label>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
+            <label
+              htmlFor="wizard-bio-input"
+              style={{ fontWeight: 700 }}
+            >
+              ✨ Layer Context from ChatGPT / Claude / Gemini (or 1-sentence bio)
+            </label>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() =>
+                onCopyToClipboard(
+                  buildResumeFollowUpAiPrompt(draft),
+                  "Resume-aware AI follow-up prompt"
+                )
+              }
+            >
+              Copy Tailored AI Prompt
+            </button>
+          </div>
           <textarea
             id="wizard-bio-input"
             rows={3}
             className="textarea-text"
-            placeholder="e.g., Semiconductor PhD engineer in San Jose with roots in Bengaluru following EUV, AI chips, cities & markets."
+            placeholder="Paste your ChatGPT/Claude/Gemini JSON reply (or write a quick bio) to merge on top of your resume…"
             value={bioInput}
             onChange={(e) => setBioInput(e.target.value)}
           />
@@ -237,7 +252,7 @@ export const DossierIntakeCard: React.FC<DossierIntakeCardProps> = ({
               disabled={busy || !bioInput.trim()}
               onClick={() => onAutoFillStudioFromBio(bioInput.trim(), draft.profile.name)}
             >
-              {busy ? "Matching…" : "Auto-Pick Topics →"}
+              {busy ? "Merging…" : "Merge Context into Paper →"}
             </button>
             <button
               type="button"
@@ -245,7 +260,7 @@ export const DossierIntakeCard: React.FC<DossierIntakeCardProps> = ({
               disabled={busy || !bioInput.trim()}
               onClick={() => onBuildFromBio(bioInput.trim(), draft.profile.name)}
             >
-              Instant Build
+              Merge &amp; Rebuild
             </button>
           </div>
         </div>

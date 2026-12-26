@@ -25,6 +25,13 @@ export type EducationLevel =
   | "student"
   | "other";
 
+export type CareerStage =
+  | "student_new_grad"
+  | "early_career"
+  | "mid_career_specialist"
+  | "senior_leader"
+  | "research_academic";
+
 export type CityRole = "current" | "work" | "roots" | "travel";
 
 export type PoliticsBusinessBias = "politics_heavy" | "balanced" | "business_heavy";
@@ -87,6 +94,10 @@ export interface BlueprintProfile {
   education_level?: EducationLevel;
   research_depth?: number;
   roots_country?: string;
+  current_employer?: string;
+  current_tenure_years?: number;
+  graduation_year?: number;
+  career_stage?: CareerStage;
   watchlist: string[];
   cities: BlueprintCity[];
   growth_goals: string[];
@@ -424,6 +435,31 @@ export const BLUEPRINT_JSON_SCHEMA = {
           type: "string",
           minLength: 1,
           maxLength: 60,
+        },
+        current_employer: {
+          type: "string",
+          minLength: 1,
+          maxLength: 80,
+        },
+        current_tenure_years: {
+          type: "number",
+          minimum: 0,
+          maximum: 60,
+        },
+        graduation_year: {
+          type: "integer",
+          minimum: 1950,
+          maximum: 2035,
+        },
+        career_stage: {
+          type: "string",
+          enum: [
+            "student_new_grad",
+            "early_career",
+            "mid_career_specialist",
+            "senior_leader",
+            "research_academic",
+          ],
         },
         watchlist: {
           type: "array",

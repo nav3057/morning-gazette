@@ -57,6 +57,9 @@ export function sanitizeBlueprintForShare(
       ...(blueprint.profile.education_level
         ? { education_level: blueprint.profile.education_level }
         : {}),
+      ...(blueprint.profile.career_stage
+        ? { career_stage: blueprint.profile.career_stage }
+        : {}),
       ...(typeof blueprint.profile.research_depth === "number"
         ? { research_depth: blueprint.profile.research_depth }
         : {}),

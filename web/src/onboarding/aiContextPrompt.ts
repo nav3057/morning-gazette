@@ -1,6 +1,7 @@
 import {
   validateBlueprint,
   type Blueprint,
+  type CareerStage,
   type PoliticsBusinessBias,
   type SourcesCatalog,
 } from "../schema/blueprint";
@@ -16,20 +17,62 @@ export const AI_CONTEXT_PROMPT = `Based on what you already know about me, build
 Return ONLY a JSON object with these fields:
 {
   "name": "My first name (or Reader)",
-  "role": "My role / title",
+  "role": "My current role / title",
   "field": "My core industry & sub-specialty",
+  "current_employer": "Where I work right now (or empty)",
+  "current_tenure_years": 0,
+  "graduation_year": 2018,
+  "career_stage": "student_new_grad | early_career | mid_career_specialist | senior_leader | research_academic",
   "education_level": "phd | md | jd | mba | ms | bs | student | other",
   "research_depth": 0-100,
   "cities": ["Current City, ST", "Optional Hometown/Roots City, Country"],
   "companies_and_orgs": ["Current/past employers, labs, or key companies I track"],
   "watchlist": ["UP TO 8 STOCK TICKERS, e.g. NVDA, ASML, LLY"],
   "politics_vs_business": "politics_heavy | balanced | business_heavy",
+  "mood_preference": "auto | sharp_brief | deep_curious | calm_reflective | contrarian_bold",
+  "editor_note": "1-sentence summary of what I am focused on, learning, or excited about right now",
   "topics_to_boost": ["6-10 specific technical, industry, or intellectual themes I care about"],
   "topics_to_mute": ["Up to 5 topics I want less of"],
   "favorite_podcasts": ["Up to 5 podcasts I enjoy or would love, e.g. Dwarkesh, Acquired, All-In, Odd Lots"],
   "tracked_voices": ["Up to 6 industry leaders, founders, or researchers whose podcast interviews I never want to miss"],
   "growth_goals": ["2-3 intellectual or career frontiers I want to grow in this year"]
 }`;
+
+/**
+ * Resume-aware follow-up prompt: once the user has ALREADY dropped their Resume PDF,
+ * this asks ChatGPT/Claude/Gemini to layer on what a resume NEVER shows — hobbies,
+ * podcast taste, contrarian interests, current projects, and mood/voice preference!
+ */
+export function buildResumeFollowUpAiPrompt(bp: Blueprint): string {
+  const resumeFacts = [
+    `Role: ${bp.profile.role} (${bp.profile.field})`,
+    bp.profile.current_employer
+      ? `Current employer: ${bp.profile.current_employer}${
+          bp.profile.current_tenure_years ? ` (${bp.profile.current_tenure_years} yrs)` : ""
+        }`
+      : "",
+    bp.profile.graduation_year ? `Graduated: ${bp.profile.graduation_year}` : "",
+    bp.profile.cities.length ? `Cities: ${bp.profile.cities.map((c) => c.name).join(", ")}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return `My daily personal newspaper (The Morning Gazette) ALREADY parsed my resume (${resumeFacts}).
+Do NOT repeat my resume! Instead, based on what you know about me from our conversations — my side interests, intellectual obsessions, favorite thinkers/podcasts, current goals, and reading taste — fill in what a resume cannot show. Do NOT include private PII or work secrets.
+
+Return ONLY a JSON object:
+{
+  "politics_vs_business": "politics_heavy | balanced | business_heavy",
+  "mood_preference": "auto | sharp_brief | deep_curious | calm_reflective | contrarian_bold",
+  "editor_note": "1-sentence summary of what I am thinking about, learning, or prioritizing right now",
+  "topics_to_boost": ["6-10 niche interests, non-work curiosities, or specific technical/market themes I love"],
+  "topics_to_mute": ["Up to 5 topics, hype cycles, or clickbait areas I want filtered out"],
+  "watchlist": ["Extra stock tickers or indices I watch beyond my resume"],
+  "favorite_podcasts": ["Up to 6 podcasts I enjoy or should hear"],
+  "tracked_voices": ["Up to 6 founders, scientists, investors, or writers whose podcast appearances I never want to miss"],
+  "growth_goals": ["2-3 things I want to get smarter about this year"]
+}`;
+}
 
 const DOMAIN_STARTER_PODCASTS: Record<string, string[]> = {
   semiconductors: ["Asianometry", "BG2Pod", "Oxide and Friends", "Dwarkesh Podcast"],
@@ -106,12 +149,18 @@ interface ParsedAiContextJson {
   name?: string;
   role?: string;
   field?: string;
+  current_employer?: string;
+  current_tenure_years?: number;
+  graduation_year?: number;
+  career_stage?: string;
   education_level?: string;
   research_depth?: number;
   cities?: string[];
   companies_and_orgs?: string[];
   watchlist?: string[];
   politics_vs_business?: string;
+  mood_preference?: string;
+  editor_note?: string;
   topics_to_boost?: string[];
   topics_to_mute?: string[];
   favorite_podcasts?: string[];
@@ -198,6 +247,48 @@ export function parseAiContextResponse(
   }
   if (parsedJson.field && String(parsedJson.field).trim()) {
     next.profile.field = String(parsedJson.field).trim().slice(0, 100);
+  }
+  if (parsedJson.current_employer && String(parsedJson.current_employer).trim()) {
+    next.profile.current_employer = String(parsedJson.current_employer).trim().slice(0, 80);
+  }
+  if (
+    typeof parsedJson.current_tenure_years === "number" &&
+    Number.isFinite(parsedJson.current_tenure_years) &&
+    parsedJson.current_tenure_years >= 0 &&
+    parsedJson.current_tenure_years <= 60
+  ) {
+    next.profile.current_tenure_years = Math.round(parsedJson.current_tenure_years * 10) / 10;
+  }
+  if (
+    typeof parsedJson.graduation_year === "number" &&
+    Number.isInteger(parsedJson.graduation_year) &&
+    parsedJson.graduation_year >= 1950 &&
+    parsedJson.graduation_year <= 2035
+  ) {
+    next.profile.graduation_year = parsedJson.graduation_year;
+  }
+  const validStages = new Set([
+    "student_new_grad",
+    "early_career",
+    "mid_career_specialist",
+    "senior_leader",
+    "research_academic",
+  ]);
+  if (parsedJson.career_stage && validStages.has(String(parsedJson.career_stage).toLowerCase())) {
+    next.profile.career_stage = String(parsedJson.career_stage).toLowerCase() as CareerStage;
+  }
+  const validMoods = new Set([
+    "auto",
+    "sharp_brief",
+    "deep_curious",
+    "calm_reflective",
+    "contrarian_bold",
+  ]);
+  if (parsedJson.mood_preference && validMoods.has(String(parsedJson.mood_preference).toLowerCase())) {
+    next.editorial.mood = String(parsedJson.mood_preference).toLowerCase() as Blueprint["editorial"]["mood"];
+  }
+  if (parsedJson.editor_note && String(parsedJson.editor_note).trim()) {
+    next.editorial.editor_note = String(parsedJson.editor_note).trim().slice(0, 240);
   }
   const validEdus = new Set(["phd", "md", "jd", "mba", "ms", "bs", "student", "other"]);
   if (parsedJson.education_level && validEdus.has(String(parsedJson.education_level).toLowerCase())) {

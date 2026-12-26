@@ -47,6 +47,7 @@ interface BroadsheetViewProps {
   onThemeChange: (theme: ThemeMode) => void;
   audioStyle: AudioStyle;
   apiKey?: string;
+  verifiedModel?: string;
   onBackToSetup?: () => void;
   onStartPersonalOnboarding?: () => void;
   onOpenAiKeySetup?: () => void;
@@ -94,6 +95,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   onThemeChange,
   audioStyle,
   apiKey,
+  verifiedModel,
   onBackToSetup,
   onStartPersonalOnboarding,
   onOpenAiKeySetup,
@@ -734,7 +736,9 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 <div className="screen-nav-footer">
                   <span className="kicker" style={{ margin: 0 }}>
                     {newsSections.length} Curated Sections ·{" "}
-                    {edition.llm_enhanced ? "Gemini Edited" : "Deterministic Local Mode"}
+                    {edition.llm_enhanced
+                      ? `✓ AI Edited${verifiedModel ? ` (${verifiedModel})` : ""}`
+                      : "Deterministic Local Mode"}
                   </span>
                   <button
                     type="button"
@@ -1645,7 +1649,11 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
               <div className="desk-block">
                 <div className="badge-row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
                   <span className="kicker" style={{ margin: 0 }}>
-                    Free AI Engine ({apiKey ? `✓ ${getProviderDisplayName(apiKey)}` : "Key-Free Basic Mode"})
+                    Free AI Engine (
+                    {apiKey
+                      ? `✓ ${getProviderDisplayName(apiKey)}${verifiedModel ? ` · ${verifiedModel}` : ""}`
+                      : "Key-Free Basic Mode"}
+                    )
                   </span>
                   <div style={{ display: "flex", gap: 10 }}>
                     <a

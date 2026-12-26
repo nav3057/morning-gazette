@@ -250,6 +250,36 @@ export function fuseBlueprintsCumulatively(
       ...(educationLevel !== "other" ? { education_level: educationLevel } : {}),
       research_depth: researchDepth,
       ...(rootsCountry ? { roots_country: rootsCountry } : {}),
+      ...(incoming.profile.current_employer || existing.profile.current_employer
+        ? {
+            current_employer: preferNew
+              ? incoming.profile.current_employer || existing.profile.current_employer
+              : existing.profile.current_employer || incoming.profile.current_employer,
+          }
+        : {}),
+      ...(typeof incoming.profile.current_tenure_years === "number" ||
+      typeof existing.profile.current_tenure_years === "number"
+        ? {
+            current_tenure_years: preferNew
+              ? (incoming.profile.current_tenure_years ?? existing.profile.current_tenure_years)
+              : (existing.profile.current_tenure_years ?? incoming.profile.current_tenure_years),
+          }
+        : {}),
+      ...(typeof incoming.profile.graduation_year === "number" ||
+      typeof existing.profile.graduation_year === "number"
+        ? {
+            graduation_year: preferNew
+              ? (incoming.profile.graduation_year ?? existing.profile.graduation_year)
+              : (existing.profile.graduation_year ?? incoming.profile.graduation_year),
+          }
+        : {}),
+      ...(incoming.profile.career_stage || existing.profile.career_stage
+        ? {
+            career_stage: preferNew
+              ? incoming.profile.career_stage || existing.profile.career_stage
+              : existing.profile.career_stage || incoming.profile.career_stage,
+          }
+        : {}),
       watchlist: mergedWatchlist,
       cities: mergedCities,
       growth_goals: mergedGoals,
@@ -283,6 +313,12 @@ export function fuseBlueprintsCumulatively(
         incoming.editorial.politics_vs_business ||
         existing.editorial.politics_vs_business ||
         "balanced",
+      ...(incoming.editorial.mood || existing.editorial.mood
+        ? { mood: incoming.editorial.mood || existing.editorial.mood }
+        : {}),
+      ...(incoming.editorial.editor_note || existing.editorial.editor_note
+        ? { editor_note: incoming.editorial.editor_note || existing.editorial.editor_note }
+        : {}),
       ...(mergeUniqueStrings(
         incoming.editorial.favorite_podcasts || [],
         existing.editorial.favorite_podcasts || [],

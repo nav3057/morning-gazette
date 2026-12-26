@@ -6,6 +6,7 @@ import {
   type Blueprint,
   type BlueprintCity,
   type BlueprintSection,
+  type CareerStage,
   type EditorialTone,
   type EducationLevel,
   type SourcesCatalog,
@@ -749,6 +750,272 @@ export function extractAlmaMaterAndInstitutions(rawText: string): {
   };
 }
 
+export interface InferredCareerTimeline {
+  currentEmployer?: string;
+  currentTenureYears?: number;
+  graduationYear?: number;
+  careerStage: CareerStage;
+  careerStageLabel: string;
+  pastEmployers: string[];
+}
+
+export const CAREER_STAGE_LABELS: Record<CareerStage, string> = {
+  student_new_grad: "Student / New Grad",
+  early_career: "Early-Career Builder",
+  mid_career_specialist: "Mid-Career Domain Specialist",
+  senior_leader: "Senior Leader / Veteran",
+  research_academic: "Researcher / Academic",
+};
+
+function parseDurationYears(text: string): number | undefined {
+  const m = text.match(/\b(\d{1,2})\s*(?:years?|yrs?)\b(?:\s*(\d{1,2})\s*(?:months?|mos?)\b)?/i);
+  if (m) {
+    const yrs = Number(m[1]);
+    const mos = m[2] ? Number(m[2]) : 0;
+    if (yrs >= 0 && yrs <= 50) return Math.round((yrs + mos / 12) * 10) / 10;
+  }
+  const mOnly = text.match(/\b(\d{1,2})\s*(?:months?|mos?)\b/i);
+  if (mOnly) {
+    const mos = Number(mOnly[1]);
+    if (mos >= 1 && mos <= 24) return Math.round((mos / 12) * 10) / 10;
+  }
+  return undefined;
+}
+
+const ROLE_OR_LOCATION_NOISE_RE =
+  /\b(engineer|scientist|developer|manager|director|architect|analyst|consultant|intern|researcher|fellow|lead|staff|senior|principal|associate|professor|postdoc|vice president|vp\b|president|chief|ceo|cto|founder|specialist|technician|california|texas|new york|united states|india|bay area|remote|hybrid|full-time|part-time|experience|summary|page \d)\b/i;
+
+function matchKnownInstitutionInText(text: string): string | undefined {
+  for (const [re, label] of KNOWN_INSTITUTIONS) {
+    if (re.test(text)) return label;
+  }
+  return undefined;
+}
+
+function cleanCompanyCandidate(line: string): string | undefined {
+  const cleaned = line
+    .replace(/\s*\([^)]*\)\s*/g, " ")
+    .replace(/\s*[|•·—–-]\s*(?:full-time|part-time|contract|remote|hybrid).*$/i, "")
+    .trim();
+  if (cleaned.length < 2 || cleaned.length > 65) return undefined;
+  if (/\d{4}/.test(cleaned) || /\b(years?|months?|yrs?|mos?|present|current)\b/i.test(cleaned)) {
+    return undefined;
+  }
+  if (ROLE_OR_LOCATION_NOISE_RE.test(cleaned)) return undefined;
+  if (!/^[A-Z0-9]/.test(cleaned)) return undefined;
+  if (cleaned.split(/\s+/).length > 6) return undefined;
+  return cleaned;
+}
+
+/**
+ * Infers current employer, tenure at current company, graduation year, and career stage
+ * strictly locally from a Resume or LinkedIn PDF so Edition #1 calibrates depth & company focus.
+ */
+export function inferCareerTimeline(
+  rawText: string,
+  pastInstitutions: string[],
+  role: string,
+  educationLevel: EducationLevel,
+  refYear = new Date().getFullYear()
+): InferredCareerTimeline {
+  const text = rawText || "";
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  // Locate Experience and Education section line indices
+  const expStart = lines.findIndex((l) => /^(?:work\s+)?experience$/i.test(l));
+  const eduStart = lines.findIndex((l) => /^education$/i.test(l));
+
+  const expEnd =
+    expStart >= 0
+      ? lines.findIndex(
+          (l, idx) =>
+            idx > expStart &&
+            /^(?:education|publications|patents|honors|awards|certifications|skills|languages|projects)$/i.test(l)
+        )
+      : -1;
+  const expLines =
+    expStart >= 0
+      ? lines.slice(expStart + 1, expEnd > expStart ? expEnd : lines.length)
+      : lines;
+
+  const eduEnd =
+    eduStart >= 0
+      ? lines.findIndex(
+          (l, idx) =>
+            idx > eduStart &&
+            /^(?:experience|work experience|publications|patents|honors|awards|certifications|skills|languages|projects)$/i.test(l)
+        )
+      : -1;
+  const eduLines =
+    eduStart >= 0
+      ? lines.slice(eduStart + 1, eduEnd > eduStart ? eduEnd : lines.length)
+      : lines.filter((l) =>
+          /\b(ph\.?\s*d|doctorate|master|m\.?\s*s\.?|m\.?\s*tech|mba|b\.?\s*s\.?|b\.?\s*tech|b\.?\s*e\.?|bachelor|university|institute of technology|college|graduat|class of)\b/i.test(
+            l
+          )
+        );
+
+  let currentEmployer: string | undefined;
+  let currentTenureYears: number | undefined;
+
+  // 1) Look for "... - Present" / "... - Current" in Experience lines
+  const presentIdx = expLines.findIndex((l) =>
+    /(?:19\d{2}|20\d{2})\s*[-–—to]+\s*(?:present|current|now)\b/i.test(l) ||
+    /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(?:19|20)\d{2}\s*[-–—to]+\s*(?:present|current|now)\b/i.test(l)
+  );
+
+  if (presentIdx >= 0) {
+    const presentLine = expLines[presentIdx];
+    const inlineDur = parseDurationYears(presentLine);
+    const startYearMatch = presentLine.match(/\b((?:19|20)\d{2})\b/);
+    if (inlineDur !== undefined) {
+      currentTenureYears = inlineDur;
+    } else if (startYearMatch) {
+      const diff = refYear - Number(startYearMatch[1]);
+      if (diff >= 0 && diff <= 45) currentTenureYears = diff;
+    }
+
+    // Scan up to 5 lines immediately above Present line for company name & multi-role total tenure
+    const lookback = expLines.slice(Math.max(0, presentIdx - 5), presentIdx).reverse();
+    for (let i = 0; i < lookback.length; i += 1) {
+      const l = lookback[i];
+      // LinkedIn multi-role format: Company Name \n "5 years 8 months" \n Role \n "Jan 2023 - Present"
+      if (/^\d{1,2}\s*(?:years?|yrs?)(?:\s+\d{1,2}\s*(?:months?|mos?))?$/i.test(l)) {
+        const totalDur = parseDurationYears(l);
+        if (totalDur !== undefined && (!currentTenureYears || totalDur > currentTenureYears)) {
+          currentTenureYears = totalDur;
+        }
+        const aboveCompanyLine = lookback[i + 1];
+        if (aboveCompanyLine && !currentEmployer) {
+          currentEmployer =
+            matchKnownInstitutionInText(aboveCompanyLine) || cleanCompanyCandidate(aboveCompanyLine);
+        }
+        continue;
+      }
+      if (!currentEmployer) {
+        const known = matchKnownInstitutionInText(l);
+        if (known) {
+          currentEmployer = known;
+        }
+      }
+    }
+    if (!currentEmployer) {
+      for (const l of lookback) {
+        const cand = cleanCompanyCandidate(l);
+        if (cand) {
+          currentEmployer = cand;
+          break;
+        }
+      }
+    }
+  }
+
+  // 2) Fallback: check LinkedIn headline ("<Role> at <Company>") in top 14 lines
+  if (!currentEmployer) {
+    for (const l of lines.slice(0, 14)) {
+      const mAt = l.match(/\bat\s+([A-Z][A-Za-z0-9&.\- ]{1,45})(?:[|,·•]|$)/);
+      if (mAt) {
+        const seg = mAt[1].trim();
+        currentEmployer = matchKnownInstitutionInText(seg) || cleanCompanyCandidate(seg);
+        if (currentEmployer) break;
+      }
+    }
+  }
+
+  // 3) Fallback: earliest known institution appearing inside Experience section
+  if (!currentEmployer && pastInstitutions.length > 0) {
+    const expBlob = expLines.join("\n").toLowerCase();
+    let bestPos = Number.POSITIVE_INFINITY;
+    for (const inst of pastInstitutions) {
+      const pos = expBlob.indexOf(inst.toLowerCase());
+      if (pos >= 0 && pos < bestPos) {
+        bestPos = pos;
+        currentEmployer = inst;
+      }
+    }
+    if (!currentEmployer) currentEmployer = pastInstitutions[0];
+  }
+
+  // 4) Infer Graduation Year from Education lines (prefer latest degree end year)
+  const gradYears: number[] = [];
+  for (const l of eduLines) {
+    // Capture range end year first (e.g., "2014 - 2018" -> 2018)
+    for (const rm of l.matchAll(/\b(?:19|20)\d{2}\s*[-–—to]+\s*((?:19|20)\d{2})\b/gi)) {
+      const y = Number(rm[1]);
+      if (y >= 1965 && y <= refYear + 6) gradYears.push(y);
+    }
+    // Single graduation years (e.g. "Class of 2020", "PhD, 2018", "Expected 2027")
+    for (const ym of l.matchAll(/\b((?:19|20)\d{2})\b/g)) {
+      const y = Number(ym[1]);
+      if (y >= 1965 && y <= refYear + 6) gradYears.push(y);
+    }
+  }
+  const graduationYear = gradYears.length > 0 ? Math.max(...gradYears) : undefined;
+
+  // Fallback experience span from earliest work year in Experience if no grad year
+  const expYears = Array.from(expLines.join(" ").matchAll(/\b((?:19|20)\d{2})\b/g))
+    .map((m) => Number(m[1]))
+    .filter((y) => y >= 1970 && y <= refYear);
+  const earliestWorkYear = expYears.length > 0 ? Math.min(...expYears) : undefined;
+
+  const yearsSinceGrad =
+    graduationYear !== undefined
+      ? refYear - graduationYear
+      : earliestWorkYear !== undefined
+        ? refYear - earliestWorkYear
+        : undefined;
+
+  // 5) Classify Career Stage archetype
+  const roleAndTop = `${role} ${lines.slice(0, 12).join(" ")}`;
+  const isExecTitle =
+    /\b(founder|co-founder|ceo|cto|cfo|coo|chief\s+\w+|vp\b|vice president|director|managing director|partner|head of|distinguished|fellow|principal)\b/i.test(
+      roleAndTop
+    );
+  const isAcademicRole =
+    /\b(professor|postdoc|post-doctoral|principal investigator|faculty|phd candidate|doctoral researcher|research fellow)\b/i.test(
+      roleAndTop
+    );
+
+  let careerStage: CareerStage;
+  if (
+    educationLevel === "student" ||
+    (graduationYear !== undefined && graduationYear > refYear) ||
+    (yearsSinceGrad !== undefined && yearsSinceGrad <= 1 && !isExecTitle)
+  ) {
+    careerStage = "student_new_grad";
+  } else if (isAcademicRole) {
+    careerStage = "research_academic";
+  } else if (isExecTitle || (yearsSinceGrad !== undefined && yearsSinceGrad >= 12)) {
+    careerStage = "senior_leader";
+  } else if (
+    (yearsSinceGrad !== undefined && yearsSinceGrad >= 5) ||
+    (currentTenureYears !== undefined && currentTenureYears >= 3) ||
+    /\b(staff|senior|lead|manager|architect)\b/i.test(roleAndTop)
+  ) {
+    careerStage = "mid_career_specialist";
+  } else if (yearsSinceGrad !== undefined && yearsSinceGrad >= 2) {
+    careerStage = "early_career";
+  } else {
+    careerStage = "mid_career_specialist";
+  }
+
+  const pastEmployers = pastInstitutions.filter(
+    (inst) => !currentEmployer || inst.toLowerCase() !== currentEmployer.toLowerCase()
+  );
+
+  return {
+    currentEmployer: currentEmployer?.slice(0, 80),
+    currentTenureYears,
+    graduationYear,
+    careerStage,
+    careerStageLabel: CAREER_STAGE_LABELS[careerStage],
+    pastEmployers,
+  };
+}
+
 export function inferEducationLevel(rawText: string): {
   educationLevel: EducationLevel;
   researchDepth: number;
@@ -1091,29 +1358,76 @@ export function inferBlueprintFromText(
   const { role, field } = guessRoleAndField(rawText, selectedRules);
   const { almaMater, pastInstitutions } = extractAlmaMaterAndInstitutions(rawText);
   const { educationLevel, researchDepth } = inferEducationLevel(rawText);
+  const timeline = inferCareerTimeline(rawText, pastInstitutions, role, educationLevel);
   const { cities: smartCities, rootsCountry } = inferSmartCitiesAndRoots(
     rawText,
     almaMater,
     pastInstitutions
   );
   const name = options?.readerName?.trim() || guessNameFromText(rawText);
+  const baseTone = inferToneFromText(lower);
   const tone =
-    educationLevel === "phd" && inferToneFromText(lower) === "economist_sharp"
+    (educationLevel === "phd" || timeline.careerStage === "research_academic") &&
+    baseTone === "economist_sharp"
       ? "academic_rigorous"
-      : inferToneFromText(lower);
+      : timeline.careerStage === "senior_leader" && baseTone === "cozy_warm"
+        ? "economist_sharp"
+        : baseTone;
 
-  const ecosystemLenses = buildEcosystemLensesForProfile({
+  // Put current employer FIRST so ecosystem & supply-chain graphs anchor on where they work NOW
+  const orderedInstitutions = timeline.currentEmployer
+    ? [
+        timeline.currentEmployer,
+        ...pastInstitutions.filter(
+          (i) => i.toLowerCase() !== timeline.currentEmployer!.toLowerCase()
+        ),
+      ].slice(0, 8)
+    : pastInstitutions;
+
+  const rawLenses = buildEcosystemLensesForProfile({
     rawText,
-    pastInstitutions,
+    pastInstitutions: orderedInstitutions,
     domains: selectedRules.map((r) => r.domain),
     educationLevel,
     researchDepth,
   });
+
+  // If user has spent >= 3 years (especially 5+ yrs) at current company, elevate its Ecosystem Lens to Deep (3)!
+  const deepTenure = (timeline.currentTenureYears ?? 0) >= 3;
+  const ecosystemLenses = rawLenses.map((lens, idx) => {
+    const matchesCurrent =
+      Boolean(timeline.currentEmployer) &&
+      (lens.anchor.toLowerCase().includes(timeline.currentEmployer!.toLowerCase()) ||
+        timeline.currentEmployer!.toLowerCase().includes(lens.anchor.toLowerCase()));
+    if (deepTenure && (matchesCurrent || idx === 0)) {
+      return { ...lens, focus: 3 as const };
+    }
+    return lens;
+  });
   const lensSignals = deriveSignalsFromEcosystemLenses(ecosystemLenses);
 
   const mergedBoosts = Array.from(
-    new Set([...boostEntities, ...lensSignals.boostKeywords])
+    new Set([
+      ...(timeline.currentEmployer ? [timeline.currentEmployer] : []),
+      ...boostEntities,
+      ...lensSignals.boostKeywords,
+    ])
   ).slice(0, 22);
+
+  // Add tenure-calibrated & career-stage-calibrated growth goals for a sharper Edition #1
+  const enrichedGoals = Array.from(
+    new Set([
+      ...(timeline.currentEmployer && (timeline.currentTenureYears ?? 0) >= 3
+        ? [`Strategic shifts & competitive orbit around ${timeline.currentEmployer}`]
+        : []),
+      ...(timeline.careerStage === "senior_leader"
+        ? ["Capital allocation, competitive moats & executive strategy"]
+        : timeline.careerStage === "student_new_grad"
+          ? ["Foundational breakthroughs & emerging career frontiers"]
+          : []),
+      ...growthGoals,
+    ])
+  ).slice(0, 6);
 
   // Infer politics vs business lean & default Podcast Pulse section
   const matchedDomainIds = selectedRules.map((r) => r.domain);
@@ -1122,7 +1436,9 @@ export function inferBlueprintFromText(
   const inferredBias =
     /\b(heavy on politics|more politics|policy heavy)\b/i.test(lower) || (polHits > bizHits && polHits >= 1)
       ? ("politics_heavy" as const)
-      : /\b(heavy on business|more business|markets heavy)\b/i.test(lower) || (bizHits > polHits && bizHits >= 1)
+      : /\b(heavy on business|more business|markets heavy)\b/i.test(lower) ||
+          (bizHits > polHits && bizHits >= 1) ||
+          timeline.careerStage === "senior_leader"
         ? ("business_heavy" as const)
         : ("balanced" as const);
 
@@ -1154,13 +1470,21 @@ export function inferBlueprintFromText(
       role: role.slice(0, 100),
       field: field.slice(0, 100),
       ...(almaMater.length > 0 ? { alma_mater: almaMater } : {}),
-      ...(pastInstitutions.length > 0 ? { past_institutions: pastInstitutions } : {}),
+      ...(orderedInstitutions.length > 0 ? { past_institutions: orderedInstitutions } : {}),
       ...(educationLevel !== "other" ? { education_level: educationLevel } : {}),
       research_depth: researchDepth,
       ...(rootsCountry ? { roots_country: rootsCountry } : {}),
+      ...(timeline.currentEmployer ? { current_employer: timeline.currentEmployer } : {}),
+      ...(typeof timeline.currentTenureYears === "number"
+        ? { current_tenure_years: timeline.currentTenureYears }
+        : {}),
+      ...(typeof timeline.graduationYear === "number"
+        ? { graduation_year: timeline.graduationYear }
+        : {}),
+      career_stage: timeline.careerStage,
       watchlist: Array.from(watchlistSet).slice(0, 10),
       cities: smartCities,
-      growth_goals: growthGoals,
+      growth_goals: enrichedGoals,
       outside_bubble_locked: true,
     },
     sections: coreSections.slice(0, 6),

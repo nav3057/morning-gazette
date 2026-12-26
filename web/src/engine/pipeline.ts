@@ -396,6 +396,43 @@ export function enforcePublisherCap(
   return picked;
 }
 
+function buildCareerArcPromptLine(blueprint: Blueprint): string {
+  const p = blueprint.profile;
+  const stageDescMap: Record<string, string> = {
+    student_new_grad:
+      "Student / New Grad — emphasize clear foundational mechanisms, industry maps, career craft & accessible context",
+    early_career:
+      "Early-Career Builder — emphasize technical craft, emerging tools/research & high-growth sector shifts",
+    mid_career_specialist:
+      "Mid-Career Domain Specialist — emphasize deep sub-sector authority, peer/competitor moves & supply-chain leverage",
+    senior_leader:
+      "Senior Leader / Veteran — emphasize capital allocation, competitive moats, M&A, policy risk & board-level synthesis",
+    research_academic:
+      "Researcher / Academic — emphasize peer-reviewed high-impact journals (IEEE EDL, Nature Comms, Science, Cell, PRL), methods & caveats",
+  };
+  const pastOnly = (p.past_institutions || []).filter(
+    (inst) => !p.current_employer || inst.toLowerCase() !== p.current_employer.toLowerCase()
+  );
+  return [
+    p.current_employer
+      ? `Current employer: ${p.current_employer}${
+          typeof p.current_tenure_years === "number" && p.current_tenure_years > 0
+            ? ` (${p.current_tenure_years} yrs — ${
+                p.current_tenure_years >= 4
+                  ? "deep long-tenure anchor: prioritize this company, its customers, competitors & ecosystem heavily"
+                  : "active workplace focus"
+              })`
+            : ""
+        }`
+      : "",
+    pastOnly.length > 0 ? `Prior orgs (lighter background weight): ${pastOnly.slice(0, 4).join(", ")}` : "",
+    p.graduation_year ? `Graduated: ${p.graduation_year}` : "",
+    p.career_stage ? `Career stage: ${stageDescMap[p.career_stage] || p.career_stage}` : "",
+  ]
+    .filter(Boolean)
+    .join(" | ");
+}
+
 export function stage2ScoreFinalists(
   candidates: CandidateItem[],
   blueprint: Blueprint,
@@ -449,6 +486,8 @@ export function stage2ScoreFinalists(
     l.aspects.some((a) => a.enabled)
   );
   const lensGlobalSignals = deriveSignalsFromEcosystemLenses(activeLenses);
+  const currentEmployerLow = (blueprint.profile.current_employer || "").trim().toLowerCase();
+  const currentTenureYears = blueprint.profile.current_tenure_years ?? 0;
 
   for (const item of candidates) {
     const tierScore = tierScoreMap[item.tier] ?? 0.6;
@@ -463,6 +502,17 @@ export function stage2ScoreFinalists(
     }
     for (const lk of likedKeywords) {
       if (hay.includes(lk)) entityHits += 0.2;
+    }
+
+    // Current-employer tenure emphasis: 5+ years at current company means high editorial focus on it vs old jobs
+    let currentEmployerBonus = 0;
+    if (currentEmployerLow.length >= 2 && keywordMatchesBounded(hay, currentEmployerLow)) {
+      currentEmployerBonus = currentTenureYears >= 5 ? 2.8 : currentTenureYears >= 3 ? 2.1 : 1.4;
+      if (!item.lens_match_label) {
+        item.lens_match_label = `${blueprint.profile.current_employer} (${
+          currentTenureYears >= 3 ? `${currentTenureYears}yr focus` : "current company"
+        })`;
+      }
     }
 
     // Automatic recency-decayed RL keyword/entity weights
@@ -602,6 +652,7 @@ export function stage2ScoreFinalists(
       (1.6 + newsRatio * 1.4) * freshness +
       (1.1 + newsRatio * 0.8) * heat +
       2.0 * profileMatch +
+      currentEmployerBonus +
       lensBonus +
       rlDomainBoost +
       rlKwBonus +
@@ -688,6 +739,7 @@ export async function stage3ManagingEditor(
     }));
 
     const bgLine = [
+      buildCareerArcPromptLine(blueprint),
       blueprint.profile.education_level && blueprint.profile.education_level !== "other"
         ? `Education: ${blueprint.profile.education_level.toUpperCase()} (research depth ${blueprint.profile.research_depth ?? 40}/100)`
         : "",
@@ -697,9 +749,6 @@ export async function stage3ManagingEditor(
       blueprint.profile.roots_country ? `Roots: ${blueprint.profile.roots_country}` : "",
       blueprint.profile.alma_mater?.length
         ? `Alma mater: ${blueprint.profile.alma_mater.join(", ")}`
-        : "",
-      blueprint.profile.past_institutions?.length
-        ? `Past institutions: ${blueprint.profile.past_institutions.join(", ")}`
         : "",
       ...deriveSignalsFromEcosystemLenses(blueprint.editorial.ecosystem_lenses).summaryLines,
     ]
@@ -1585,6 +1634,7 @@ export async function compileEditionFromPool(
 
       const lensLines = deriveSignalsFromEcosystemLenses(blueprint.editorial.ecosystem_lenses).summaryLines;
       const readerContextLine = [
+        buildCareerArcPromptLine(blueprint),
         blueprint.profile.education_level && blueprint.profile.education_level !== "other"
           ? `Education: ${blueprint.profile.education_level.toUpperCase()} (research depth ${blueprint.profile.research_depth ?? 40}/100)`
           : "",
@@ -1594,9 +1644,6 @@ export async function compileEditionFromPool(
         blueprint.profile.roots_country ? `Roots: ${blueprint.profile.roots_country}` : "",
         blueprint.profile.alma_mater?.length
           ? `Alma mater: ${blueprint.profile.alma_mater.join(", ")}`
-          : "",
-        blueprint.profile.past_institutions?.length
-          ? `Past/current institutions: ${blueprint.profile.past_institutions.join(", ")}`
           : "",
         lensLines.length ? `Active Ecosystem Lenses: ${lensLines.join("; ")}` : "",
       ]
@@ -1822,14 +1869,12 @@ Return ONLY valid JSON:
 
   if (apiKey && llmCalls < 4 && populatedSecs.length > 0) {
     const frontContext = [
+      buildCareerArcPromptLine(blueprint),
       blueprint.profile.cities.length
         ? `Locations: ${blueprint.profile.cities.map((c) => c.name).join(", ")}`
         : "",
       blueprint.profile.alma_mater?.length
         ? `Alma mater: ${blueprint.profile.alma_mater.join(", ")}`
-        : "",
-      blueprint.profile.past_institutions?.length
-        ? `Institutions: ${blueprint.profile.past_institutions.join(", ")}`
         : "",
     ]
       .filter(Boolean)

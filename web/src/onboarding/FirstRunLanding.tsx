@@ -1,12 +1,19 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   type Blueprint,
+  type CareerStage,
   type PoliticsBusinessBias,
   type SourcesCatalog,
 } from "../schema/blueprint";
 import type { DemoOption } from "../personalize/studioPresets";
 import { testAiApiKey, type ApiKeyTestResult } from "../engine/geminiClient";
-import { AI_CONTEXT_PROMPT } from "./aiContextPrompt";
+import { CAREER_STAGE_LABELS } from "./resumePdf";
+import { fuseBlueprintsCumulatively } from "./dossierFusion";
+import {
+  AI_CONTEXT_PROMPT,
+  buildResumeFollowUpAiPrompt,
+  parseAiContextResponse,
+} from "./aiContextPrompt";
 
 type OnboardingStage = "intake" | "reveal" | "assess";
 
@@ -19,8 +26,8 @@ interface FirstRunLandingProps {
   externalNotice?: string | null;
   onParsePdf: (file: File) => Promise<Blueprint | null>;
   onParseAiContext: (rawText: string) => Promise<Blueprint | null>;
-  onSaveApiKey: (key: string) => Promise<void>;
-  onFinishAndBuild: (bp: Blueprint, keyOverride?: string) => Promise<void>;
+  onSaveApiKey: (key: string, verifiedModel?: string) => Promise<void>;
+  onFinishAndBuild: (bp: Blueprint, keyOverride?: string, verifiedModel?: string) => Promise<void>;
   onOpenDemo: (demo: DemoOption) => void;
   onHardResetCache?: () => Promise<void>;
 }
@@ -104,8 +111,12 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
   const [showExtOption, setShowExtOption] = useState(false);
   const [showSamples, setShowSamples] = useState(false);
 
-  // Reveal staggered count
+  // Reveal staggered count & optional Resume + AI Agent layering
   const [revealStep, setRevealStep] = useState(0);
+  const [showFollowUpAi, setShowFollowUpAi] = useState(false);
+  const [followUpCopied, setFollowUpCopied] = useState(false);
+  const [followUpPaste, setFollowUpPaste] = useState("");
+  const [layeredAiApplied, setLayeredAiApplied] = useState(false);
 
   // Quick Assessment controls
   const [keyDraft, setKeyDraft] = useState(apiKey);
@@ -113,6 +124,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
   const [keyTestRes, setKeyTestRes] = useState<ApiKeyTestResult | null>(null);
   const [newVoiceInput, setNewVoiceInput] = useState("");
   const [newPodInput, setNewPodInput] = useState("");
+  const lastAutoTestedKeyRef = useRef<string>("");
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -198,13 +210,72 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
     setParsedBp((prev) => (prev ? updater(structuredClone(prev)) : prev));
   };
 
+  const runLiveKeyCheck = async (rawKey: string): Promise<ApiKeyTestResult | null> => {
+    const trimmed = rawKey.trim();
+    if (!trimmed) return null;
+    lastAutoTestedKeyRef.current = trimmed;
+    setKeyTesting(true);
+    try {
+      const res = await testAiApiKey(trimmed);
+      setKeyTestRes(res);
+      return res;
+    } finally {
+      setKeyTesting(false);
+    }
+  };
+
+  // Auto-confirm API key automatically ~600ms after a user pastes a full key in Stage 3
+  useEffect(() => {
+    if (stage !== "assess") return;
+    const trimmed = keyDraft.trim();
+    if (trimmed.length < 24 || trimmed === lastAutoTestedKeyRef.current) return;
+    const t = window.setTimeout(() => {
+      void runLiveKeyCheck(trimmed);
+    }, 550);
+    return () => window.clearTimeout(t);
+  }, [keyDraft, stage]);
+
+  const handleCopyFollowUpPrompt = async () => {
+    if (!parsedBp) return;
+    try {
+      await navigator.clipboard.writeText(buildResumeFollowUpAiPrompt(parsedBp));
+      setFollowUpCopied(true);
+      setShowFollowUpAi(true);
+      window.setTimeout(() => setFollowUpCopied(false), 2600);
+    } catch {
+      setLocalError("Copy blocked by browser — expand and copy the prompt manually.");
+    }
+  };
+
+  const handleMergeFollowUpAi = () => {
+    if (!parsedBp || !followUpPaste.trim()) return;
+    const { blueprint: aiBp } = parseAiContextResponse(followUpPaste, {
+      catalog,
+      readerName: parsedBp.profile.name,
+    });
+    const merged = fuseBlueprintsCumulatively(parsedBp, aiBp, {
+      preferIncomingIdentity: false,
+      rawTextHint: followUpPaste.slice(0, 1200),
+    });
+    setParsedBp(merged);
+    setLayeredAiApplied(true);
+    setShowFollowUpAi(false);
+    setFollowUpPaste("");
+    setSourceLabel((prev) => (prev.includes("AI Agent") ? prev : `${prev} + AI Agent Context`));
+  };
+
   const handlePrintEdition = async (useKey: boolean) => {
     if (!parsedBp) return;
     const finalKey = useKey ? keyDraft.trim() : "";
+    let verifiedModel = keyTestRes?.ok ? keyTestRes.model : undefined;
     if (useKey && finalKey) {
-      await onSaveApiKey(finalKey);
+      if (!verifiedModel) {
+        const res = await runLiveKeyCheck(finalKey);
+        if (res?.ok) verifiedModel = res.model;
+      }
+      await onSaveApiKey(finalKey, verifiedModel);
     }
-    await onFinishAndBuild(parsedBp, finalKey);
+    await onFinishAndBuild(parsedBp, finalKey, verifiedModel);
   };
 
   const matchedPodCount = catalog?.podcasts?.length ?? 33;
@@ -545,10 +616,18 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
 
           <div className="reveal-grid">
             <article className={`reveal-card ${revealStep >= 1 ? "is-shown" : ""}`}>
-              <div className="kicker">01 · Reader Beat &amp; Research Depth</div>
+              <div className="kicker">01 · Career Timeline &amp; Research Depth</div>
               <h3>{parsedBp.profile.role}</h3>
               <p className="reveal-detail">{parsedBp.profile.field}</p>
               <div className="chip-row">
+                {parsedBp.profile.career_stage && (
+                  <span className="tag-pill tag-pill-dark">
+                    {CAREER_STAGE_LABELS[parsedBp.profile.career_stage]}
+                  </span>
+                )}
+                {parsedBp.profile.graduation_year && (
+                  <span className="tag-pill">Graduated &rsquo;{String(parsedBp.profile.graduation_year).slice(-2)}</span>
+                )}
                 {parsedBp.profile.education_level && (
                   <span className="tag-pill">{parsedBp.profile.education_level.toUpperCase()}</span>
                 )}
@@ -556,7 +635,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                   Research depth: {parsedBp.profile.research_depth ?? 40}/100
                 </span>
                 {(parsedBp.profile.research_depth ?? 40) >= 65 && (
-                  <span className="tag-pill tag-pill-dark">
+                  <span className="tag-pill">
                     High-Impact Journals (EDL, Nature Comms, Science, PRL)
                   </span>
                 )}
@@ -564,18 +643,31 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
             </article>
 
             <article className={`reveal-card ${revealStep >= 2 ? "is-shown" : ""}`}>
-              <div className="kicker">02 · Ecosystem &amp; Watchlist</div>
+              <div className="kicker">02 · Current Workplace Focus &amp; Watchlist</div>
               <h3>
-                {parsedBp.editorial.ecosystem_lenses?.length
-                  ? parsedBp.editorial.ecosystem_lenses.map((l) => l.anchor).join(" · ")
-                  : parsedBp.profile.field}
+                {parsedBp.profile.current_employer
+                  ? `${parsedBp.profile.current_employer}${
+                      parsedBp.profile.current_tenure_years
+                        ? ` · ${parsedBp.profile.current_tenure_years} yrs (Primary Focus)`
+                        : " (Current)"
+                    }`
+                  : parsedBp.editorial.ecosystem_lenses?.length
+                    ? parsedBp.editorial.ecosystem_lenses.map((l) => l.anchor).join(" · ")
+                    : parsedBp.profile.field}
               </h3>
               <div className="chip-row">
-                {(parsedBp.profile.past_institutions || []).slice(0, 4).map((inst) => (
-                  <span key={inst} className="tag-pill">
-                    {inst}
-                  </span>
-                ))}
+                {(parsedBp.profile.past_institutions || [])
+                  .filter(
+                    (inst) =>
+                      !parsedBp.profile.current_employer ||
+                      inst.toLowerCase() !== parsedBp.profile.current_employer.toLowerCase()
+                  )
+                  .slice(0, 3)
+                  .map((inst) => (
+                    <span key={inst} className="tag-pill">
+                      Prior: {inst}
+                    </span>
+                  ))}
                 {parsedBp.profile.watchlist.slice(0, 5).map((t) => (
                   <span key={t} className="tag-pill">
                     ${t}
@@ -618,6 +710,69 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 ))}
               </div>
             </article>
+          </div>
+
+          {/* Optional Cumulative Layering: Add Personal AI Agent Context ON TOP of Resume */}
+          <div className="ai-prompt-card" style={{ marginTop: 18 }}>
+            <div className="ai-prompt-head">
+              <div>
+                <div className="kicker" style={{ marginBottom: 4 }}>
+                  {layeredAiApplied
+                    ? "✓ Layered Resume + Personal AI Agent Context"
+                    : "Optional (+10 sec) · Make Edition #1 Uncannily Personal"}
+                </div>
+                <h3 style={{ margin: 0, fontSize: "1.04rem" }}>
+                  Add non-resume interests from ChatGPT, Claude, or Gemini
+                </h3>
+                <p className="landing-muted" style={{ margin: "4px 0 0 0" }}>
+                  Your resume shows your career—layer on what your AI already knows about your
+                  hobbies, podcasts, contrarian curiosities, and reading mood.
+                </p>
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-dark"
+                  onClick={() => void handleCopyFollowUpPrompt()}
+                >
+                  {followUpCopied ? "✓ Follow-Up Prompt Copied!" : "Copy Follow-Up Prompt"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setShowFollowUpAi((v) => !v)}
+                >
+                  {showFollowUpAi ? "Hide" : "Paste AI Reply"}
+                </button>
+              </div>
+            </div>
+
+            {showFollowUpAi && (
+              <div className="ai-prompt-body fade-in-up">
+                <details className="ai-prompt-preview">
+                  <summary>Preview resume-aware follow-up prompt</summary>
+                  <pre>{buildResumeFollowUpAiPrompt(parsedBp)}</pre>
+                </details>
+                <textarea
+                  className="text-input ai-paste-area"
+                  style={{ marginTop: 10 }}
+                  rows={4}
+                  placeholder="Paste the JSON reply from ChatGPT, Claude, or Gemini to merge on top of your resume…"
+                  value={followUpPaste}
+                  onChange={(e) => setFollowUpPaste(e.target.value)}
+                />
+                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-dark"
+                    disabled={!followUpPaste.trim()}
+                    onClick={handleMergeFollowUpAi}
+                  >
+                    Merge AI Context onto My Resume ✓
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="reveal-footer">
@@ -684,6 +839,51 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                       })
                     }
                   />
+                </label>
+                <label className="field-lbl">
+                  <span>
+                    Current Company / Org
+                    {parsedBp.profile.current_tenure_years
+                      ? ` (${parsedBp.profile.current_tenure_years} yrs — higher weight)`
+                      : ""}
+                  </span>
+                  <input
+                    className="text-input"
+                    placeholder="e.g. Lam Research, Stripe, Stanford Lab…"
+                    value={parsedBp.profile.current_employer || ""}
+                    onChange={(e) =>
+                      updateDraft((bp) => {
+                        const v = e.target.value.slice(0, 80);
+                        if (v.trim()) bp.profile.current_employer = v;
+                        else delete bp.profile.current_employer;
+                        return bp;
+                      })
+                    }
+                  />
+                </label>
+                <label className="field-lbl">
+                  <span>
+                    Career Stage
+                    {parsedBp.profile.graduation_year
+                      ? ` (Graduated ${parsedBp.profile.graduation_year})`
+                      : ""}
+                  </span>
+                  <select
+                    className="text-input"
+                    value={parsedBp.profile.career_stage || "mid_career_specialist"}
+                    onChange={(e) =>
+                      updateDraft((bp) => {
+                        bp.profile.career_stage = e.target.value as CareerStage;
+                        return bp;
+                      })
+                    }
+                  >
+                    {Object.entries(CAREER_STAGE_LABELS).map(([k, lbl]) => (
+                      <option key={k} value={k}>
+                        {lbl}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               </div>
 
@@ -918,14 +1118,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                   type="button"
                   className="btn btn-sm"
                   disabled={keyTesting || !keyDraft.trim()}
-                  onClick={async () => {
-                    setKeyTesting(true);
-                    try {
-                      setKeyTestRes(await testAiApiKey(keyDraft));
-                    } finally {
-                      setKeyTesting(false);
-                    }
-                  }}
+                  onClick={() => void runLiveKeyCheck(keyDraft)}
                 >
                   {keyTesting ? "Testing…" : "Test Key"}
                 </button>
@@ -947,6 +1140,69 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
           </div>
 
           {/* Action Dock */}
+          {/* Optional Cumulative Layering: Add Personal AI Agent Context ON TOP of Resume */}
+          <div className="ai-prompt-card" style={{ marginTop: 18 }}>
+            <div className="ai-prompt-head">
+              <div>
+                <div className="kicker" style={{ marginBottom: 4 }}>
+                  {layeredAiApplied
+                    ? "✓ Layered Resume + Personal AI Agent Context"
+                    : "Optional (+10 sec) · Make Edition #1 Uncannily Personal"}
+                </div>
+                <h3 style={{ margin: 0, fontSize: "1.04rem" }}>
+                  Add non-resume interests from ChatGPT, Claude, or Gemini
+                </h3>
+                <p className="landing-muted" style={{ margin: "4px 0 0 0" }}>
+                  Your resume shows your career—layer on what your AI already knows about your
+                  hobbies, podcasts, contrarian curiosities, and reading mood.
+                </p>
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-dark"
+                  onClick={() => void handleCopyFollowUpPrompt()}
+                >
+                  {followUpCopied ? "✓ Follow-Up Prompt Copied!" : "Copy Follow-Up Prompt"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setShowFollowUpAi((v) => !v)}
+                >
+                  {showFollowUpAi ? "Hide" : "Paste AI Reply"}
+                </button>
+              </div>
+            </div>
+
+            {showFollowUpAi && (
+              <div className="ai-prompt-body fade-in-up">
+                <details className="ai-prompt-preview">
+                  <summary>Preview resume-aware follow-up prompt</summary>
+                  <pre>{buildResumeFollowUpAiPrompt(parsedBp)}</pre>
+                </details>
+                <textarea
+                  className="text-input ai-paste-area"
+                  style={{ marginTop: 10 }}
+                  rows={4}
+                  placeholder="Paste the JSON reply from ChatGPT, Claude, or Gemini to merge on top of your resume…"
+                  value={followUpPaste}
+                  onChange={(e) => setFollowUpPaste(e.target.value)}
+                />
+                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-dark"
+                    disabled={!followUpPaste.trim()}
+                    onClick={handleMergeFollowUpAi}
+                  >
+                    Merge AI Context onto My Resume ✓
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="reveal-footer">
             <button type="button" className="btn" onClick={() => setStage("reveal")}>
               ← Back

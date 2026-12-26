@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { parseAiContextResponse } from "../onboarding/aiContextPrompt";
+import {
+  buildResumeFollowUpAiPrompt,
+  parseAiContextResponse,
+} from "../onboarding/aiContextPrompt";
+import { inferBlueprintFromText, inferCareerTimeline } from "../onboarding/resumePdf";
+import { fuseBlueprintsCumulatively } from "../onboarding/dossierFusion";
 import { compileEditionFromPool, stage2ScoreFinalists } from "../engine/pipeline";
 import { detectAiProvider } from "../engine/geminiClient";
 import { resolveEditorialMood } from "../editor/moodEngine";
@@ -343,5 +348,116 @@ describe("Mood Engine, Free Multi-Provider Keys & Live Market Quotes", () => {
     const ed = await compileEditionFromPool(mockPool, bp, { fetchWeather: false });
     expect(ed.stock_quotes[0]).toMatchObject({ symbol: "NVDA", price: "$141.83", change_pct: "+3.0%", is_up: true });
     expect(ed.stock_quotes[1]).toMatchObject({ symbol: "ASML", price: "$1,344", change_pct: "-3.7%", is_up: false });
+  });
+});
+
+describe("Career Timeline Inference, Current-Company Tenure Boost & Layered Resume+AI Fusion", () => {
+  it("extracts current employer, 5+ year tenure, graduation year & career stage from LinkedIn-style resume", () => {
+    const sampleLinkedIn = `
+Alex Rivera
+Staff Process Engineer at Lam Research
+San Jose, California, United States
+
+Experience
+Lam Research
+5 years 8 months
+Staff Process Engineer
+January 2023 - Present (3 years 11 months)
+Fremont, California
+Senior Process Engineer
+May 2021 - December 2022 (1 year 8 months)
+
+Intel
+Process Integration Engineer
+June 2018 - April 2021 (2 years 11 months)
+
+Education
+Stanford University
+Doctor of Philosophy - PhD, Chemical Engineering
+2013 - 2018
+`;
+
+    const tl = inferCareerTimeline(sampleLinkedIn, ["Intel", "Lam Research"], "Staff Process Engineer", "phd", 2026);
+    expect(tl.currentEmployer).toBe("Lam Research");
+    expect(tl.currentTenureYears).toBeGreaterThanOrEqual(5);
+    expect(tl.graduationYear).toBe(2018);
+    expect(tl.careerStage).toBe("mid_career_specialist");
+
+    const { blueprint } = inferBlueprintFromText(sampleLinkedIn);
+    expect(validateBlueprint(blueprint).valid).toBe(true);
+    expect(blueprint.profile.current_employer).toBe("Lam Research");
+    expect(blueprint.profile.current_tenure_years).toBeGreaterThanOrEqual(5);
+    expect(blueprint.profile.graduation_year).toBe(2018);
+    // 5+ yr tenure automatically elevates primary Ecosystem Lens focus to 3 (Deep)
+    expect(blueprint.editorial.ecosystem_lenses?.[0]?.focus).toBe(3);
+
+    // Follow-up prompt references parsed resume context without asking to repeat it
+    const followUp = buildResumeFollowUpAiPrompt(blueprint);
+    expect(followUp).toContain("Lam Research");
+    expect(followUp).toContain("2018");
+
+    // Cumulatively fusing a personal AI reply preserves current_employer & adds non-work interests
+    const aiReply = JSON.stringify({
+      politics_vs_business: "business_heavy",
+      mood_preference: "deep_curious",
+      editor_note: "Exploring high-NA EUV and podcast debates this month",
+      favorite_podcasts: ["BG2Pod", "Dwarkesh Podcast"],
+      tracked_voices: ["Jensen Huang", "Tim Archer"],
+      topics_to_boost: ["atomic layer etching", "AI capex"],
+    });
+    const { blueprint: aiBp } = parseAiContextResponse(aiReply);
+    const merged = fuseBlueprintsCumulatively(blueprint, aiBp, { preferIncomingIdentity: false });
+    expect(validateBlueprint(merged).valid).toBe(true);
+    expect(merged.profile.current_employer).toBe("Lam Research");
+    expect(merged.editorial.favorite_podcasts).toContain("BG2Pod");
+    expect(merged.editorial.editor_note).toContain("high-NA EUV");
+  });
+
+  it("ranks current long-tenure company significantly above an older past employer", () => {
+    const bp = createDefaultBlueprint({
+      profile: {
+        ...createDefaultBlueprint().profile,
+        current_employer: "Lam Research",
+        current_tenure_years: 5.7,
+        past_institutions: ["Lam Research", "Intel"],
+        career_stage: "mid_career_specialist",
+      },
+      editorial: {
+        ...createDefaultBlueprint().editorial,
+        ecosystem_lenses: [],
+        boost_entities: [],
+      },
+    });
+    const nowIso = new Date().toISOString();
+    const makeItem = (id: string, title: string, snippet: string) => ({
+      cand_id: id,
+      title,
+      source: "Reuters",
+      url: `https://example.org/${id}`,
+      domain: "semiconductors",
+      tier: "tier_1_primary" as const,
+      full_text_allowed: true,
+      is_wire_only: false,
+      content_type: "article" as const,
+      published_at: nowIso,
+      snippet,
+      corroborating_sources: [],
+      corrob_count: 1,
+      editorial_score: 0,
+      outside_bubble_score: 0,
+      podcast_brief: null,
+    });
+
+    const ranked = stage2ScoreFinalists(
+      [
+        makeItem("old_co", "Intel announces quarterly update on desktop roadmap", "Intel shared an update on consumer desktop CPU shipments across retail channels."),
+        makeItem("curr_co", "Lam Research expands etch equipment capacity for next-gen nodes", "Lam Research announced expanded wafer fabrication etch tooling shipments for 2nm lines."),
+      ],
+      bp,
+      "Semiconductors",
+      createEmptyTasteProfile()
+    );
+    expect(ranked[0].cand_id).toBe("curr_co");
+    expect(ranked[0].editorial_score).toBeGreaterThan(ranked[1].editorial_score + 1.5);
   });
 });

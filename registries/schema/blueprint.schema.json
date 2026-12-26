@@ -62,6 +62,31 @@
           "minLength": 1,
           "maxLength": 60
         },
+        "current_employer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "current_tenure_years": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "graduation_year": {
+          "type": "integer",
+          "minimum": 1950,
+          "maximum": 2035
+        },
+        "career_stage": {
+          "type": "string",
+          "enum": [
+            "student_new_grad",
+            "early_career",
+            "mid_career_specialist",
+            "senior_leader",
+            "research_academic"
+          ]
+        },
         "watchlist": {
           "type": "array",
           "maxItems": 15,
