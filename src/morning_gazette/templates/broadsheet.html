@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ config.title }} — {{ date_str }}</title>
+  <style>
+    @page {
+      size: {{ page_css_size }};
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background: #ffffff;
+      color: #111111;
+      font-family: "Georgia", "Iowan Old Style", "Times New Roman", serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .page {
+      width: {{ page_width }};
+      height: {{ page_height }};
+      padding: 5.5mm 7.5mm 5mm 7.5mm;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      background: #ffffff;
+      page-break-after: always;
+      break-after: page;
+    }
+
+    .page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    /* ================= MASTHEAD ================= */
+    .masthead {
+      display: grid;
+      grid-template-columns: 118px 1fr 118px;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 3.5px;
+      border-bottom: 3px double #111;
+    }
+
+    .ear-box {
+      border: 1px solid #222;
+      padding: 3.5px 5px;
+      text-align: center;
+      font-size: 7pt;
+      line-height: 1.22;
+    }
+
+    .ear-box .ear-title {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-weight: 700;
+      font-size: 6pt;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      border-bottom: 0.75px solid #999;
+      padding-bottom: 1.5px;
+      margin-bottom: 2px;
+    }
+
+    .masthead-center {
+      text-align: center;
+    }
+
+    .masthead-title {
+      font-size: 23pt;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    .masthead-motto {
+      font-style: italic;
+      font-size: 7.8pt;
+      color: #333;
+      margin-top: 1.5px;
+    }
+
+    .dateline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 6.8pt;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      padding: 2.5px 0;
+      border-bottom: 1.5px solid #111;
+      margin-bottom: 4.5px;
+    }
+
+    /* ================= WEATHER + MARKET TICKER STRIPS ================= */
+    .weather-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid #222;
+      background: #f6f6f6;
+      padding: 3.5px 8px;
+      margin-bottom: 4.5px;
+      gap: 8px;
+    }
+
+    .weather-secondary {
+      border-left: 1.5px solid #333;
+      padding-left: 9px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .weather-sec-temp {
+      font-size: 13pt;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .weather-now {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .weather-icon svg {
+      width: 21px;
+      height: 21px;
+      stroke: #111;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .weather-temp {
+      font-size: 14.5pt;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .weather-meta {
+      font-size: 7.1pt;
+      line-height: 1.22;
+    }
+
+    .weather-meta strong {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      text-transform: uppercase;
+      font-size: 6.5pt;
+      letter-spacing: 0.5px;
+    }
+
+    .weather-outlook {
+      display: flex;
+      gap: 9px;
+      border-left: 1px solid #bbb;
+      padding-left: 9px;
+    }
+
+    .forecast-day {
+      text-align: center;
+      font-size: 6.8pt;
+      line-height: 1.18;
+      min-width: 40px;
+    }
+
+    .forecast-day .f-label {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-weight: 700;
+      font-size: 6.3pt;
+      text-transform: uppercase;
+    }
+
+    /* Single-row Market & Chip Watchlist Bar on Page 1 */
+    .market-bar {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 3px;
+      margin-bottom: 4.5px;
+    }
+
+    .ticker-cell {
+      border: 0.75px solid #333;
+      background: #f6f6f6;
+      padding: 2px 3.5px;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.12;
+      text-align: center;
+    }
+
+    .ticker-sym {
+      font-size: 5.8pt;
+      font-weight: 800;
+      letter-spacing: 0.25px;
+    }
+
+    .ticker-val {
+      font-size: 6.3pt;
+      font-weight: 700;
+    }
+
+    .ticker-chg {
+      font-size: 5.6pt;
+      color: #222;
+    }
+
+    /* ================= LEAD BRIEF (ENLARGED 2-COLUMN SUMMARY) ================= */
+    .lead-brief {
+      border-bottom: 1.5px solid #111;
+      padding-bottom: 5px;
+      margin-bottom: 5px;
+    }
+
+    .kicker {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 6.4pt;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: #222;
+      margin-bottom: 1.5px;
+    }
+
+    .lead-headline {
+      font-size: {{ layout.brief_headline_pt }}pt;
+      font-weight: 700;
+      line-height: 1.12;
+      margin-bottom: 3px;
+    }
+
+    .lead-body {
+      font-size: {{ layout.brief_body_pt }}pt;
+      line-height: {{ layout.brief_line_height }};
+      text-align: justify;
+      column-count: 2;
+      column-gap: 14px;
+      column-rule: 0.5px solid #bbb;
+    }
+
+    .dropcap::first-letter {
+      float: left;
+      font-size: 24pt;
+      line-height: 0.82;
+      padding-right: 4px;
+      padding-top: 2px;
+      font-weight: 700;
+    }
+
+    /* ================= PAGE 1 FREE-FLOWING 3-COLUMN BROADSHEET ================= */
+    .front-flow {
+      flex: 1;
+      min-height: 0;
+      column-count: 3;
+      column-gap: 9px;
+      column-rule: 0.75px solid #999;
+      column-fill: auto;
+      overflow: hidden;
+    }
+
+    .section-header {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 6.8pt;
+      font-weight: 800;
+      letter-spacing: 0.95px;
+      text-transform: uppercase;
+      border-top: 2px solid #111;
+      border-bottom: 0.75px solid #111;
+      padding: 1.5px 0;
+      margin-top: 4.5px;
+      margin-bottom: 3px;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    .front-flow .section-header:first-child {
+      margin-top: 0;
+    }
+
+    .article {
+      margin-bottom: {{ layout.p1_article_gap }}px;
+      padding-bottom: {{ (layout.p1_article_gap * 0.8) | round(2) }}px;
+      border-bottom: 0.5px dotted #aaa;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .article:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .article-title {
+      font-size: {{ layout.p1_title_pt }}pt;
+      font-weight: 700;
+      line-height: 1.13;
+      margin-bottom: 0.8px;
+    }
+
+    .src-tag {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 5.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.25px;
+      color: #555;
+      white-space: nowrap;
+      margin-left: 2px;
+    }
+
+    .article-summary {
+      font-size: {{ layout.p1_summary_pt }}pt;
+      line-height: 1.18;
+      color: #222;
+      text-align: justify;
+    }
+
+    .p2-news-flow .article-title {
+      font-size: {{ layout.p2_news_title_pt }}pt;
+    }
+
+    .p2-news-flow .article-summary {
+      font-size: {{ layout.p2_news_summary_pt }}pt;
+    }
+
+    .sidebar-box {
+      border: 1px solid #222;
+      padding: 4.5px 6px;
+      margin-top: 4.5px;
+      margin-bottom: 4.5px;
+      background: #fafafa;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .sidebar-box .box-title {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 6.5pt;
+      font-weight: 800;
+      letter-spacing: 0.85px;
+      text-transform: uppercase;
+      border-bottom: 1px solid #222;
+      padding-bottom: 1.5px;
+      margin-bottom: 3.5px;
+    }
+
+    .wotd-word {
+      font-size: 11pt;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .wotd-meta {
+      font-style: italic;
+      font-size: 6.8pt;
+      color: #444;
+      margin-bottom: 2.5px;
+    }
+
+    .wotd-def {
+      font-size: 7.1pt;
+      line-height: 1.22;
+      margin-bottom: 2.5px;
+    }
+
+    .wotd-ex {
+      font-style: italic;
+      font-size: 6.8pt;
+      color: #333;
+      line-height: 1.2;
+    }
+
+    .history-item {
+      font-size: 7pt;
+      line-height: 1.22;
+      margin-bottom: 3.5px;
+    }
+
+    .history-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .history-year {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-weight: 800;
+      font-size: 6.6pt;
+      margin-right: 3px;
+    }
+
+    .page-footer {
+      margin-top: auto;
+      padding-top: 3.5px;
+      border-top: 1px solid #111;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 6.3pt;
+      letter-spacing: 0.55px;
+      text-transform: uppercase;
+      color: #444;
+    }
+
+    /* ================= PAGE 2: STRICT 50% NEWS / 50% ROTATING LEISURE ================= */
+    .p2-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 2.5px double #111;
+      padding-bottom: 3px;
+      margin-bottom: 5px;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 7pt;
+      font-weight: 700;
+      letter-spacing: 0.85px;
+      text-transform: uppercase;
+    }
+
+    .p2-header .p2-brand {
+      font-family: "Georgia", serif;
+      font-size: 10pt;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    /* TOP 50% OF PAGE 2: CONTINUOUS FREE-FLOWING 3-COLUMN NEWS */
+    .p2-news-flow {
+      height: 48.5%;
+      column-count: 3;
+      column-gap: 9px;
+      column-rule: 0.75px solid #999;
+      column-fill: auto;
+      padding-bottom: 5px;
+      margin-bottom: 5px;
+      border-bottom: 2.5px solid #111;
+      overflow: hidden;
+    }
+
+    .p2-news-flow .section-header:first-child {
+      margin-top: 0;
+    }
+
+    .marathi-subhead {
+      font-family: "Kohinoor Devanagari", "Devanagari Sangam MN", sans-serif;
+      font-size: 6.8pt;
+      font-weight: 800;
+      background: #eaeaea;
+      padding: 1.5px 5px;
+      margin-top: 3px;
+      margin-bottom: 2.5px;
+      border-left: 2.5px solid #111;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    .marathi-item {
+      font-family: "Kohinoor Devanagari", "Devanagari Sangam MN", -apple-system, sans-serif;
+      font-size: {{ layout.p2_marathi_pt }}pt;
+      line-height: 1.26;
+      margin-bottom: 3px;
+      padding-bottom: 2.5px;
+      border-bottom: 0.5px dotted #bbb;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .marathi-item:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    /* BOTTOM 50% OF PAGE 2: ROTATING LEISURE */
+    .p2-leisure-half {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .leisure-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 6.4pt;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      background: #111;
+      color: #fff;
+      padding: 2.5px 7px;
+      margin-bottom: 5px;
+    }
+
+    .leisure-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.06fr 0.94fr;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .story-box {
+      border: 1px solid #222;
+      padding: 6px 8px;
+      background: #fcfcfc;
+      margin-bottom: 5px;
+    }
+
+    .story-title {
+      font-size: 10.5pt;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .story-prose {
+      font-size: {{ layout.leisure_font_pt }}pt;
+      line-height: 1.28;
+      text-align: justify;
+    }
+
+    .story-prose p {
+      margin-bottom: 3.5px;
+    }
+
+    .story-prose p:last-child {
+      margin-bottom: 0;
+    }
+
+    .joke-item {
+      margin-bottom: 4px;
+      padding-bottom: 3.5px;
+      border-bottom: 0.5px dotted #aaa;
+      font-size: 7.5pt;
+      line-height: 1.25;
+    }
+
+    .joke-item:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .joke-punchline {
+      font-style: italic;
+      color: #222;
+    }
+
+    .mini-box {
+      border: 1px solid #222;
+      padding: 5px 7px;
+      margin-bottom: 5px;
+      background: #fafafa;
+    }
+
+    .puzzle-row {
+      font-size: 7.4pt;
+      line-height: 1.3;
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .scramble-word {
+      font-family: "Menlo", "Courier New", monospace;
+      font-weight: 700;
+      letter-spacing: 1px;
+      font-size: 7.8pt;
+    }
+
+    .quote-box {
+      border-top: 1.5px solid #111;
+      border-bottom: 1.5px solid #111;
+      padding: 4.5px 6px;
+      text-align: center;
+      background: #f7f7f7;
+      margin-top: 4px;
+    }
+
+    .quote-text {
+      font-style: italic;
+      font-size: 7.4pt;
+      line-height: 1.25;
+    }
+
+    .quote-author {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 6pt;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #444;
+      margin-top: 1.5px;
+    }
+
+    /* Sudoku */
+    .sudoku-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .sudoku-sub {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 6pt;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #555;
+      margin-bottom: 3px;
+    }
+
+    table.sudoku {
+      border-collapse: collapse;
+      border: 2px solid #111;
+    }
+
+    table.sudoku td {
+      width: {{ layout.sudoku_cell_px }}px;
+      height: {{ layout.sudoku_cell_px }}px;
+      text-align: center;
+      vertical-align: middle;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 10pt;
+      font-weight: 700;
+      border: 0.6px solid #777;
+    }
+
+    table.sudoku td.thick-right {
+      border-right: 2px solid #111;
+    }
+
+    table.sudoku tr.thick-bottom td {
+      border-bottom: 2px solid #111;
+    }
+
+    .notes-box {
+      width: 100%;
+      border: 1px solid #222;
+      padding: 4px 7px 5px 7px;
+      margin-top: 5px;
+    }
+
+    .notes-line {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 15px;
+      font-size: 8pt;
+    }
+
+    .notes-line .rule {
+      flex: 1;
+      border-bottom: 0.75px solid #666;
+      height: 10px;
+    }
+
+    /* Feedback Strip + Upside-down Answer Key */
+    .feedback-strip {
+      margin-top: 4px;
+      border: 1px solid #222;
+      background: #f8f8f8;
+      padding: 3.5px 7px;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 6.4pt;
+      color: #222;
+    }
+
+    .feedback-label {
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .feedback-rating {
+      white-space: nowrap;
+      letter-spacing: 1px;
+      font-size: 7.2pt;
+    }
+
+    .feedback-field {
+      flex: 1;
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+      white-space: nowrap;
+    }
+
+    .feedback-line {
+      flex: 1;
+      border-bottom: 0.75px solid #555;
+      height: 7px;
+      min-width: 40px;
+    }
+
+    .answer-key {
+      border-top: 1px solid #111;
+      padding-top: 2.5px;
+      transform: rotate(180deg);
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 5.7pt;
+      line-height: 1.25;
+      color: #444;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== PAGE 1: FRONT PAGE (NEWS, SEMIS & STOCKS) ==================== -->
+  <section class="page">
+    <header class="masthead">
+      <div class="ear-box">
+        <div class="ear-title">{{ config.edition_label }}</div>
+        <div><strong>Issue #{{ issue_number }}</strong></div>
+        <div>Printed for {{ config.reader_name }}</div>
+      </div>
+      <div class="masthead-center">
+        <div class="masthead-title">{{ config.title }}</div>
+        <div class="masthead-motto">&ldquo;{{ config.motto }}&rdquo;</div>
+      </div>
+      <div class="ear-box">
+        <div class="ear-title">Two-City Weather</div>
+        <div><strong>SJ:</strong> {{ weather.current_temp }}{{ weather.unit_symbol }} ({{ weather.high }}&deg;/{{ weather.low }}&deg;)</div>
+        {% if secondary_weather %}
+        <div><strong>Sangli:</strong> {{ secondary_weather.current_temp }}{{ secondary_weather.unit_symbol }} ({{ secondary_weather.high }}&deg;/{{ secondary_weather.low }}&deg;)</div>
+        {% else %}
+        <div>{{ weather.condition }}</div>
+        {% endif %}
+      </div>
+    </header>
+
+    <div class="dateline">
+      <span>{{ date_str }}</span>
+      <span>{{ weather.location }}</span>
+      <span>Two-Page Daily Broadsheet &bull; Page 1 of 2</span>
+    </div>
+
+    <!-- Weather Strip -->
+    <div class="weather-strip">
+      <div class="weather-now">
+        <div class="weather-icon">
+          {% if weather.icon == 'sun' %}
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+          {% elif weather.icon == 'rain' %}
+          <svg viewBox="0 0 24 24"><path d="M17.5 15H7a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.4 8a3.5 3.5 0 0 1 .1 7Z"/><path d="M8 18v2m4-2v2m4-2v2"/></svg>
+          {% elif weather.icon == 'storm' %}
+          <svg viewBox="0 0 24 24"><path d="M17.5 14H7a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.4 7a3.5 3.5 0 0 1 .1 7Z"/><path d="M13 14l-2 4h3l-2 4"/></svg>
+          {% elif weather.icon == 'snow' %}
+          <svg viewBox="0 0 24 24"><path d="M17.5 14H7a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.4 7a3.5 3.5 0 0 1 .1 7Z"/><circle cx="8.5" cy="18.5" r="0.8"/><circle cx="12" cy="19.5" r="0.8"/><circle cx="15.5" cy="18.5" r="0.8"/></svg>
+          {% elif weather.icon == 'cloud' or weather.icon == 'fog' %}
+          <svg viewBox="0 0 24 24"><path d="M17.5 17H7a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.4 10a3.5 3.5 0 0 1 .1 7Z"/></svg>
+          {% else %}
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><path d="M9 3v1.5M3 9h1.5M4.7 4.7l1.1 1.1M17.5 18H9.5a3.5 3.5 0 0 1-.4-6.98A4.5 4.5 0 0 1 17.5 12a3 3 0 0 1 0 6Z"/></svg>
+          {% endif %}
+        </div>
+        <div class="weather-temp">{{ weather.current_temp }}{{ weather.unit_symbol }}</div>
+        <div class="weather-meta">
+          <div><strong>{{ weather.condition }}</strong> &bull; Feels like {{ weather.feels_like }}{{ weather.unit_symbol }}</div>
+          <div>High {{ weather.high }}&deg; &bull; Low {{ weather.low }}&deg; &bull; Rain {{ weather.precip_pct }}% &bull; Sun {{ weather.sunrise }} &ndash; {{ weather.sunset }}</div>
+        </div>
+      </div>
+      {% if weather.forecast %}
+      <div class="weather-outlook">
+        {% for day in weather.forecast %}
+        <div class="forecast-day">
+          <div class="f-label">{{ day.label }}</div>
+          <div><strong>{{ day.high }}&deg;</strong>/{{ day.low }}&deg;</div>
+          <div>{{ day.precip_pct }}% rain</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if secondary_weather %}
+      <div class="weather-secondary">
+        <div class="weather-sec-temp">{{ secondary_weather.current_temp }}{{ secondary_weather.unit_symbol }}</div>
+        <div class="weather-meta">
+          <div><strong>{{ secondary_weather.location }}</strong> &bull; {{ secondary_weather.condition }}</div>
+          <div>H {{ secondary_weather.high }}&deg; / L {{ secondary_weather.low }}&deg; &bull; Rain {{ secondary_weather.precip_pct }}%</div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Live Market & Chip Watchlist Bar -->
+    {% if stock_quotes %}
+    <div class="market-bar">
+      {% for q in stock_quotes[:8] %}
+      <div class="ticker-cell">
+        <div class="ticker-sym">{{ q.label }}</div>
+        <div class="ticker-val">{{ q.price }}</div>
+        <div class="ticker-chg">{% if q.is_up %}&#9650;{% else %}&#9660;{% endif %}{{ q.change_pct }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Editor's Morning Hook -->
+    <div class="lead-brief">
+      <div class="kicker">The Morning Briefing</div>
+      <h1 class="lead-headline">{{ editors_brief.headline }}</h1>
+      <p class="lead-body dropcap">{{ editors_brief.body }}</p>
+    </div>
+
+    <!-- Free-Flowing 3-Column Broadsheet Body (Page 1) -->
+    <div class="front-flow">
+      {% for cat_name, items in news.items() %}
+      <div class="section-header">{{ cat_name }}</div>
+      {% for item in items %}
+      <article class="article">
+        <div class="article-title">{{ item.title }} <span class="src-tag">[{{ item.source | short_src }}]</span></div>
+        {% if item.summary %}<p class="article-summary">{{ item.summary }}</p>{% endif %}
+      </article>
+      {% endfor %}
+
+      {% if loop.index == 2 and stocks_news %}
+      <div class="section-header">Stocks &amp; Investing</div>
+      {% for item in stocks_news[:4] %}
+      <article class="article">
+        <div class="article-title">{{ item.title }} <span class="src-tag">[{{ item.source | short_src }}]</span></div>
+        {% if item.summary %}<p class="article-summary">{{ item.summary }}</p>{% endif %}
+      </article>
+      {% endfor %}
+      {% endif %}
+      {% endfor %}
+    </div>
+
+    <footer class="page-footer">
+      <span>{{ config.title }}</span>
+      <span>News continues on Page 2: India News, Sangli &amp; Marathi Briefs, Word of the Day, History &amp; Daily Leisure &rarr;</span>
+    </footer>
+  </section>
+
+  <!-- ==================== PAGE 2: 50% FLOWING NEWS | 50% ROTATING LEISURE ==================== -->
+  <section class="page">
+    <div class="p2-header">
+      <span class="p2-brand">{{ config.title }}</span>
+      <span>Page 2 &bull; India, Sangli &amp; Marathi News + Daily Leisure</span>
+      <span>{{ date_str }}</span>
+    </div>
+
+    <!-- TOP 50%: CONTINUOUS FREE-FLOWING 3-COLUMN NEWS -->
+    <div class="p2-news-flow">
+      <div class="section-header">India News</div>
+      {% for item in india_news[:8] %}
+      <article class="article">
+        <div class="article-title">{{ item.title }} <span class="src-tag">[{{ item.source | short_src }}]</span></div>
+        {% if item.summary %}<p class="article-summary">{{ item.summary }}</p>{% endif %}
+      </article>
+      {% endfor %}
+
+      <div class="section-header">Marathi News &bull; &#2350;&#2352;&#2366;&#2336;&#2368; &#2348;&#2366;&#2340;&#2350;&#2381;&#2351;&#2366;</div>
+      {% if sangli_news %}
+      <div class="marathi-subhead">&#2360;&#2366;&#2306;&#2327;&#2354;&#2368; &#2360;&#2381;&#2341;&#2366;&#2344;&#2367;&#2325; &bull; Sangli Local</div>
+      {% for post in sangli_news[:6] %}
+      <div class="marathi-item">
+        &bull; {{ post.title }} <span class="src-tag">[{{ post.source | short_src }}]</span>
+      </div>
+      {% endfor %}
+      {% endif %}
+
+      {% if marathi_news %}
+      <div class="marathi-subhead">&#2350;&#2361;&#2366;&#2352;&#2366;&#2359;&#2381;&#2335;&#2381;&#2352; &#2357; &#2342;&#2375;&#2358; &bull; Maharashtra &amp; India</div>
+      {% for post in marathi_news[:7] %}
+      <div class="marathi-item">
+        &bull; {{ post.title }} <span class="src-tag">[{{ post.source | short_src }}]</span>
+      </div>
+      {% endfor %}
+      {% endif %}
+
+      {% if quick_wires %}
+      <div class="sidebar-box">
+        <div class="box-title">Quick Wires &bull; In Brief</div>
+        {% for w in quick_wires %}
+        <div style="font-size: 6.9pt; line-height: 1.2; margin-bottom: 2.5px; padding-bottom: 2px; border-bottom: 0.5px dotted #bbb;">
+          {{ w.title }} <span class="src-tag">[{{ w.source | short_src }}]</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="sidebar-box">
+        <div class="box-title">Word of the Day</div>
+        <div class="wotd-word">{{ word.word }}</div>
+        <div class="wotd-meta">{{ word.part_of_speech }} &bull; /{{ word.pronunciation }}/</div>
+        <div class="wotd-def">{{ word.definition }}</div>
+        <div class="wotd-ex">&ldquo;{{ word.example }}&rdquo;</div>
+      </div>
+
+      <div class="sidebar-box">
+        <div class="box-title">On This Day (India &amp; World) &bull; {{ short_date }}</div>
+        {% for ev in history %}
+        <div class="history-item">
+          <span class="history-year">{{ ev.year }}</span>{{ ev.text }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- BOTTOM 50%: ROTATING DAILY LEISURE DESK -->
+    <div class="p2-leisure-half">
+      <div class="leisure-banner">
+        <span>&#10086; Daily Leisure Desk &bull; Theme: {{ leisure_theme }}</span>
+        <span>{{ leisure_label }}</span>
+      </div>
+
+      {% if leisure_mode == 'logic_sudoku' %}
+      <!-- FORMAT C (Wed / Sat): Logic, Number Puzzles, Laughs & Sudoku -->
+      <div class="leisure-grid">
+        <div>
+          <div class="mini-box">
+            <div class="section-header" style="border-top: none; margin-top: 0;">Number &amp; Pattern Challenge</div>
+            {% for np in number_puzzles %}
+            <div class="puzzle-row">
+              <span><strong>{{ loop.index }}.</strong> <span class="scramble-word">{{ np.sequence }}</span></span>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="mini-box">
+            <div class="section-header" style="border-top: none; margin-top: 0;">Morning Brainteaser</div>
+            <div style="font-size: 7.4pt; line-height: 1.28; margin-bottom: 3px;">{{ brainteaser.question }}</div>
+            <div style="font-style: italic; font-size: 7pt; color: #333; border-top: 0.5px dotted #aaa; padding-top: 2.5px;">
+              <strong>Coffee Reflection:</strong> {{ morning_prompt }}
+            </div>
+          </div>
+
+          <div class="section-header" style="margin-top: 3px;">The Laughing Column</div>
+          {% for joke in jokes[:3] %}
+          <div class="joke-item">
+            <span><strong>&bull;</strong> {{ joke.setup }}</span>
+            {% if joke.punchline %}<span class="joke-punchline"> &mdash; {{ joke.punchline }}</span>{% endif %}
+          </div>
+          {% endfor %}
+
+          <div class="mini-box">
+            <div class="section-header" style="border-top: none; margin-top: 0;">Quick Morning Trivia</div>
+            {% for tr in trivia[:2] %}
+            <div style="font-size: 7.2pt; line-height: 1.24; margin-bottom: 2.5px;"><strong>Q{{ loop.index }}:</strong> {{ tr.question }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="quote-box">
+            <div class="quote-text">&ldquo;{{ quote.text }}&rdquo;</div>
+            <div class="quote-author">&mdash; {{ quote.author }}</div>
+          </div>
+        </div>
+
+        <div class="sudoku-wrap">
+          <div class="section-header" style="width: 100%; text-align: center; margin-top: 0;">Daily Sudoku</div>
+          <div class="sudoku-sub">{{ sudoku.difficulty }} &bull; Fill 1&ndash;9 in every row, column &amp; box</div>
+          <table class="sudoku">
+            {% for r in range(9) %}
+            <tr{% if r == 2 or r == 5 %} class="thick-bottom"{% endif %}>
+              {% for c in range(9) %}
+              <td{% if c == 2 or c == 5 %} class="thick-right"{% endif %}>
+                {% if sudoku.grid[r][c] != 0 %}{{ sudoku.grid[r][c] }}{% endif %}
+              </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </table>
+          {% if config.include_morning_notes_box %}
+          <div class="notes-box">
+            <div class="section-header" style="border-top: none; margin-top: 0; margin-bottom: 2px;">{{ config.reader_name }}'s 3 Things Today</div>
+            <div class="notes-line"><span>&#9744;</span><span class="rule"></span></div>
+            <div class="notes-line"><span>&#9744;</span><span class="rule"></span></div>
+            <div class="notes-line"><span>&#9744;</span><span class="rule"></span></div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% elif leisure_mode == 'wordplay_trivia' %}
+      <!-- FORMAT B (Tue / Fri): Short Story + Word Scramble + Quick Trivia + Laughs -->
+      <div class="leisure-grid">
+        <div>
+          <div class="story-box">
+            <div class="story-title">{{ story.title }} <span class="src-tag">[SHORT STORY]</span></div>
+            <div class="story-prose">
+              {% for para in story.paragraphs %}
+              <p{% if loop.first %} class="dropcap"{% endif %}>{{ para }}</p>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="quote-box">
+            <div class="quote-text">&ldquo;{{ quote.text }}&rdquo;</div>
+            <div class="quote-author">&mdash; {{ quote.author }}</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="mini-box">
+            <div class="section-header" style="border-top: none; margin-top: 0;">Word Scramble (Unscramble!)</div>
+            {% for ws in word_scrambles %}
+            <div class="puzzle-row">
+              <span class="scramble-word">{{ ws.scrambled }}</span>
+              <span style="color: #444; font-style: italic; text-align: right;">{{ ws.hint }}</span>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="mini-box">
+            <div class="section-header" style="border-top: none; margin-top: 0;">Quick Morning Trivia</div>
+            {% for tr in trivia %}
+            <div style="font-size: 7.3pt; line-height: 1.25; margin-bottom: 3px;"><strong>Q{{ loop.index }}:</strong> {{ tr.question }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="section-header" style="margin-top: 2px;">The Laughing Column</div>
+          {% for joke in jokes[:2] %}
+          <div class="joke-item">
+            <span><strong>&bull;</strong> {{ joke.setup }}</span>
+            {% if joke.punchline %}<span class="joke-punchline"> &mdash; {{ joke.punchline }}</span>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% else %}
+      <!-- FORMAT A (Mon / Thu / Sun): Short Story + Sudoku + Laughs & Brainteaser -->
+      <div class="leisure-grid">
+        <div>
+          <div class="story-box">
+            <div class="story-title">{{ story.title }} <span class="src-tag">[SHORT STORY]</span></div>
+            <div class="story-prose">
+              {% for para in story.paragraphs %}
+              <p{% if loop.first %} class="dropcap"{% endif %}>{{ para }}</p>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="section-header" style="margin-top: 2px;">Quick Laughs &amp; Riddle</div>
+          {% for joke in jokes[:2] %}
+          <div class="joke-item">
+            <span><strong>&bull;</strong> {{ joke.setup }}</span>
+            {% if joke.punchline %}<span class="joke-punchline"> &mdash; {{ joke.punchline }}</span>{% endif %}
+          </div>
+          {% endfor %}
+          <div class="joke-item"><strong>Riddle:</strong> {{ brainteaser.question }}</div>
+        </div>
+
+        <div class="sudoku-wrap">
+          <div class="section-header" style="width: 100%; text-align: center; margin-top: 0;">Daily Sudoku</div>
+          <div class="sudoku-sub">{{ sudoku.difficulty }} &bull; Fill 1&ndash;9 in every row, column &amp; box</div>
+          <table class="sudoku">
+            {% for r in range(9) %}
+            <tr{% if r == 2 or r == 5 %} class="thick-bottom"{% endif %}>
+              {% for c in range(9) %}
+              <td{% if c == 2 or c == 5 %} class="thick-right"{% endif %}>
+                {% if sudoku.grid[r][c] != 0 %}{{ sudoku.grid[r][c] }}{% endif %}
+              </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </table>
+          {% if config.include_morning_notes_box %}
+          <div class="notes-box">
+            <div class="section-header" style="border-top: none; margin-top: 0; margin-bottom: 2px;">{{ config.reader_name }}'s 3 Things Today</div>
+            <div class="notes-line"><span>&#9744;</span><span class="rule"></span></div>
+            <div class="notes-line"><span>&#9744;</span><span class="rule"></span></div>
+            <div class="notes-line"><span>&#9744;</span><span class="rule"></span></div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Pen-friendly Edition Feedback Strip -->
+      <div class="feedback-strip">
+        <span class="feedback-label">Edition Feedback:</span>
+        <span class="feedback-rating">&#9312; &#9313; &#9314; &#9315; &#9316;</span>
+        <span class="feedback-field"><strong>More of:</strong><span class="feedback-line"></span></span>
+        <span class="feedback-field"><strong>Less of:</strong><span class="feedback-line"></span></span>
+        <span class="feedback-field"><strong>Idea:</strong><span class="feedback-line"></span></span>
+      </div>
+
+      <!-- Dynamic Upside-down Answer Key -->
+      <div class="answer-key">
+        <strong>ANSWER KEY (UPSIDE DOWN):</strong>
+        {% if leisure_mode == 'wordplay_trivia' %}
+          <strong>Scrambles:</strong> {% for ws in word_scrambles %}{{ ws.answer }}{% if not loop.last %}, {% endif %}{% endfor %}
+          &nbsp;&bull;&nbsp;
+          <strong>Trivia:</strong> {% for tr in trivia %}Q{{ loop.index }}: {{ tr.answer }}{% if not loop.last %} | {% endif %}{% endfor %}
+        {% elif leisure_mode == 'logic_sudoku' %}
+          <strong>Numbers:</strong> {% for np in number_puzzles %}{{ loop.index }}) {{ np.answer }}{% if not loop.last %} | {% endif %}{% endfor %}
+          &nbsp;&bull;&nbsp;
+          <strong>Trivia:</strong> {% for tr in trivia[:2] %}Q{{ loop.index }}: {{ tr.answer }}{% if not loop.last %} | {% endif %}{% endfor %}
+          &nbsp;&bull;&nbsp;
+          <strong>Brainteaser:</strong> {{ brainteaser.answer }}
+          &nbsp;&bull;&nbsp;
+          <strong>Sudoku:</strong> {% for row in sudoku.solution %}{{ row | join('') }}{% if not loop.last %}/{% endif %}{% endfor %}
+        {% else %}
+          <strong>Riddle:</strong> {{ brainteaser.answer }}
+          &nbsp;&bull;&nbsp;
+          <strong>Sudoku Rows 1&ndash;9:</strong> {% for row in sudoku.solution %}{{ row | join('') }}{% if not loop.last %} / {% endif %}{% endfor %}
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      function measureFlow(sel) {
+        const el = document.querySelector(sel);
+        if (!el) return { overflowX: 0, col3Empty: 0 };
+        const rect = el.getBoundingClientRect();
+        const overflowX = Math.max(0, el.scrollWidth - el.clientWidth);
+        const children = Array.from(el.children);
+        let maxBottomInCol3 = rect.top;
+        const col3Start = rect.left + (rect.width * 2) / 3 - 6;
+        for (const ch of children) {
+          const r = ch.getBoundingClientRect();
+          if (r.left >= col3Start && r.bottom > maxBottomInCol3) {
+            maxBottomInCol3 = r.bottom;
+          }
+        }
+        const col3Empty = Math.max(0, rect.bottom - maxBottomInCol3);
+        return { overflowX: Math.round(overflowX), col3Empty: Math.round(col3Empty) };
+      }
+      const p1 = measureFlow(".front-flow");
+      const p2 = measureFlow(".p2-news-flow");
+      const leisureGrid = document.querySelector(".leisure-grid");
+      let leisureEmpty = 0;
+      if (leisureGrid) {
+        const gr = leisureGrid.getBoundingClientRect();
+        let maxB = gr.top;
+        for (const col of Array.from(leisureGrid.children)) {
+          for (const ch of Array.from(col.children)) {
+            const r = ch.getBoundingClientRect();
+            if (r.bottom > maxB) maxB = r.bottom;
+          }
+        }
+        leisureEmpty = Math.max(0, Math.round(gr.bottom - maxB));
+      }
+      document.body.setAttribute(
+        "data-layout-metrics",
+        JSON.stringify({
+          p1_overflow_x: p1.overflowX,
+          p1_col3_empty_px: p1.col3Empty,
+          p2_news_overflow_x: p2.overflowX,
+          p2_news_col3_empty_px: p2.col3Empty,
+          p2_leisure_empty_px: leisureEmpty,
+        })
+      );
+    })();
+  </script>
+</body>
+</html>

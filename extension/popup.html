@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Morning Gazette — Private History Sync</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="head">
+      <div class="kicker">100% LOCAL · ZERO RAW URLS SHARED</div>
+      <h1>THE MORNING GAZETTE</h1>
+      <p class="sub">Turn your recent reading into curated newspaper topics.</p>
+    </header>
+
+    <section class="controls">
+      <label class="row">
+        <span>Scan window:</span>
+        <select id="days-select">
+          <option value="14">Last 14 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+      </label>
+      <label class="row">
+        <span>Gazette URL:</span>
+        <input id="target-url" type="url" value="https://nav3057.github.io/morning-gazette/" />
+      </label>
+      <button id="rescan-btn" type="button" class="btn">Rescan History Locally</button>
+    </section>
+
+    <div id="receipt" class="receipt">Scanning recent browser history locally…</div>
+
+    <section id="results" class="results hidden">
+      <div class="label">Detected Topics (uncheck any to exclude):</div>
+      <div id="domains-list" class="chip-grid"></div>
+
+      <div id="entities-wrap" class="hidden">
+        <div class="label">Focus Topics to Boost:</div>
+        <div id="entities-list" class="chip-grid"></div>
+      </div>
+
+      <div id="cities-wrap" class="hidden">
+        <div class="label">Detected Locations:</div>
+        <div id="cities-list" class="chip-grid"></div>
+      </div>
+
+      <div id="alma-wrap" class="hidden">
+        <div class="label">Detected Alma Mater:</div>
+        <div id="alma-list" class="chip-grid"></div>
+      </div>
+
+      <div id="inst-wrap" class="hidden">
+        <div class="label">Detected Institutions / Orgs:</div>
+        <div id="inst-list" class="chip-grid"></div>
+      </div>
+
+      <button id="send-btn" type="button" class="btn btn-dark">
+        Send Interests to Morning Gazette →
+      </button>
+    </section>
+
+    <script src="analyzer.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

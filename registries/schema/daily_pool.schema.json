@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://morning-gazette.local/schema/daily_pool.schema.json",
+  "title": "Morning Gazette Public Daily Pool",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "generated_at",
+    "date",
+    "domains",
+    "items",
+    "podcasts",
+    "stats"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "domains": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z0-9_]+$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["label", "topic_keys"],
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "topic_keys": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]+$"
+            }
+          }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PoolItem"
+      }
+    },
+    "podcasts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PoolPodcastItem"
+      }
+    },
+    "market_quotes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["price", "change_pct", "is_up"],
+        "additionalProperties": false,
+        "properties": {
+          "price": { "type": "string", "maxLength": 24 },
+          "change_pct": { "type": "string", "maxLength": 24 },
+          "is_up": { "type": "boolean" }
+        }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "required": [
+        "feed_count",
+        "ok_feeds",
+        "failed_feeds",
+        "item_count",
+        "podcast_count",
+        "domain_count"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "feed_count": { "type": "integer", "minimum": 0 },
+        "ok_feeds": { "type": "integer", "minimum": 0 },
+        "failed_feeds": { "type": "integer", "minimum": 0 },
+        "item_count": { "type": "integer", "minimum": 0 },
+        "podcast_count": { "type": "integer", "minimum": 0 },
+        "domain_count": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "$defs": {
+    "CorroboratingSource": {
+      "type": "object",
+      "required": ["source", "title", "url"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 360
+        }
+      }
+    },
+    "PoolItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "source",
+        "url",
+        "domain",
+        "topic_key",
+        "tier",
+        "full_text_allowed",
+        "content_type",
+        "published_at",
+        "snippet"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 6
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "domain": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "topic_key": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["tier_1_primary", "tier_2_trade", "tier_3_wire"]
+        },
+        "full_text_allowed": {
+          "type": "boolean"
+        },
+        "content_type": {
+          "type": "string",
+          "enum": ["article", "paper"]
+        },
+        "lang": {
+          "type": "string",
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+        },
+        "published_at": {
+          "type": "string"
+        },
+        "snippet": {
+          "type": "string",
+          "maxLength": 2400
+        },
+        "corroborating_sources": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/CorroboratingSource"
+          }
+        },
+        "is_peer_reviewed_journal": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PoolPodcastItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "podcast_id",
+        "podcast_name",
+        "title",
+        "url",
+        "domains",
+        "tier",
+        "published_at",
+        "transcript_source",
+        "transcript_excerpt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 6
+        },
+        "podcast_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "podcast_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "domains": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          }
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["tier_1_primary", "tier_2_trade", "tier_3_wire"]
+        },
+        "published_at": {
+          "type": "string"
+        },
+        "transcript_source": {
+          "type": "string",
+          "enum": [
+            "podcast_2_transcript",
+            "embedded_transcript",
+            "youtube_captions",
+            "show_notes"
+          ]
+        },
+        "transcript_excerpt": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "youtube_video_id": {
+          "type": "string",
+          "pattern": "^(|[A-Za-z0-9_-]{11})$"
+        },
+        "audio_url": {
+          "type": "string",
+          "pattern": "^(|https?://.*)$"
+        },
+        "guest": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "topics": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,362 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://morning-gazette.local/schema/blueprint.schema.json",
+  "title": "Morning Gazette Reader Blueprint",
+  "type": "object",
+  "required": ["version", "profile", "sections", "editorial", "presentation"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "profile": {
+      "type": "object",
+      "required": ["name", "role", "field", "watchlist", "cities", "growth_goals"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "alma_mater": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "past_institutions": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "education_level": {
+          "type": "string",
+          "enum": ["phd", "md", "jd", "mba", "ms", "bs", "student", "other"]
+        },
+        "research_depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "roots_country": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "watchlist": {
+          "type": "array",
+          "maxItems": 15,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z0-9^.=_-]{1,12}$"
+          }
+        },
+        "cities": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/CityEntry"
+          }
+        },
+        "growth_goals": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        },
+        "outside_bubble_locked": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "$ref": "#/$defs/SectionConfig"
+      }
+    },
+    "editorial": {
+      "type": "object",
+      "required": [
+        "tone",
+        "weekday_brief_words",
+        "weekend_brief_words",
+        "news_vs_growth_ratio",
+        "boost_entities",
+        "mute_entities",
+        "mute_sources"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tone": {
+          "type": "string",
+          "enum": ["economist_sharp", "blunt_bullets", "cozy_warm", "academic_rigorous"]
+        },
+        "weekday_brief_words": {
+          "type": "integer",
+          "minimum": 80,
+          "maximum": 300
+        },
+        "weekend_brief_words": {
+          "type": "integer",
+          "minimum": 120,
+          "maximum": 400
+        },
+        "news_vs_growth_ratio": {
+          "type": "number",
+          "minimum": 0.3,
+          "maximum": 0.9
+        },
+        "boost_entities": {
+          "type": "array",
+          "maxItems": 25,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "mute_entities": {
+          "type": "array",
+          "maxItems": 25,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "mute_sources": {
+          "type": "array",
+          "maxItems": 25,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "ecosystem_lenses": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/EcosystemLens"
+          }
+        },
+        "politics_vs_business": {
+          "type": "string",
+          "enum": ["politics_heavy", "balanced", "business_heavy"]
+        },
+        "favorite_podcasts": {
+          "type": "array",
+          "maxItems": 15,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "muted_podcasts": {
+          "type": "array",
+          "maxItems": 15,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "tracked_voices": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["auto", "sharp_brief", "deep_curious", "calm_reflective", "contrarian_bold"]
+        },
+        "editor_note": {
+          "type": "string",
+          "maxLength": 240
+        }
+      }
+    },
+    "presentation": {
+      "type": "object",
+      "required": ["theme", "audio_style"],
+      "additionalProperties": false,
+      "properties": {
+        "theme": {
+          "type": "string",
+          "enum": ["broadsheet", "modern", "eink_bw"]
+        },
+        "audio_style": {
+          "type": "string",
+          "enum": ["executive_5m", "deep_dive_10m", "cozy_5m", "none"]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "CityEntry": {
+      "type": "object",
+      "required": ["name", "lat", "lon"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "expires_at": {
+          "type": ["string", "null"],
+          "format": "date"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["current", "work", "roots", "travel"]
+        }
+      }
+    },
+    "EcosystemAspect": {
+      "type": "object",
+      "required": ["id", "label", "enabled", "keywords"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "enabled": { "type": "boolean" },
+        "keywords": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "string", "minLength": 1, "maxLength": 50 }
+        },
+        "boost_papers": { "type": "boolean" },
+        "extra_domains": {
+          "type": "array",
+          "maxItems": 4,
+          "items": { "type": "string", "pattern": "^[a-z0-9_]+$" }
+        }
+      }
+    },
+    "EcosystemLens": {
+      "type": "object",
+      "required": ["id", "anchor", "domain", "title", "focus", "aspects"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "anchor": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "domain": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "focus": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "aspects": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": { "$ref": "#/$defs/EcosystemAspect" }
+        }
+      }
+    },
+    "CustomFeed": {
+      "type": "object",
+      "required": ["name", "url"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        }
+      }
+    },
+    "SectionConfig": {
+      "type": "object",
+      "required": ["slug", "title", "source_domains", "stories", "include_podcasts"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "source_domains": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          }
+        },
+        "stories": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 18
+        },
+        "include_podcasts": {
+          "type": "boolean"
+        },
+        "outside_bubble_slot": {
+          "type": "boolean",
+          "const": true
+        },
+        "expires_at": {
+          "type": ["string", "null"],
+          "format": "date"
+        },
+        "custom_feeds": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/CustomFeed"
+          }
+        }
+      }
+    }
+  }
+}

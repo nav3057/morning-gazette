@@ -1,0 +1,245 @@
+{
+  "schema_version": 4,
+  "demo_id": "biotech-researcher",
+  "is_demo": true,
+  "date": "2026-12-25",
+  "date_display": "Friday, December 25, 2026",
+  "title": "The Morning Gazette",
+  "motto": "Calm, Finite & Personal — Zero-Key Demo",
+  "reader_name": "Dr. Maya Lin (Translational Biology)",
+  "edition_label": "Biotech Researcher Demo Edition",
+  "weather": {
+    "location": "Boston, MA",
+    "unit_symbol": "°F",
+    "current_temp": 34,
+    "feels_like": 28,
+    "high": 39,
+    "low": 25,
+    "condition": "Mainly Clear",
+    "icon": "sun",
+    "precip_pct": 5,
+    "forecast": []
+  },
+  "secondary_weather": {
+    "location": "Basel, CH",
+    "unit_symbol": "°F",
+    "current_temp": 38,
+    "feels_like": 35,
+    "high": 42,
+    "low": 31,
+    "condition": "Overcast",
+    "icon": "cloud",
+    "precip_pct": 20,
+    "forecast": []
+  },
+  "stock_quotes": [
+    { "symbol": "LLY", "label": "Eli Lilly", "price": "$812.50", "change_pct": "+1.2%", "is_up": true },
+    { "symbol": "NVO", "label": "Novo Nordisk", "price": "$108.40", "change_pct": "+0.6%", "is_up": true },
+    { "symbol": "ILMN", "label": "Illumina", "price": "$142.90", "change_pct": "+1.8%", "is_up": true }
+  ],
+  "editors_brief": {
+    "headline": "Programmable Epigenetic Silencing & Wet-Lab Robotics Accelerate Target Validation",
+    "paragraphs": [
+      "Durable gene silencing without double-strand DNA breaks has crossed an important efficacy milestone: lipid-nanoparticle epigenetic editors achieved 12-month durable PCSK9 repression in non-human primates [[biotech_medicine:1]]. Meanwhile, Nature Podcast unpacks why closed-loop robotic assay platforms are shifting structural biology from single-target screens to combinatorial perturbation maps [[biotech_medicine:2]].",
+      "In translational chemistry, flow-electrochemistry reactors are replacing precious-metal catalysts in late-stage API synthesis [[science_chem:1]]. Outside the life sciences, a deep look at semiconductor extreme-ultraviolet resist metrology highlights unexpected cross-pollination with cryo-EM electron-dose damage modeling [[biotech_medicine:3]]."
+    ]
+  },
+  "sections": [
+    {
+      "slug": "biotech_medicine",
+      "title": "Biotech & Clinical Frontier",
+      "subtitle": "biotech_medicine · bioRxiv, PubMed & translational trials",
+      "hub_teaser": "Non-cutting epigenetic editors, closed-loop protein design, and cryo-EM dose parallels.",
+      "editorial_headline": "Hit-and-Run Epigenetic Editing Moves Toward Human Durability",
+      "editorial_paragraphs": [
+        "Transient delivery of engineered zinc-finger methyltransferases via LNPs suppressed hepatic PCSK9 for a full year without altering genomic sequence [[1]].",
+        "On Nature Podcast, researchers detail how automated cell-free protein synthesis loops cut iteration times from weeks to overnight cycles [[2]]. Outside the biology bubble, EUV lithography radiation studies reveal shared electron-scattering physics with cryo-EM vitrified samples [[3]]."
+      ],
+      "kind": "news",
+      "stories_limit": 6,
+      "articles": [
+        {
+          "index": 1,
+          "uid": "biotech_medicine-1",
+          "title": "LNP-Delivered Epigenetic Silencer Sustains 12-Month Target Repression",
+          "box_headline": "Epigenetic Editor Holds 12-Month Silencing",
+          "source": "bioRxiv Frontier",
+          "domain": "biotech_medicine",
+          "url": "https://www.biorxiv.org/",
+          "rss_summary": "Transient mRNA epigenetic editors silence PCSK9 without DNA cleavage across 52 weeks.",
+          "short_hook": "Zero-cut methyltransferase LNPs keep target gene repressed for 52 weeks in primate liver.",
+          "summary_paragraphs": [
+            "A single transient LNP infusion encoding fused KRAB and DNMT3A domains induced stable promoter methylation with no detectable off-target genomic rearrangements.",
+            "Reversibility was verified ex vivo using targeted demethylation triggers, opening safety advantages over permanent nuclease edits."
+          ],
+          "word_count": 41,
+          "corroborating_sources": [
+            { "source": "PubMed", "title": "Epigenome Editing Preclinical Benchmarks", "url": "https://pubmed.ncbi.nlm.nih.gov/" }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "paper",
+          "published_at": "2026-12-25T03:00:00Z",
+          "why_selected": "Multi-source primary preprint matching epigenetic therapeutics",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "biotech_medicine-2",
+          "title": "Nature Podcast: Self-Driving Assay Loops in De Novo Binder Design",
+          "box_headline": "Podcast: Self-Driving Protein Assay Loops",
+          "source": "Nature Podcast",
+          "domain": "biotech_medicine",
+          "url": "https://www.nature.com/nature/articles?type=nature-podcast",
+          "rss_summary": "How microfluidic SPR and cell-free expression shrink generative protein design cycles to 18 hours.",
+          "short_hook": "Cell-free microfluidics now validate 400 generative protein binders overnight with affinity curves.",
+          "summary_paragraphs": [
+            "Automated cell-free expression paired with multiplexed SPR measures binding kinetics overnight.",
+            "Negative binding failures train diffusion models faster than positive crystal hits."
+          ],
+          "word_count": 26,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "podcast_brief",
+          "published_at": "2026-12-24T17:00:00Z",
+          "why_selected": "Frontier podcast brief on generative protein screening",
+          "is_outside_bubble": false,
+          "podcast_brief": {
+            "episode_title": "Self-Driving Labs for Protein Binders",
+            "podcast_name": "Nature Podcast",
+            "guest": "Dr. Aris Thorne (Institute for Protein Design)",
+            "credibility": "Computational biochemist leading automated binder screens",
+            "takeaways": [
+              "Cell-free transcription-translation removes E. coli transformation bottlenecks for 96-well kinetic assays.",
+              "Publishing failed decoys doubles downstream binder hit rates in diffusion fine-tuning.",
+              "Thermal melt curves remain the strongest predictor of developability."
+            ],
+            "verbatim_quote": "The wet lab isn't a bottleneck to AI anymore—it's the highest-bandwidth teacher the model has.",
+            "timestamp_label": "Jump to 14:20 — Cell-Free Kinetic Loops",
+            "jump_url": "https://www.nature.com/nature/articles?type=nature-podcast"
+          }
+        },
+        {
+          "index": 3,
+          "uid": "biotech_medicine-3",
+          "title": "What Semiconductor EUV Shot Noise Teaches Cryo-EM Structural Biologists",
+          "box_headline": "Outside Bubble: EUV Shot Noise & Cryo-EM",
+          "source": "IEEE Spectrum",
+          "domain": "semiconductors",
+          "url": "https://spectrum.ieee.org/",
+          "rss_summary": "Low-dose electron scattering models in chip metrology mirror vitrified protein radiation limits.",
+          "short_hook": "Chipmakers and cryo-EM labs face the exact same secondary-electron blur physics under low-dose beams.",
+          "summary_paragraphs": [
+            "Both 13.5nm EUV resists and vitrified protein complexes lose spatial resolution when secondary electrons cascade several nanometers beyond the primary impact site.",
+            "Cross-field denoising algorithms developed for wafer inspection are boosting signal-to-noise in low-dose cryo-EM tomograms."
+          ],
+          "word_count": 38,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-23T14:00:00Z",
+          "why_selected": "Outside your bubble: semiconductor radiation physics aiding cryo-EM",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "biotech_medicine-4",
+          "title": "Major Pharma Consortia Expand GLP-1 Oral Peptide Manufacturing Lines",
+          "box_headline": "Wire: Oral Peptide Capacity Expansion",
+          "source": "WSJ Health Wire",
+          "domain": "biotech_medicine",
+          "url": "https://www.wsj.com/",
+          "rss_summary": "Large-cap drugmakers commit multi-billion capex to solid-phase peptide synthesis plants.",
+          "short_hook": "Paywall wire: Major pharma firms expand solid-phase peptide synthesis lines for oral metabolic drugs.",
+          "summary_paragraphs": [
+            "Wall Street Journal reports that leading metabolic drugmakers are committing multi-billion-dollar investments to expand solid-phase peptide synthesis capacity for oral formulations."
+          ],
+          "word_count": 23,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "is_wire_only": true,
+          "content_type": "article",
+          "published_at": "2026-12-25T00:30:00Z",
+          "why_selected": "Industry capex wire matching LLY/NVO watchlist",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "science_chem",
+      "title": "Chemistry & Materials",
+      "subtitle": "science_chem · catalysis & process",
+      "hub_teaser": "Flow electrochemistry replaces palladium in complex C-N cross-couplings.",
+      "editorial_headline": "Electrosynthesis Trims Precious-Metal Footprints in Drug Scale-Up",
+      "editorial_paragraphs": [
+        "Continuous-flow electrochemical reactors eliminate stoichiometric oxidants and palladium scavengers in kilogram-scale medicinal chemistry routes [[1]].",
+        "Beyond the bench, a materials history piece explains how ocean-cable gutta-percha polymers launched modern polymer science [[2]]."
+      ],
+      "kind": "news",
+      "stories_limit": 6,
+      "articles": [
+        {
+          "index": 1,
+          "uid": "science_chem-1",
+          "title": "Flow Electrochemistry Scales Palladium-Free C–N Coupling to 10 kg/Day",
+          "box_headline": "Flow Electrochemistry Drops Palladium",
+          "source": "ACS C&EN",
+          "domain": "science_chem",
+          "url": "https://cen.acs.org/",
+          "rss_summary": "Paired electrolysis in modular flow cells achieves 91% yield without noble-metal catalysts.",
+          "short_hook": "Modular flow electrolysis delivers 91% C–N coupling yields while cutting heavy-metal purification steps.",
+          "summary_paragraphs": [
+            "Process chemists demonstrated a continuous paired-electrolysis reactor capable of 10 kg/day throughput on pharmaceutical intermediates.",
+            "Eliminating palladium removes costly residual-metal scavenging columns from GMP downstream processing."
+          ],
+          "word_count": 30,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T14:00:00Z",
+          "why_selected": "Direct translational process chemistry relevance",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "science_chem-2",
+          "title": "How Victorian Submarine Cables Sparked Industrial Polymer Science",
+          "box_headline": "Outside Bubble: Victorian Polymer Cables",
+          "source": "Chemistry World",
+          "domain": "science_chem",
+          "url": "https://www.chemistryworld.com/",
+          "rss_summary": "Natural gutta-percha insulation forced early chemists to measure dielectric aging under deep-sea pressure.",
+          "short_hook": "1850s telegraph engineers unknowingly pioneered polymer stability testing beneath the Atlantic.",
+          "summary_paragraphs": [
+            "Before synthetic polyethylene existed, undersea telegraph lines depended on natural gutta-percha latex harvested in Southeast Asia.",
+            "Solving saltwater oxidation forced the first quantitative polymer degradation standards."
+          ],
+          "word_count": 29,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-23T18:00:00Z",
+          "why_selected": "Outside your bubble: historical materials science lens",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    }
+  ],
+  "llm_enhanced": true,
+  "llm_call_count": 0
+}

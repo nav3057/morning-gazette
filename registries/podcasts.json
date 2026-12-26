@@ -1,0 +1,409 @@
+{
+  "version": "1.0",
+  "podcasts": [
+    {
+      "id": "asianometry",
+      "name": "Asianometry",
+      "domains": [
+        "semiconductors",
+        "tech_ai"
+      ],
+      "rss_url": "https://www.asianometry.com/feed",
+      "youtube_channel_id": "UCbGy2YOZaQ2ZqCkixSokTKQ",
+      "tier": "tier_1_primary",
+      "max_age_days": 14
+    },
+    {
+      "id": "dwarkesh",
+      "name": "Dwarkesh Podcast",
+      "domains": [
+        "tech_ai",
+        "science_chem"
+      ],
+      "rss_url": "https://www.dwarkesh.com/feed",
+      "youtube_channel_id": "UCZa18YV7qayTh-MRIrBhDpA",
+      "tier": "tier_1_primary",
+      "max_age_days": 10
+    },
+    {
+      "id": "latent_space",
+      "name": "Latent Space Podcast",
+      "domains": [
+        "tech_ai"
+      ],
+      "rss_url": "https://api.substack.com/feed/podcast/1084089.rss",
+      "youtube_channel_id": "UCxBcwypKK-W3GHd_RZ9FZrQ",
+      "tier": "tier_1_primary",
+      "max_age_days": 7
+    },
+    {
+      "id": "acquired",
+      "name": "Acquired",
+      "domains": [
+        "world_markets",
+        "finance_investing"
+      ],
+      "rss_url": "https://feeds.transistor.fm/acquired",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 21
+    },
+    {
+      "id": "odd_lots",
+      "name": "Bloomberg Odd Lots",
+      "domains": [
+        "world_markets"
+      ],
+      "rss_url": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/8a94442e-5a74-4fa2-8b8d-ae27003a8d6b/982f5071-765c-403d-969d-ae27003a8d83/podcast.rss",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 7
+    },
+    {
+      "id": "nature_podcast",
+      "name": "Nature Podcast",
+      "domains": [
+        "science_chem"
+      ],
+      "rss_url": "https://feeds.acast.com/public/shows/nature",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 10
+    },
+    {
+      "id": "chemistry_world",
+      "name": "Chemistry World Podcast",
+      "domains": [
+        "science_chem"
+      ],
+      "rss_url": "https://www.chemistryworld.com/413.rss",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 14
+    },
+    {
+      "id": "lex_fridman",
+      "name": "Lex Fridman Podcast",
+      "domains": [
+        "tech_ai",
+        "science_chem"
+      ],
+      "rss_url": "https://lexfridman.com/feed/podcast/",
+      "youtube_channel_id": "",
+      "tier": "tier_2_trade",
+      "max_age_days": 10
+    },
+    {
+      "id": "hard_fork",
+      "name": "Hard Fork",
+      "domains": [
+        "tech_ai",
+        "software_systems"
+      ],
+      "rss_url": "https://feeds.simplecast.com/l2i9YnTd",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 10
+    },
+    {
+      "id": "oxide_and_friends",
+      "name": "Oxide and Friends",
+      "domains": [
+        "software_systems",
+        "semiconductors",
+        "robotics_hardware"
+      ],
+      "rss_url": "https://feeds.transistor.fm/oxide-and-friends",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 14
+    },
+    {
+      "id": "software_engineering_daily",
+      "name": "Software Engineering Daily",
+      "domains": [
+        "software_systems",
+        "data_ml_research"
+      ],
+      "rss_url": "https://softwareengineeringdaily.com/feed/podcast/",
+      "youtube_channel_id": "",
+      "tier": "tier_2_trade",
+      "max_age_days": 10
+    },
+    {
+      "id": "conversations_with_tyler",
+      "name": "Conversations with Tyler",
+      "domains": [
+        "economics_macro",
+        "history_philosophy",
+        "books_essays"
+      ],
+      "rss_url": "https://cowenconvos.libsyn.com/rss",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 14
+    },
+    {
+      "id": "econtalk",
+      "name": "EconTalk",
+      "domains": [
+        "economics_macro",
+        "law_policy"
+      ],
+      "rss_url": "https://feeds.simplecast.com/wgl4xEgL",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 14
+    },
+    {
+      "id": "invest_like_the_best",
+      "name": "Invest Like the Best",
+      "domains": [
+        "finance_investing",
+        "world_markets"
+      ],
+      "rss_url": "https://investlikethebest.libsyn.com/rss",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 14
+    },
+    {
+      "id": "rational_reminder",
+      "name": "The Rational Reminder",
+      "domains": [
+        "finance_investing",
+        "economics_macro"
+      ],
+      "rss_url": "https://rationalreminder.libsyn.com/rss",
+      "youtube_channel_id": "",
+      "tier": "tier_2_trade",
+      "max_age_days": 14
+    },
+    {
+      "id": "darknet_diaries",
+      "name": "Darknet Diaries",
+      "domains": [
+        "cybersecurity",
+        "software_systems"
+      ],
+      "rss_url": "https://podcast.darknetdiaries.com/",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 21
+    },
+    {
+      "id": "risky_business",
+      "name": "Risky Business",
+      "domains": [
+        "cybersecurity",
+        "law_policy"
+      ],
+      "rss_url": "https://risky.biz/feeds/risky-business/",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 10
+    },
+    {
+      "id": "volts",
+      "name": "Volts",
+      "domains": [
+        "climate_energy",
+        "climate_earth",
+        "clean_materials"
+      ],
+      "rss_url": "https://www.volts.wtf/feed",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 14
+    },
+    {
+      "id": "ezra_klein",
+      "name": "The Ezra Klein Show",
+      "domains": [
+        "law_policy",
+        "geopolitics",
+        "urbanism_transit"
+      ],
+      "rss_url": "https://feeds.simplecast.com/82FI35Px",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 10
+    },
+    {
+      "id": "99_percent_invisible",
+      "name": "99% Invisible",
+      "domains": [
+        "architecture_design",
+        "urbanism_transit",
+        "culture"
+      ],
+      "rss_url": "https://feeds.simplecast.com/BqbsxVfO",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 14
+    },
+    {
+      "id": "mindscape",
+      "name": "Sean Carroll's Mindscape",
+      "domains": [
+        "physics_space",
+        "history_philosophy",
+        "science_chem"
+      ],
+      "rss_url": "https://rss.art19.com/sean-carrolls-mindscape",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 14
+    },
+    {
+      "id": "peter_attia_drive",
+      "name": "The Peter Attia Drive",
+      "domains": [
+        "longevity_neuro",
+        "biotech_medicine"
+      ],
+      "rss_url": "https://peterattiadrive.libsyn.com/rss",
+      "youtube_channel_id": "",
+      "tier": "tier_1_primary",
+      "max_age_days": 14
+    },
+    {
+      "id": "huberman_lab",
+      "name": "Huberman Lab",
+      "domains": [
+        "longevity_neuro",
+        "education_learning"
+      ],
+      "rss_url": "https://feeds.megaphone.fm/hubermanlab",
+      "youtube_channel_id": "",
+      "tier": "tier_2_trade",
+      "max_age_days": 14
+    },
+    {
+      "id": "a16z_podcast",
+      "name": "a16z Podcast",
+      "domains": [
+        "tech_ai",
+        "biotech_medicine",
+        "finance_investing",
+        "aviation_aerospace"
+      ],
+      "rss_url": "https://feeds.simplecast.com/JGE3yC0V",
+      "youtube_channel_id": "",
+      "tier": "tier_2_trade",
+      "max_age_days": 14
+    },
+    {
+      "id": "all_in",
+      "name": "All-In Podcast",
+      "domains": [
+        "tech_ai",
+        "world_markets",
+        "finance_investing",
+        "geopolitics"
+      ],
+      "rss_url": "https://feeds.libsyn.com/254861/rss",
+      "tier": "tier_1_primary",
+      "max_age_days": 14
+    },
+    {
+      "id": "bg2pod",
+      "name": "BG2Pod (Brad Gerstner & Bill Gurley)",
+      "domains": [
+        "tech_ai",
+        "semiconductors",
+        "finance_investing",
+        "world_markets"
+      ],
+      "rss_url": "https://anchor.fm/s/f06c2370/podcast/rss",
+      "tier": "tier_1_primary",
+      "max_age_days": 21
+    },
+    {
+      "id": "no_priors",
+      "name": "No Priors (Elad Gil & Sarah Guo)",
+      "domains": [
+        "tech_ai",
+        "data_ml_research",
+        "semiconductors",
+        "software_systems"
+      ],
+      "rss_url": "https://feeds.megaphone.fm/nopriors",
+      "tier": "tier_1_primary",
+      "max_age_days": 14
+    },
+    {
+      "id": "big_technology",
+      "name": "Big Technology Podcast",
+      "domains": [
+        "tech_ai",
+        "world_markets",
+        "software_systems"
+      ],
+      "rss_url": "https://feeds.simplecast.com/dHoohVNH",
+      "tier": "tier_1_primary",
+      "max_age_days": 14
+    },
+    {
+      "id": "cognitive_revolution",
+      "name": "The Cognitive Revolution",
+      "domains": [
+        "tech_ai",
+        "data_ml_research",
+        "biotech_medicine"
+      ],
+      "rss_url": "https://feeds.megaphone.fm/RINTP3108857801",
+      "tier": "tier_1_primary",
+      "max_age_days": 14
+    },
+    {
+      "id": "lennys_podcast",
+      "name": "Lenny's Podcast",
+      "domains": [
+        "tech_ai",
+        "software_systems",
+        "world_markets"
+      ],
+      "rss_url": "https://api.substack.com/feed/podcast/10845.rss",
+      "tier": "tier_2_trade",
+      "max_age_days": 14
+    },
+    {
+      "id": "twenty_vc",
+      "name": "The Twenty Minute VC (20VC)",
+      "domains": [
+        "finance_investing",
+        "tech_ai",
+        "world_markets"
+      ],
+      "rss_url": "https://thetwentyminutevc.libsyn.com/rss",
+      "tier": "tier_2_trade",
+      "max_age_days": 14
+    },
+    {
+      "id": "wsj_the_journal",
+      "name": "WSJ The Journal",
+      "domains": [
+        "world_markets",
+        "finance_investing",
+        "economics_macro",
+        "law_policy"
+      ],
+      "rss_url": "https://video-api.wsj.com/podcast/rss/wsj/the-journal",
+      "tier": "tier_1_primary",
+      "max_age_days": 10
+    },
+    {
+      "id": "rest_is_politics",
+      "name": "The Rest Is Politics",
+      "domains": [
+        "geopolitics",
+        "law_policy",
+        "world_markets"
+      ],
+      "rss_url": "https://feeds.megaphone.fm/GLT4787413333",
+      "tier": "tier_1_primary",
+      "max_age_days": 10
+    }
+  ]
+}

@@ -1,0 +1,1731 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  createDefaultBlueprint,
+  safeHttpUrl,
+  type AudioStyle,
+  type Blueprint,
+  type Edition,
+  type EditionArticle,
+  type EditionSection,
+  type EditorialMood,
+  type EditorialTone,
+  type PoliticsBusinessBias,
+  type TasteProfile,
+  type ThemeMode,
+} from "../schema/blueprint";
+import { resolveCitations } from "../engine/pipeline";
+import { detectAiProvider, getProviderDisplayName } from "../engine/geminiClient";
+import { generateStoryDeepDive, type StoryDeepDiveResult } from "../engine/deepDive";
+import { getAutoLearningSummary } from "../editor/tasteProfile";
+import { MOOD_OPTIONS } from "../editor/moodEngine";
+import { downloadEditionEpub } from "./epubExport";
+import {
+  compileMorningAudioScript,
+  isLocalSpeechSupported,
+  startLocalBrowserSpeech,
+  synthesizeMorningAudioUrl,
+} from "./audioPlayer";
+import { PrintBroadsheet } from "./PrintBroadsheet";
+
+export type BroadsheetScreen =
+  | { view: "front" }
+  | { view: "hub" }
+  | { view: "section"; slug: string }
+  | { view: "stories"; slug: string }
+  | { view: "article"; slug: string; index: number };
+
+interface BroadsheetViewProps {
+  edition: Edition;
+  blueprint?: Blueprint;
+  tasteProfile?: TasteProfile;
+  theme: ThemeMode;
+  onThemeChange: (theme: ThemeMode) => void;
+  audioStyle: AudioStyle;
+  apiKey?: string;
+  onBackToSetup?: () => void;
+  onStartPersonalOnboarding?: () => void;
+  onOpenAiKeySetup?: () => void;
+  onSaveApiKeyInline?: (key: string) => Promise<void>;
+  onChangePoliticsBusiness?: (bias: PoliticsBusinessBias) => Promise<void>;
+  onChangeMood?: (mood: EditorialMood) => Promise<void>;
+  onSaveEditorNote?: (note: string) => Promise<void>;
+  onToggleFollowPodcast?: (showName: string) => Promise<void>;
+  onMutePodcastShow?: (showName: string) => Promise<void>;
+  onOpenShare?: () => void;
+  onRefreshEdition?: () => void;
+  onQuickPersonalizeForExport?: (nextBlueprint: Blueprint) => Promise<Edition>;
+  isRefreshing?: boolean;
+  /** M6 extension slots */
+  editorBarSlot?: React.ReactNode;
+  sundayCheckInSlot?: React.ReactNode;
+  renderArticleActions?: (article: EditionArticle, section: EditionSection) => React.ReactNode;
+  onArticleRead?: (
+    article: EditionArticle,
+    section: EditionSection,
+    opts?: { openedSource?: boolean }
+  ) => void;
+  onArticleDwell?: (
+    article: EditionArticle,
+    section: EditionSection,
+    dwellMs: number
+  ) => void;
+  onSectionVisit?: (section: EditionSection) => void;
+}
+
+const AUDIO_STYLE_LABELS: Record<AudioStyle, string> = {
+  executive_5m: "Executive 5m",
+  deep_dive_10m: "Deep Dive 10m",
+  cozy_5m: "Cozy 5m",
+  none: "Executive 5m",
+};
+
+export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
+  edition,
+  blueprint,
+  tasteProfile,
+  theme,
+  onThemeChange,
+  audioStyle,
+  apiKey,
+  onBackToSetup,
+  onStartPersonalOnboarding,
+  onOpenAiKeySetup,
+  onSaveApiKeyInline,
+  onChangePoliticsBusiness,
+  onChangeMood,
+  onSaveEditorNote,
+  onToggleFollowPodcast,
+  onMutePodcastShow,
+  onOpenShare,
+  onRefreshEdition,
+  onQuickPersonalizeForExport,
+  isRefreshing,
+  editorBarSlot,
+  sundayCheckInSlot,
+  renderArticleActions,
+  onArticleRead,
+  onArticleDwell,
+  onSectionVisit,
+}) => {
+  const [screen, setScreen] = useState<BroadsheetScreen>({ view: "front" });
+  const [epubBusy, setEpubBusy] = useState(false);
+  const [audioBusy, setAudioBusy] = useState(false);
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [audioModel, setAudioModel] = useState<string | null>(null);
+  const [showScript, setShowScript] = useState(false);
+  const [showDeskDrawer, setShowDeskDrawer] = useState(false);
+  const [studioUnlockConfirm, setStudioUnlockConfirm] = useState(false);
+  const [inlineKeyInput, setInlineKeyInput] = useState(apiKey || "");
+  const [inlineKeyBusy, setInlineKeyBusy] = useState(false);
+  const [editorNoteDraft, setEditorNoteDraft] = useState(blueprint?.editorial.editor_note || "");
+  const [editorNoteBusy, setEditorNoteBusy] = useState(false);
+  const [localSpeaking, setLocalSpeaking] = useState(false);
+  const [speechRate, setSpeechRate] = useState<number>(1.05);
+  const localSpeechStopRef = useRef<(() => void) | null>(null);
+  const [copiedStoryAi, setCopiedStoryAi] = useState(false);
+
+  // On-demand Page 5 Deep Dive state (cached per article UID)
+  const [deepDiveMap, setDeepDiveMap] = useState<Record<string, StoryDeepDiveResult>>({});
+  const [deepDiveLoadingUid, setDeepDiveLoadingUid] = useState<string | null>(null);
+
+  // Pre-PDF / Pre-EPUB Optional Personalization Quick-Check Modal
+  const [exportModalMode, setExportModalMode] = useState<null | "pdf" | "epub">(null);
+  const [expName, setExpName] = useState("");
+  const [expResearchDepth, setExpResearchDepth] = useState(40);
+  const [expTone, setExpTone] = useState<EditorialTone>("economist_sharp");
+  const [expIncludeLocal, setExpIncludeLocal] = useState(false);
+  const [expLensFocus, setExpLensFocus] = useState<1 | 2 | 3>(2);
+  const [expBusy, setExpBusy] = useState(false);
+
+  const effectiveBlueprint = blueprint ?? createDefaultBlueprint();
+  const autoLearn = tasteProfile ? getAutoLearningSummary(tasteProfile) : null;
+  const articleEnterRef = useRef<{
+    article: EditionArticle;
+    section: EditionSection;
+    enteredAt: number;
+  } | null>(null);
+
+  const newsSections = (edition.sections || []).filter((s) => s.kind === "news");
+  const podcastPulseSection = newsSections.find((s) => s.slug === "podcast_pulse");
+  const favPodsLower = new Set(
+    (effectiveBlueprint.editorial.favorite_podcasts || []).map((p) => p.toLowerCase())
+  );
+  const mutedPodsLower = new Set(
+    (effectiveBlueprint.editorial.muted_podcasts || []).map((p) => p.toLowerCase())
+  );
+
+  useEffect(() => {
+    setInlineKeyInput(apiKey || "");
+  }, [apiKey]);
+
+  useEffect(() => {
+    setEditorNoteDraft(blueprint?.editorial.editor_note || "");
+  }, [blueprint?.editorial.editor_note]);
+
+  useEffect(() => {
+    return () => {
+      localSpeechStopRef.current?.();
+      localSpeechStopRef.current = null;
+    };
+  }, []);
+
+  const handleToggleLocalAudio = () => {
+    if (localSpeaking) {
+      localSpeechStopRef.current?.();
+      localSpeechStopRef.current = null;
+      setLocalSpeaking(false);
+      return;
+    }
+    setAudioError(null);
+    setLocalSpeaking(true);
+    const ctrl = startLocalBrowserSpeech(compiledScript.scriptText, {
+      rate: speechRate,
+      onEnd: () => {
+        setLocalSpeaking(false);
+        localSpeechStopRef.current = null;
+      },
+      onError: (msg) => {
+        setLocalSpeaking(false);
+        setAudioError(msg);
+      },
+    });
+    localSpeechStopRef.current = ctrl.stop;
+  };
+
+  const handleCopyStoryForExternalAi = async (art: EditionArticle, sec: EditionSection) => {
+    const prompt = `Analyze this story from my Morning Gazette (${sec.title}) for me (${effectiveBlueprint.profile.role}, focused on ${effectiveBlueprint.profile.field}):\n\nHeadline: ${art.title}\nSource: ${art.source}\nSummary: ${(art.summary_paragraphs || []).join(" ")}\n\nGive me: (1) the underlying mechanism or business/policy reality, (2) second-order ripple effects on my industry, and (3) one sharp contrarian angle.`;
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopiedStoryAi(true);
+      window.setTimeout(() => setCopiedStoryAi(false), 2400);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  useEffect(() => {
+    setScreen({ view: "front" });
+  }, [edition.date, edition.reader_name, edition.demo_id]);
+
+  useEffect(() => {
+    return () => {
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+    };
+  }, [audioUrl]);
+
+  const openExportModal = (mode: "pdf" | "epub") => {
+    setExpName(effectiveBlueprint.profile.name || edition.reader_name || "Reader");
+    setExpResearchDepth(effectiveBlueprint.profile.research_depth ?? 40);
+    setExpTone(effectiveBlueprint.editorial.tone || "economist_sharp");
+    setExpIncludeLocal(effectiveBlueprint.sections.some((s) => s.slug === "local_news"));
+    setExpLensFocus(effectiveBlueprint.editorial.ecosystem_lenses?.[0]?.focus ?? 2);
+    setExportModalMode(mode);
+  };
+
+  const runDirectExport = async (mode: "pdf" | "epub", targetEdition: Edition = edition) => {
+    setExportModalMode(null);
+    if (mode === "pdf") {
+      setTimeout(() => window.print(), 60);
+      return;
+    }
+    setEpubBusy(true);
+    try {
+      await downloadEditionEpub(targetEdition);
+    } finally {
+      setEpubBusy(false);
+    }
+  };
+
+  const handleApplyAndExport = async () => {
+    if (!exportModalMode) return;
+    const mode = exportModalMode;
+    if (!onQuickPersonalizeForExport) {
+      await runDirectExport(mode, edition);
+      return;
+    }
+    setExpBusy(true);
+    try {
+      const nextBp = structuredClone(effectiveBlueprint);
+      nextBp.profile.name = expName.trim() || "Reader";
+      nextBp.profile.research_depth = expResearchDepth;
+      nextBp.editorial.tone = expTone;
+      if (nextBp.editorial.ecosystem_lenses?.length) {
+        nextBp.editorial.ecosystem_lenses = nextBp.editorial.ecosystem_lenses.map((l) => ({
+          ...l,
+          focus: expLensFocus,
+        }));
+      }
+      const hasLocal = nextBp.sections.some((s) => s.slug === "local_news");
+      if (expIncludeLocal && !hasLocal && nextBp.sections.length < 12) {
+        const cityLabel = nextBp.profile.cities
+          .map((c) => c.name.split(",")[0].trim())
+          .filter(Boolean)
+          .slice(0, 2)
+          .join(" & ");
+        nextBp.sections = [
+          {
+            slug: "local_news",
+            title: cityLabel ? `Local Pulse: ${cityLabel}` : "Local Pulse",
+            source_domains: ["world_markets", "urbanism_transit", "economics_macro"],
+            stories: 6,
+            include_podcasts: false,
+            outside_bubble_slot: true,
+            expires_at: null,
+          },
+          ...nextBp.sections,
+        ];
+      } else if (!expIncludeLocal && hasLocal && nextBp.sections.length > 1) {
+        nextBp.sections = nextBp.sections.filter((s) => s.slug !== "local_news");
+      }
+      const updated = await onQuickPersonalizeForExport(nextBp);
+      await runDirectExport(mode, updated);
+    } finally {
+      setExpBusy(false);
+    }
+  };
+
+  const handleDeepDiveClick = async (art: EditionArticle, sec: EditionSection) => {
+    if (deepDiveMap[art.uid] || deepDiveLoadingUid === art.uid) return;
+    setDeepDiveLoadingUid(art.uid);
+    try {
+      const res = await generateStoryDeepDive(art, sec, effectiveBlueprint, apiKey);
+      setDeepDiveMap((prev) => ({ ...prev, [art.uid]: res }));
+    } finally {
+      setDeepDiveLoadingUid(null);
+    }
+  };
+
+  const handleGenerateAudio = async () => {
+    if (!apiKey?.trim()) {
+      setAudioError("Enter a Gemini API key in Settings to synthesize spoken Morning Audio.");
+      return;
+    }
+    const style = audioStyle === "none" ? "executive_5m" : audioStyle;
+    setAudioBusy(true);
+    setAudioError(null);
+    try {
+      const res = await synthesizeMorningAudioUrl(edition, apiKey, style);
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      setAudioUrl(res.blobUrl);
+      setAudioModel(res.modelUsed);
+    } catch (err) {
+      setAudioError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setAudioBusy(false);
+    }
+  };
+
+  const compiledScript = compileMorningAudioScript(
+    edition,
+    audioStyle === "none" ? "executive_5m" : audioStyle
+  );
+
+  const currentSection =
+    screen.view === "section" || screen.view === "stories" || screen.view === "article"
+      ? newsSections.find((s) => s.slug === screen.slug) || newsSections[0]
+      : undefined;
+
+  const currentArticle =
+    screen.view === "article" && currentSection
+      ? currentSection.articles.find((a) => a.index === screen.index) || currentSection.articles[0]
+      : undefined;
+
+  useEffect(() => {
+    if (screen.view === "section" && currentSection && onSectionVisit) {
+      onSectionVisit(currentSection);
+    }
+  }, [screen.view, currentSection?.slug]);
+
+  useEffect(() => {
+    if (screen.view === "article" && currentArticle && currentSection) {
+      onArticleRead?.(currentArticle, currentSection, { openedSource: false });
+      articleEnterRef.current = {
+        article: currentArticle,
+        section: currentSection,
+        enteredAt: Date.now(),
+      };
+      return () => {
+        const active = articleEnterRef.current;
+        if (active && onArticleDwell) {
+          const dwellMs = Date.now() - active.enteredAt;
+          if (dwellMs >= 800) {
+            onArticleDwell(active.article, active.section, dwellMs);
+          }
+        }
+        articleEnterRef.current = null;
+      };
+    }
+    return undefined;
+  }, [screen.view, currentArticle?.uid, currentSection?.slug]);
+
+  const renderCitedBlock = (paragraphs: string[], slugScope?: string) => {
+    const { paragraphs: parsed, references } = resolveCitations(paragraphs, edition, slugScope);
+    return (
+      <>
+        {parsed.map((p, idx) => (
+          <p className="body-p" key={idx}>
+            {p.segments.map((seg, sIdx) =>
+              seg.type === "text" ? (
+                <React.Fragment key={sIdx}>{seg.text}</React.Fragment>
+              ) : (
+                <button
+                  key={sIdx}
+                  type="button"
+                  className="cite-btn"
+                  title={seg.article ? `${seg.article.source}: ${seg.article.title}` : undefined}
+                  onClick={() => {
+                    if (seg.slug && seg.index) {
+                      setScreen({ view: "article", slug: seg.slug, index: seg.index });
+                    }
+                  }}
+                >
+                  {seg.text}
+                </button>
+              )
+            )}
+          </p>
+        ))}
+        {references.length > 0 && (
+          <div className="sources-cited">
+            <p className="kicker">Sources Cited</p>
+            {references.map((ref) => (
+              <div key={`${ref.slug}-${ref.index}`} style={{ marginBottom: 4 }}>
+                <strong>[{ref.citeNum}]</strong>{" "}
+                <button
+                  type="button"
+                  className="cite-btn"
+                  onClick={() =>
+                    setScreen({ view: "article", slug: ref.slug, index: ref.index })
+                  }
+                >
+                  {ref.article.box_headline}
+                </button>{" "}
+                <span>({ref.article.source})</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </>
+    );
+  };
+
+  return (
+    <div data-theme={theme}>
+      <div className="no-print">
+        <header className="topbar">
+          <div className="topbar-inner">
+            <button
+              type="button"
+              className="brand-btn"
+              onClick={() => setScreen({ view: "front" })}
+            >
+              THE MORNING GAZETTE
+            </button>
+            <nav className="nav-actions" aria-label="Newspaper navigation">
+              <button
+                type="button"
+                className={`nav-tab ${screen.view === "front" ? "is-active" : ""}`}
+                onClick={() => setScreen({ view: "front" })}
+              >
+                Front Page
+              </button>
+              <button
+                type="button"
+                className={`nav-tab ${screen.view === "hub" ? "is-active" : ""}`}
+                onClick={() => setScreen({ view: "hub" })}
+              >
+                Sections
+              </button>
+              {podcastPulseSection && (
+                <button
+                  type="button"
+                  className={`nav-tab ${
+                    (screen.view === "section" || screen.view === "stories") &&
+                    screen.slug === "podcast_pulse"
+                      ? "is-active"
+                      : ""
+                  }`}
+                  onClick={() => setScreen({ view: "section", slug: "podcast_pulse" })}
+                >
+                  🎙 Podcast Pulse
+                </button>
+              )}
+              <span className="nav-sep" aria-hidden="true" />
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                onClick={() => openExportModal("pdf")}
+              >
+                Print PDF
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-dark"
+                disabled={epubBusy}
+                onClick={() => openExportModal("epub")}
+              >
+                {epubBusy ? "Building…" : "Kindle .epub"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-subtle"
+                title="Editorial Desk & Settings"
+                onClick={() => {
+                  setStudioUnlockConfirm(false);
+                  setShowDeskDrawer(true);
+                }}
+              >
+                ⚙ Desk
+              </button>
+            </nav>
+          </div>
+        </header>
+
+        <main className="main-container">
+          {edition.is_demo && onStartPersonalOnboarding && (
+            <div className="demo-cta-ribbon">
+              <span>
+                <strong>Sample Edition Preview:</strong> Like the format? Drop your Resume PDF or
+                AI context to print your own personal edition in 15 seconds.
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm btn-dark"
+                onClick={onStartPersonalOnboarding}
+              >
+                Build My Personal Edition →
+              </button>
+            </div>
+          )}
+
+          {/* SCREEN 1: FRONT EDITORIAL MORNING SUMMARY */}
+          {screen.view === "front" && (
+            <>
+              <article className="paper-box">
+                <div className="masthead">
+                  <h1>{edition.title.toUpperCase()}</h1>
+                  <div className="masthead-sub">
+                    {edition.edition_label} · {edition.date_display} · {edition.motto}
+                    {edition.is_demo ? " · Zero-Key Sample Edition" : ""}
+                    {autoLearn && autoLearn.enabled && autoLearn.totalReads > 0
+                      ? ` · 🧠 Auto-Learning (${autoLearn.totalReads} reads)`
+                      : ""}
+                  </div>
+                </div>
+
+                {/* 1-Tap Editorial Mood Strip (Understands Time, Weather, Tempo & Energy) */}
+                {!edition.is_demo && onChangeMood && (
+                  <div className="mood-strip">
+                    <div className="mood-strip-top">
+                      <span className="kicker" style={{ margin: 0 }}>
+                        Editor Mood · {edition.mood_label || "Auto"}
+                      </span>
+                      {edition.mood_note && (
+                        <span className="mood-note-text">{edition.mood_note}</span>
+                      )}
+                    </div>
+                    <div className="mood-pills-row">
+                      {MOOD_OPTIONS.map((m) => {
+                        const active = (effectiveBlueprint.editorial.mood || "auto") === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            className={`mood-pill ${active ? "is-active" : ""}`}
+                            title={m.shortDesc}
+                            disabled={isRefreshing}
+                            onClick={() => void onChangeMood(m.id)}
+                          >
+                            <span>{m.icon}</span> {m.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="audio-bar">
+                  <div>
+                    <div className="kicker" style={{ marginBottom: 2 }}>
+                      Morning Audio Briefing (~{compiledScript.estimatedMinutes} min ·{" "}
+                      {AUDIO_STYLE_LABELS[audioStyle] || "Executive 5m"})
+                    </div>
+                    {audioModel ? (
+                      <span style={{ fontSize: "0.75rem", fontFamily: "var(--font-sans)" }}>
+                        Synthesized via {audioModel}
+                      </span>
+                    ) : localSpeaking ? (
+                      <span style={{ fontSize: "0.75rem", fontFamily: "var(--font-sans)" }}>
+                        Speaking locally on your device ({speechRate}x) · Zero API cost
+                      </span>
+                    ) : null}
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                    {isLocalSpeechSupported() && (
+                      <>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${localSpeaking ? "btn-dark" : "btn-dark"}`}
+                          onClick={handleToggleLocalAudio}
+                        >
+                          {localSpeaking ? "⏹ Stop Local Voice" : "🔊 Listen Free (Device Voice)"}
+                        </button>
+                        <select
+                          aria-label="Audio speed"
+                          className="select-input"
+                          style={{ width: "auto", padding: "3px 6px", fontSize: "0.72rem" }}
+                          value={speechRate}
+                          onChange={(e) => setSpeechRate(Number(e.target.value))}
+                        >
+                          <option value={0.95}>1.0x</option>
+                          <option value={1.05}>1.1x</option>
+                          <option value={1.25}>1.25x</option>
+                          <option value={1.5}>1.5x</option>
+                        </select>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => setShowScript((v) => !v)}
+                    >
+                      {showScript ? "Hide Script" : "Read Script"}
+                    </button>
+                    {apiKey && detectAiProvider(apiKey) === "gemini" && (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={audioBusy}
+                        onClick={handleGenerateAudio}
+                      >
+                        {audioBusy ? "Synthesizing…" : "Studio TTS"}
+                      </button>
+                    )}
+                  </div>
+                  {audioUrl && (
+                    <audio
+                      controls
+                      preload="none"
+                      src={audioUrl}
+                      style={{ width: "100%", marginTop: 6 }}
+                    />
+                  )}
+                  {audioError && (
+                    <div
+                      style={{
+                        width: "100%",
+                        fontFamily: "var(--font-sans)",
+                        fontSize: "0.8rem",
+                      }}
+                    >
+                      {audioError}
+                    </div>
+                  )}
+                </div>
+
+                {showScript && (
+                  <div className="privacy-box" style={{ marginBottom: 14 }}>
+                    <strong>Compiled Morning Script:</strong>
+                    <p style={{ whiteSpace: "pre-line", marginTop: 6 }}>
+                      {compiledScript.scriptText}
+                    </p>
+                  </div>
+                )}
+
+                <p className="kicker">Page 1 · Front Editorial Morning Summary</p>
+                {edition.llm_error && (
+                  <div className="api-upgrade-banner api-error-banner">
+                    <div>
+                      <strong>AI Editor Notice:</strong> {edition.llm_error}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-dark"
+                      onClick={() => setShowDeskDrawer(true)}
+                    >
+                      Update Free Key →
+                    </button>
+                  </div>
+                )}
+                {!edition.is_demo && !edition.llm_enhanced && !edition.llm_error && (onSaveApiKeyInline || onOpenAiKeySetup) && (
+                  <div className="api-upgrade-banner">
+                    <div>
+                      <strong>Key-Free Basic Mode:</strong> You are reading raw RSS excerpts. Add a{" "}
+                      <strong>100% free Gemini or Groq API key</strong> (stored only in your
+                      browser) to unlock full Economist-grade rewritten editorials, mood-aware
+                      synthesis &amp; distilled Podcast Pulse debates.
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-dark"
+                      onClick={() => setShowDeskDrawer(true)}
+                    >
+                      Enable Free AI Editor →
+                    </button>
+                  </div>
+                )}
+                <div className="editorial-prose">
+                  <h2 className="headline">{edition.editors_brief.headline}</h2>
+                  {renderCitedBlock(edition.editors_brief.paragraphs || [])}
+                </div>
+
+                <div className="screen-nav-footer">
+                  <span className="kicker" style={{ margin: 0 }}>
+                    {newsSections.length} Curated Sections ·{" "}
+                    {edition.llm_enhanced ? "Gemini Edited" : "Deterministic Local Mode"}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-dark"
+                    onClick={() => setScreen({ view: "hub" })}
+                  >
+                    Open Weather, Markets &amp; Sections Hub →
+                  </button>
+                </div>
+              </article>
+
+              {sundayCheckInSlot}
+            </>
+          )}
+
+          {/* SCREEN 2: WEATHER + WATCHLIST + 2x3 SECTIONS HUB */}
+          {screen.view === "hub" && (
+            <section className="paper-box">
+              <div className="badge-row" style={{ justifyContent: "space-between" }}>
+                <span className="kicker" style={{ margin: 0 }}>
+                  Page 2 · Weather, Watchlist &amp; 2×3 Sections Hub
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setScreen({ view: "front" })}
+                >
+                  ← Back to Front Page
+                </button>
+              </div>
+
+              <div className="info-strip">
+                {[edition.weather, edition.secondary_weather, ...(edition.extra_weather || [])]
+                  .filter((w): w is NonNullable<typeof w> => Boolean(w))
+                  .map((w, wIdx) => (
+                    <div key={`${w.location}-${wIdx}`} className="info-card">
+                      <div className="kicker">{w.location} · Weather</div>
+                      <strong>
+                        {w.current_temp}
+                        {w.unit_symbol} · {w.condition}
+                      </strong>
+                      <div>
+                        High {w.high}° / Low {w.low}°
+                        {typeof w.precip_pct === "number" ? ` · Precip ${w.precip_pct}%` : ""}
+                      </div>
+                    </div>
+                  ))}
+                {edition.stock_quotes.length > 0 && (
+                  <div className="info-card">
+                    <div className="kicker">Watchlist</div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                      {edition.stock_quotes.map((q) => (
+                        <a
+                          key={q.symbol}
+                          className={`badge quote-pill ${q.price ? (q.is_up ? "quote-up" : "quote-down") : ""}`}
+                          style={{ textDecoration: "none" }}
+                          href={`https://finance.yahoo.com/quote/${encodeURIComponent(q.symbol)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <strong>{q.symbol}</strong>
+                          {q.price && q.price !== "Watchlist"
+                            ? ` ${q.price}${q.change_pct ? ` (${q.change_pct})` : ""}`
+                            : " ↗"}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid-2x3">
+                {newsSections.map((sec) => (
+                  <button
+                    key={sec.slug}
+                    type="button"
+                    className="grid-card grid-card-clickable"
+                    onClick={() => setScreen({ view: "section", slug: sec.slug })}
+                  >
+                    <div>
+                      <div className="kicker">{sec.articles.length} Stories</div>
+                      <h3 style={{ margin: "0 0 6px 0", fontSize: "1.12rem" }}>{sec.title}</h3>
+                      <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--ink-soft)" }}>
+                        {sec.hub_teaser}
+                      </p>
+                    </div>
+                    <span className="kicker" style={{ margin: 0, textAlign: "right" }}>
+                      Read Section Editorial →
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* SCREEN 3: SECTION EDITORIAL (WITH DEDICATED PODCAST PULSE ONE-PAGER) */}
+          {screen.view === "section" && currentSection && (
+            <article className="paper-box">
+              <div className="badge-row" style={{ justifyContent: "space-between" }}>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setScreen({ view: "hub" })}
+                >
+                  ← Sections Hub
+                </button>
+                <span className="kicker" style={{ margin: 0 }}>
+                  {currentSection.slug === "podcast_pulse"
+                    ? "🎙 Podcast Pulse · One-Pager Digest"
+                    : `Page 3 · ${currentSection.title} Editorial`}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-dark"
+                  onClick={() => setScreen({ view: "stories", slug: currentSection.slug })}
+                >
+                  {currentSection.slug === "podcast_pulse"
+                    ? `All ${currentSection.articles.length} Episodes →`
+                    : "2×3 Stories Grid →"}
+                </button>
+              </div>
+
+              <div className="editorial-prose">
+                <h2 className="headline" style={{ marginTop: 12 }}>
+                  {currentSection.editorial_headline}
+                </h2>
+                {currentSection.subtitle && (
+                  <p className="section-sub-lead">{currentSection.subtitle}</p>
+                )}
+              </div>
+
+              {currentSection.slug === "podcast_pulse" && currentSection.podcast_pulse_digest && (
+                <div className="pod-pulse-wrap">
+                  <div className="pod-pulse-banner">
+                    <div className="kicker">This Week in the Podcast World</div>
+                    <h3 style={{ margin: "2px 0 0 0", fontSize: "1.18rem" }}>
+                      {currentSection.podcast_pulse_digest.debate_headline}
+                    </h3>
+                  </div>
+
+                  {/* Notable Industry Voices on Mic */}
+                  {currentSection.podcast_pulse_digest.notable_guests.length > 0 && (
+                    <div className="pod-voices-strip">
+                      <div className="kicker" style={{ marginBottom: 8 }}>
+                        Notable Industry Voices on Mic
+                      </div>
+                      <div className="pod-voices-grid">
+                        {currentSection.podcast_pulse_digest.notable_guests.map((g, idx) => (
+                          <button
+                            key={`${g.name}-${idx}`}
+                            type="button"
+                            className="pod-voice-card"
+                            onClick={() => {
+                              if (g.article_index) {
+                                setScreen({
+                                  view: "article",
+                                  slug: currentSection.slug,
+                                  index: g.article_index,
+                                });
+                              }
+                            }}
+                          >
+                            <div className="pod-voice-name">{g.name}</div>
+                            <div className="pod-voice-show">on {g.show}</div>
+                            <p className="pod-voice-why">{g.why_notable}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Key Controversies & Frontier Takes */}
+                  {currentSection.podcast_pulse_digest.controversies.length > 0 && (
+                    <div className="pod-takes-section">
+                      <div className="kicker" style={{ marginBottom: 8 }}>
+                        Key Controversies, Debates &amp; Sector Takes
+                      </div>
+                      <div className="pod-takes-list">
+                        {currentSection.podcast_pulse_digest.controversies.map((c, idx) => {
+                          const isFav = favPodsLower.has(c.podcast_name.toLowerCase());
+                          const isMuted = mutedPodsLower.has(c.podcast_name.toLowerCase());
+                          return (
+                            <div key={`${c.topic}-${idx}`} className="pod-take-card">
+                              <div className="pod-take-num">0{idx + 1}</div>
+                              <div style={{ flex: 1 }}>
+                                <div className="badge-row" style={{ marginBottom: 4 }}>
+                                  <span className="badge badge-podcast">{c.podcast_name}</span>
+                                  {c.guest && <span className="badge">{c.guest}</span>}
+                                </div>
+                                <h4 className="pod-take-title">{c.topic}</h4>
+                                <p className="pod-take-body">{c.take}</p>
+                                <div className="pod-take-actions">
+                                  {c.article_index && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-sm btn-dark"
+                                      onClick={() =>
+                                        setScreen({
+                                          view: "article",
+                                          slug: currentSection.slug,
+                                          index: c.article_index!,
+                                        })
+                                      }
+                                    >
+                                      Read Episode Brief →
+                                    </button>
+                                  )}
+                                  {onToggleFollowPodcast && c.podcast_name && (
+                                    <button
+                                      type="button"
+                                      className={`btn btn-sm ${isFav ? "btn-dark" : ""}`}
+                                      onClick={() => void onToggleFollowPodcast(c.podcast_name)}
+                                    >
+                                      {isFav ? "★ Following Show" : "☆ Follow Show"}
+                                    </button>
+                                  )}
+                                  {onMutePodcastShow && c.podcast_name && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-sm btn-subtle"
+                                      disabled={isMuted}
+                                      onClick={() => void onMutePodcastShow(c.podcast_name)}
+                                    >
+                                      {isMuted ? "Muted" : "Less of Show"}
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {currentSection.local_cities && currentSection.local_cities.length > 0 && (
+                <div className="privacy-box" style={{ marginBottom: 12, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
+                  <span>
+                    <strong>Location Radar:</strong> Filtered for{" "}
+                    {currentSection.local_cities.join(" & ")}
+                  </span>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {currentSection.local_cities.map((city) => (
+                      <a
+                        key={city}
+                        className="btn btn-sm"
+                        href={`https://news.google.com/search?q=${encodeURIComponent(city + " news")}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Live {city.split(",")[0]} Headlines ↗
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="editorial-prose">
+                {renderCitedBlock(currentSection.editorial_paragraphs || [], currentSection.slug)}
+              </div>
+
+              <div className="screen-nav-footer">
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setScreen({ view: "hub" })}
+                >
+                  ← All Sections
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-dark"
+                  onClick={() => setScreen({ view: "stories", slug: currentSection.slug })}
+                >
+                  {currentSection.slug === "podcast_pulse"
+                    ? `Browse All ${currentSection.articles.length} Podcast Briefs →`
+                    : `Browse ${currentSection.articles.length} Stories →`}
+                </button>
+              </div>
+            </article>
+          )}
+
+          {/* SCREEN 4: 2x3 STORY GRID */}
+          {screen.view === "stories" && currentSection && (
+            <section className="paper-box">
+              <div className="badge-row" style={{ justifyContent: "space-between" }}>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setScreen({ view: "section", slug: currentSection.slug })}
+                >
+                  ← Section Editorial
+                </button>
+                <span className="kicker" style={{ margin: 0 }}>
+                  Page 4 · {currentSection.title} ({currentSection.articles.length} Stories)
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setScreen({ view: "hub" })}
+                >
+                  Hub
+                </button>
+              </div>
+
+              <div className="grid-2x3">
+                {currentSection.articles.map((art) => (
+                  <div key={art.uid} className="grid-card">
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      style={{ cursor: "pointer" }}
+                      onClick={() =>
+                        setScreen({
+                          view: "article",
+                          slug: currentSection.slug,
+                          index: art.index,
+                        })
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setScreen({
+                            view: "article",
+                            slug: currentSection.slug,
+                            index: art.index,
+                          });
+                        }
+                      }}
+                    >
+                      <div className="badge-row">
+                        {art.is_outside_bubble && (
+                          <span className="badge badge-bubble">OUTSIDE YOUR BUBBLE</span>
+                        )}
+                        {art.content_type === "podcast_brief" && (
+                          <span className="badge badge-podcast">PODCAST BRIEF</span>
+                        )}
+                        {art.is_peer_reviewed_journal && (
+                          <span className="badge badge-journal">JOURNAL</span>
+                        )}
+                        {art.is_wire_only && <span className="badge">WIRE</span>}
+                        <span className="kicker" style={{ margin: 0 }}>
+                          {art.source}
+                        </span>
+                      </div>
+                      <h3 style={{ margin: "0 0 6px 0", fontSize: "1.04rem" }}>
+                        {art.index}. {art.box_headline}
+                      </h3>
+                      <p style={{ margin: "0 0 6px 0", fontSize: "0.88rem" }}>
+                        {art.short_hook}
+                      </p>
+                      <p
+                        style={{
+                          margin: 0,
+                          fontFamily: "var(--font-sans)",
+                          fontSize: "0.75rem",
+                          color: "var(--ink-soft)",
+                        }}
+                      >
+                        <strong>Why:</strong> {art.why_selected}
+                      </p>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: 6,
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        paddingTop: 6,
+                        borderTop: "1px solid var(--border)",
+                      }}
+                    >
+                      {renderArticleActions ? renderArticleActions(art, currentSection) : <span />}
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() =>
+                          setScreen({
+                            view: "article",
+                            slug: currentSection.slug,
+                            index: art.index,
+                          })
+                        }
+                      >
+                        Read Brief →
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* SCREEN 5: 1-PAGE STORY BRIEF */}
+          {screen.view === "article" && currentSection && currentArticle && (
+            <article className="paper-box">
+              <div className="badge-row" style={{ justifyContent: "space-between" }}>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setScreen({ view: "stories", slug: currentSection.slug })}
+                >
+                  ← {currentSection.title} Grid
+                </button>
+                <span className="kicker" style={{ margin: 0 }}>
+                  Page 5 · Story {currentArticle.index} of {currentSection.articles.length}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setScreen({ view: "hub" })}
+                >
+                  Hub
+                </button>
+              </div>
+
+              <div className="badge-row" style={{ marginTop: 10 }}>
+                {currentArticle.is_outside_bubble && (
+                  <span className="badge badge-bubble">OUTSIDE YOUR BUBBLE</span>
+                )}
+                {currentArticle.content_type === "podcast_brief" && (
+                  <span className="badge badge-podcast">PODCAST BRIEF</span>
+                )}
+                {currentArticle.is_peer_reviewed_journal && (
+                  <span className="badge badge-journal">PEER-REVIEWED JOURNAL</span>
+                )}
+                {currentArticle.is_wire_only && <span className="badge">PAYWALL WIRE</span>}
+                <span className="kicker" style={{ margin: 0 }}>
+                  {currentArticle.source}
+                  {currentArticle.published_at
+                    ? ` · ${currentArticle.published_at.slice(0, 10)}`
+                    : ""}
+                </span>
+              </div>
+
+              <h2 className="headline">{currentArticle.title}</h2>
+
+              <div className="why-banner">
+                <strong>Why selected:</strong> {currentArticle.why_selected}
+              </div>
+
+              {currentArticle.content_type === "podcast_brief" && currentArticle.podcast_brief ? (
+                <div className="podcast-panel">
+                  <p className="kicker">4-Part Frontier Podcast Brief</p>
+                  <p className="body-p">
+                    <strong>1. Guest &amp; Credibility:</strong>{" "}
+                    {currentArticle.podcast_brief.credibility}
+                  </p>
+                  <p className="body-p" style={{ marginBottom: 6 }}>
+                    <strong>2. Frontier Takeaways:</strong>
+                  </p>
+                  <ul>
+                    {currentArticle.podcast_brief.takeaways.map((t, i) => (
+                      <li key={i}>{t}</li>
+                    ))}
+                  </ul>
+                  <blockquote style={{ margin: "10px 0", fontStyle: "italic" }}>
+                    <strong>3. Verbatim Quote:</strong> "{currentArticle.podcast_brief.verbatim_quote}"
+                  </blockquote>
+                  {safeHttpUrl(currentArticle.podcast_brief.jump_url) && (
+                    <a
+                      className="btn btn-sm btn-dark"
+                      href={safeHttpUrl(currentArticle.podcast_brief.jump_url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      4. {currentArticle.podcast_brief.timestamp_label} ↗
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {currentArticle.is_wire_only && (
+                    <div className="privacy-box" style={{ marginBottom: 12 }}>
+                      <strong>Honest Wire Pointer:</strong> This outlet is paywalled; Morning Gazette
+                      never fabricates multi-paragraph summaries from short teasers. Read the
+                      original article directly below.
+                    </div>
+                  )}
+                  {(currentArticle.summary_paragraphs || []).map((p, idx) => (
+                    <p className="body-p" key={idx}>
+                      {p}
+                    </p>
+                  ))}
+                </>
+              )}
+
+              {currentArticle.corroborating_sources.length > 0 && (
+                <div className="sources-cited">
+                  <p className="kicker">
+                    Corroborating Reputable Coverage ({currentArticle.corroborating_sources.length + 1} Outlets)
+                  </p>
+                  {currentArticle.corroborating_sources.map((c, idx) => (
+                    <div key={idx} style={{ marginBottom: 6 }}>
+                      <strong>{c.source}:</strong>{" "}
+                      {safeHttpUrl(c.url) ? (
+                        <a href={safeHttpUrl(c.url)} target="_blank" rel="noopener noreferrer">
+                          {c.title}
+                        </a>
+                      ) : (
+                        c.title
+                      )}
+                      {c.summary && (
+                        <span style={{ color: "var(--ink-soft)" }}> — {c.summary}</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* On-Demand Story Deep Dive Panel */}
+              <div className="deep-dive-wrap">
+                {!deepDiveMap[currentArticle.uid] ? (
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={deepDiveLoadingUid === currentArticle.uid}
+                      onClick={() => handleDeepDiveClick(currentArticle, currentSection)}
+                    >
+                      {deepDiveLoadingUid === currentArticle.uid
+                        ? "Analyzing supply-chain & multi-source context…"
+                        : apiKey
+                          ? "🔍 Deep Dive This Story (AI Analysis)"
+                          : "🔍 Deep Dive: Multi-Angle & Ecosystem Context"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-subtle"
+                      onClick={() => void handleCopyStoryForExternalAi(currentArticle, currentSection)}
+                    >
+                      {copiedStoryAi ? "✓ Copied for ChatGPT / Claude!" : "📋 Copy Story Prompt for ChatGPT/Claude"}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="deep-dive-box anim-slide-down">
+                    <div className="deep-dive-head">
+                      <span className="kicker" style={{ margin: 0 }}>
+                        🔍 On-Demand Story Deep Dive ·{" "}
+                        {deepDiveMap[currentArticle.uid].mode === "gemini"
+                          ? "Gemini Analyst"
+                          : "Multi-Source Ecosystem Context"}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() =>
+                          setDeepDiveMap((prev) => {
+                            const next = { ...prev };
+                            delete next[currentArticle.uid];
+                            return next;
+                          })
+                        }
+                      >
+                        Close
+                      </button>
+                    </div>
+                    <p className="body-p" style={{ fontSize: "0.94rem", marginBottom: 8 }}>
+                      <strong>Core Signal:</strong> {deepDiveMap[currentArticle.uid].headline_takeaway}
+                    </p>
+                    <p className="body-p" style={{ fontSize: "0.92rem", marginBottom: 8 }}>
+                      <strong>Mechanism &amp; Context:</strong>{" "}
+                      {deepDiveMap[currentArticle.uid].mechanism_and_details}
+                    </p>
+                    <p className="body-p" style={{ fontSize: "0.92rem", marginBottom: 8 }}>
+                      <strong>Supply-Chain &amp; Ecosystem Impact:</strong>{" "}
+                      {deepDiveMap[currentArticle.uid].supply_chain_or_ecosystem_impact}
+                    </p>
+                    <p className="body-p" style={{ fontSize: "0.92rem", marginBottom: 10 }}>
+                      <strong>Why It Matters for You:</strong>{" "}
+                      {deepDiveMap[currentArticle.uid].why_it_matters_to_you}
+                    </p>
+                    {deepDiveMap[currentArticle.uid].follow_up_links.length > 0 && (
+                      <div className="badge-row" style={{ marginBottom: 0 }}>
+                        {deepDiveMap[currentArticle.uid].follow_up_links.map((lk) => (
+                          <a
+                            key={lk.label}
+                            className="btn btn-sm"
+                            href={safeHttpUrl(lk.url)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {lk.label} ↗
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="screen-nav-footer">
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                  {safeHttpUrl(currentArticle.url) && (
+                    <a
+                      className="btn btn-dark"
+                      href={safeHttpUrl(currentArticle.url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() =>
+                        onArticleRead?.(currentArticle, currentSection, { openedSource: true })
+                      }
+                    >
+                      Open Original ({currentArticle.source}) ↗
+                    </a>
+                  )}
+                  {renderArticleActions && renderArticleActions(currentArticle, currentSection)}
+                </div>
+
+                <div style={{ display: "flex", gap: 6 }}>
+                  {currentArticle.index > 1 && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() =>
+                        setScreen({
+                          view: "article",
+                          slug: currentSection.slug,
+                          index: currentArticle.index - 1,
+                        })
+                      }
+                    >
+                      ← Prev Story
+                    </button>
+                  )}
+                  {currentArticle.index < currentSection.articles.length && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() =>
+                        setScreen({
+                          view: "article",
+                          slug: currentSection.slug,
+                          index: currentArticle.index + 1,
+                        })
+                      }
+                    >
+                      Next Story →
+                    </button>
+                  )}
+                </div>
+              </div>
+            </article>
+          )}
+        </main>
+      </div>
+
+      {/* Pre-PDF / Pre-EPUB Optional Personalization Quick-Check Modal */}
+      {exportModalMode && (
+        <div
+          className="modal-backdrop no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pre-export personalization"
+          onClick={() => !expBusy && setExportModalMode(null)}
+        >
+          <div className="paper-box export-modal anim-slide-down" onClick={(e) => e.stopPropagation()}>
+            <div className="section-header-bar" style={{ marginBottom: 8 }}>
+              <div>
+                <p className="kicker" style={{ margin: 0 }}>
+                  Optional Pre-{exportModalMode === "pdf" ? "PDF" : "Kindle .epub"} Personalization
+                </p>
+                <h2 className="headline" style={{ fontSize: "1.22rem", margin: "2px 0 0 0" }}>
+                  Ready to Generate Your {exportModalMode === "pdf" ? "2-Page Print PDF" : "Kindle .epub"}?
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={expBusy}
+                onClick={() => setExportModalMode(null)}
+              >
+                ✕
+              </button>
+            </div>
+            <p className="muted-meta" style={{ margin: "0 0 12px 0" }}>
+              Export your current edition right away, or dial in Research Depth, Voice, or Ecosystem Focus before generating.
+            </p>
+
+            {onQuickPersonalizeForExport && (
+              <div className="export-modal-grid">
+                <div>
+                  <label className="field-label" htmlFor="exp-masthead-name">
+                    Name on Masthead
+                  </label>
+                  <input
+                    id="exp-masthead-name"
+                    className="input-text input-compact"
+                    maxLength={60}
+                    value={expName}
+                    onChange={(e) => setExpName(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="field-label" htmlFor="exp-voice-select">
+                    Editorial Voice
+                  </label>
+                  <select
+                    id="exp-voice-select"
+                    className="select-input"
+                    value={expTone}
+                    onChange={(e) => setExpTone(e.target.value as EditorialTone)}
+                  >
+                    <option value="economist_sharp">Economist Sharp</option>
+                    <option value="academic_rigorous">Research Rigor (PhD / Papers)</option>
+                    <option value="blunt_bullets">Executive Bullets</option>
+                    <option value="cozy_warm">Cozy &amp; Narrative</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="field-label" htmlFor="exp-research-slider">
+                    Cutting-Edge Research Paper Boost: <strong>{expResearchDepth}%</strong>
+                  </label>
+                  <input
+                    id="exp-research-slider"
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    style={{ width: "100%" }}
+                    value={expResearchDepth}
+                    onChange={(e) => setExpResearchDepth(Number(e.target.value))}
+                  />
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, justifyContent: "center" }}>
+                  <label className="toggle-pill">
+                    <input
+                      type="checkbox"
+                      checked={expIncludeLocal}
+                      onChange={(e) => setExpIncludeLocal(e.target.checked)}
+                    />
+                    Include Local Pulse ({effectiveBlueprint.profile.cities.map((c) => c.name.split(",")[0]).slice(0, 2).join(" & ")})
+                  </label>
+                  {effectiveBlueprint.editorial.ecosystem_lenses?.length ? (
+                    <div className="focus-pill-row">
+                      <span className="muted-meta" style={{ fontWeight: 700 }}>Ecosystem Focus:</span>
+                      {([1, 2, 3] as const).map((lvl) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          className={`btn btn-sm ${expLensFocus === lvl ? "btn-dark" : ""}`}
+                          onClick={() => setExpLensFocus(lvl)}
+                        >
+                          {lvl === 1 ? "Light" : lvl === 2 ? "Core" : "Deep"}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            )}
+
+            <div className="export-modal-actions">
+              {exportModalMode === "epub" && (
+                <a
+                  href="https://www.amazon.com/sendtokindle"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-sm btn-subtle"
+                >
+                  Open Amazon Send-to-Kindle ↗
+                </a>
+              )}
+              <button
+                type="button"
+                className="btn btn-dark"
+                disabled={expBusy}
+                onClick={() => runDirectExport(exportModalMode, edition)}
+              >
+                {exportModalMode === "pdf" ? "Print / Save Current PDF Now" : "Download Current .epub Now"}
+              </button>
+              {onQuickPersonalizeForExport && (
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={expBusy}
+                  onClick={handleApplyAndExport}
+                >
+                  {expBusy
+                    ? "Personalizing & Generating…"
+                    : `Apply Tweaks & Export ${exportModalMode === "pdf" ? "PDF" : ".epub"} →`}
+                </button>
+              )}
+              {onBackToSetup && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={expBusy}
+                  onClick={() => {
+                    setExportModalMode(null);
+                    onBackToSetup();
+                  }}
+                >
+                  Full Studio…
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* RECESSED EDITORIAL DESK DRAWER (ANTI-TINKERING DESIGN) */}
+      {showDeskDrawer && (
+        <div
+          className="modal-backdrop no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Editorial Desk"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowDeskDrawer(false);
+          }}
+        >
+          <div className="desk-drawer">
+            <div className="badge-row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
+              <div>
+                <div className="kicker" style={{ margin: 0 }}>
+                  Editorial Desk · Calm Controls
+                </div>
+                <h3 style={{ margin: "2px 0 0 0" }}>Managing Editor Settings</h3>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setShowDeskDrawer(false)}
+              >
+                Close ✕
+              </button>
+            </div>
+
+            {/* 1. Ask Your Editor (Natural Language) */}
+            {editorBarSlot && <div style={{ marginBottom: 14 }}>{editorBarSlot}</div>}
+
+            {/* 2. Politics vs Business Toggle */}
+            {onChangePoliticsBusiness && (
+              <div className="desk-block">
+                <div className="kicker">World Desk: Politics vs. Business</div>
+                <div className="desk-seg-row">
+                  {(
+                    [
+                      ["politics_heavy", "Heavy Politics"],
+                      ["balanced", "Balanced"],
+                      ["business_heavy", "Heavy Business"],
+                    ] as const
+                  ).map(([val, lbl]) => {
+                    const active =
+                      (effectiveBlueprint.editorial.politics_vs_business || "balanced") === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        className={`btn btn-sm ${active ? "btn-dark" : ""}`}
+                        disabled={isRefreshing}
+                        onClick={async () => {
+                          await onChangePoliticsBusiness(val);
+                          setShowDeskDrawer(false);
+                        }}
+                      >
+                        {lbl}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* 2. Living Personal Note to Your Editor */}
+            {onSaveEditorNote && (
+              <div className="desk-block">
+                <div className="kicker">Personal Note to Your Editor (Mood / Focus Right Now)</div>
+                <p className="landing-muted" style={{ margin: "0 0 6px 0", fontSize: "0.78rem" }}>
+                  Tell your editor what&apos;s on your mind this week (e.g., &ldquo;Prepping for a
+                  semiconductor architecture interview&rdquo; or &ldquo;Keep it calm &amp; science-focused&rdquo;).
+                </p>
+                <div className="inline-add-row">
+                  <input
+                    type="text"
+                    className="text-input"
+                    maxLength={240}
+                    placeholder="Optional 1-sentence note to your editor…"
+                    value={editorNoteDraft}
+                    onChange={(e) => setEditorNoteDraft(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-dark"
+                    disabled={editorNoteBusy}
+                    onClick={async () => {
+                      setEditorNoteBusy(true);
+                      try {
+                        await onSaveEditorNote(editorNoteDraft);
+                        setShowDeskDrawer(false);
+                      } finally {
+                        setEditorNoteBusy(false);
+                      }
+                    }}
+                  >
+                    {editorNoteBusy ? "Updating…" : "Save Note"}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 3. Free Multi-Provider API Key Status / Inline Upgrade */}
+            {onSaveApiKeyInline && (
+              <div className="desk-block">
+                <div className="badge-row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
+                  <span className="kicker" style={{ margin: 0 }}>
+                    Free AI Engine ({apiKey ? `✓ ${getProviderDisplayName(apiKey)}` : "Key-Free Basic Mode"})
+                  </span>
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <a
+                      href="https://aistudio.google.com/apikey"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="link-quiet"
+                    >
+                      Gemini Free ↗
+                    </a>
+                    <a
+                      href="https://console.groq.com/keys"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="link-quiet"
+                    >
+                      Groq Free ↗
+                    </a>
+                  </div>
+                </div>
+                <div className="inline-add-row">
+                  <input
+                    type="password"
+                    className="text-input"
+                    placeholder="Paste Gemini (AIza…), Groq (gsk_…), or OpenRouter (sk-or-…) free key"
+                    value={inlineKeyInput}
+                    onChange={(e) => setInlineKeyInput(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-dark"
+                    disabled={inlineKeyBusy}
+                    onClick={async () => {
+                      setInlineKeyBusy(true);
+                      try {
+                        await onSaveApiKeyInline(inlineKeyInput);
+                        setShowDeskDrawer(false);
+                      } finally {
+                        setInlineKeyBusy(false);
+                      }
+                    }}
+                  >
+                    {inlineKeyBusy ? "Saving…" : "Save & Re-Edit"}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 4. Theme, Rebuild & Share */}
+            <div className="desk-block">
+              <div className="kicker">Reading Theme &amp; Actions</div>
+              <div className="desk-seg-row" style={{ marginBottom: 10 }}>
+                {(
+                  [
+                    ["broadsheet", "Broadsheet"],
+                    ["modern", "Modern"],
+                    ["eink_bw", "E-Ink B&W"],
+                  ] as const
+                ).map(([tId, tLabel]) => (
+                  <button
+                    key={tId}
+                    type="button"
+                    className={`btn btn-sm ${theme === tId ? "btn-dark" : ""}`}
+                    onClick={() => onThemeChange(tId)}
+                  >
+                    {tLabel}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {onRefreshEdition && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={isRefreshing}
+                    onClick={() => {
+                      setShowDeskDrawer(false);
+                      onRefreshEdition();
+                    }}
+                  >
+                    {isRefreshing ? "Compiling…" : "Rebuild Today's Edition"}
+                  </button>
+                )}
+                {onOpenShare && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      setShowDeskDrawer(false);
+                      onOpenShare();
+                    }}
+                  >
+                    Share Edition Template
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* 5. Deliberately Recessed Full Studio Unlock (Prevents Constant Tinkering) */}
+            {onBackToSetup && (
+              <div className="desk-lock-box">
+                <div className="kicker" style={{ marginBottom: 4 }}>
+                  Deep Customization (Intentionally Recessed)
+                </div>
+                <p className="landing-muted" style={{ margin: "0 0 8px 0", fontSize: "0.82rem" }}>
+                  Morning Gazette is designed to be read calmly, not endlessly tweaked. Silent
+                  21-day Auto-Learning already adapts to what you read and skip.
+                </p>
+                {!studioUnlockConfirm ? (
+                  <button
+                    type="button"
+                    className="link-quiet"
+                    onClick={() => setStudioUnlockConfirm(true)}
+                  >
+                    My role or interests changed — unlock full Setup Studio…
+                  </button>
+                ) : (
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                    <span style={{ fontSize: "0.8rem", fontWeight: 600 }}>
+                      Sure you want to edit feeds &amp; layout?
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-dark"
+                      onClick={() => {
+                        setShowDeskDrawer(false);
+                        setStudioUnlockConfirm(false);
+                        onBackToSetup();
+                      }}
+                    >
+                      Open Full Setup Studio
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <PrintBroadsheet edition={edition} />
+    </div>
+  );
+};

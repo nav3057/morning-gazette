@@ -1,0 +1,21 @@
+# Antigravity / Gemini workspace indexing exclusions for token efficiency
+web/public/daily_pool.json
+web/public/sources_catalog.json
+web/public/demos/*.json
+web/public/*.zip
+web/dist/
+web/node_modules/
+web/package-lock.json
+.venv/
+uv.lock
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+.env.*
+config.yaml
+seen_articles.json
+feedback.json
+editions/
+logs/
+.DS_Store

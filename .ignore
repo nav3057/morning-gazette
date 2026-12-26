@@ -1,0 +1,28 @@
+# Keep search / ripgrep / file-discovery token-efficient by excluding
+# generated pools, lockfiles, vendor deps, archives, and local private state.
+
+# Generated public pool & static bundles (query with python3/jq, never grep)
+web/public/daily_pool.json
+web/public/sources_catalog.json
+web/public/demos/*.json
+web/public/*.zip
+web/dist/
+
+# Dependencies & lockfiles
+web/node_modules/
+web/package-lock.json
+.venv/
+uv.lock
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Local private state, generated editions & logs
+.env
+.env.*
+config.yaml
+seen_articles.json
+feedback.json
+editions/
+logs/
+.DS_Store

@@ -1,0 +1,2007 @@
+{
+  "version": "1.0",
+  "domains": {
+    "semiconductors": {
+      "label": "Semiconductors & Chipmaking"
+    },
+    "tech_ai": {
+      "label": "Tech & AI"
+    },
+    "world_markets": {
+      "label": "World News & Markets"
+    },
+    "science_chem": {
+      "label": "Science, Nature & ChemE"
+    },
+    "sports": {
+      "label": "India & World Sports"
+    },
+    "culture": {
+      "label": "Culture, Ideas & Curiosities"
+    },
+    "biotech_medicine": {
+      "label": "Biotech & Medicine"
+    },
+    "physics_space": {
+      "label": "Physics & Space"
+    },
+    "climate_energy": {
+      "label": "Climate & Energy Grid"
+    },
+    "economics_macro": {
+      "label": "Economics & Macro"
+    },
+    "finance_investing": {
+      "label": "Finance & Investing"
+    },
+    "software_systems": {
+      "label": "Software & Systems"
+    },
+    "robotics_hardware": {
+      "label": "Robotics & Hardware"
+    },
+    "cybersecurity": {
+      "label": "Cybersecurity"
+    },
+    "law_policy": {
+      "label": "Law & Tech Policy"
+    },
+    "geopolitics": {
+      "label": "Geopolitics & Strategy"
+    },
+    "architecture_design": {
+      "label": "Architecture & Design"
+    },
+    "history_philosophy": {
+      "label": "History & Philosophy"
+    },
+    "longevity_neuro": {
+      "label": "Longevity & Neuroscience"
+    },
+    "clean_materials": {
+      "label": "Clean Materials & Energy Tech"
+    },
+    "data_ml_research": {
+      "label": "Data & ML Research"
+    },
+    "supply_chain_mfg": {
+      "label": "Supply Chain & Manufacturing"
+    },
+    "aviation_aerospace": {
+      "label": "Aviation & Aerospace"
+    },
+    "education_learning": {
+      "label": "Education & Learning"
+    },
+    "climate_earth": {
+      "label": "Earth & Ecology"
+    },
+    "urbanism_transit": {
+      "label": "Urbanism & Transit"
+    },
+    "books_essays": {
+      "label": "Books & Longform Essays"
+    }
+  },
+  "topics": {
+    "semiconductor_work": {
+      "label": "Lam Research & Semis",
+      "domains": [
+        "semiconductors"
+      ],
+      "feeds": [
+        {
+          "id": "semiengineering",
+          "name": "SemiEngineering",
+          "url": "https://semiengineering.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "semiwiki",
+          "name": "SemiWiki",
+          "url": "https://semiwiki.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "nikkei_asia_semis",
+          "name": "Nikkei Asia Semis",
+          "url": "https://news.google.com/rss/search?q=site:asia.nikkei.com+(chip+OR+semiconductor+OR+TSMC+OR+foundry)+when:7d&hl=en-US&gl=US&ceid=US:en",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "lang": "en"
+        },
+        {
+          "id": "toms_hardware",
+          "name": "Tom's Hardware",
+          "url": "https://www.tomshardware.com/feeds/all",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "servethehome",
+          "name": "ServeTheHome",
+          "url": "https://www.servethehome.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "gnews_lam",
+          "name": "GNews Lam",
+          "url": "https://news.google.com/rss/search?q=(%22Lam+Research%22+OR+LRCX+OR+%22wafer+fab+equipment%22)+when:7d&hl=en-US&gl=US&ceid=US:en",
+          "kind": "rss",
+          "tier": "tier_3_wire",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "semiconductor_research": {
+      "label": "Semiconductor Research",
+      "domains": [
+        "semiconductors"
+      ],
+      "feeds": [
+        {
+          "id": "ieee_semiconductors",
+          "name": "IEEE Spectrum",
+          "url": "https://spectrum.ieee.org/feeds/topic/semiconductors.rss",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "physorg_nano",
+          "name": "Phys.org Nano",
+          "url": "https://phys.org/rss-feed/nanotech-news/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "eetimes",
+          "name": "EE Times",
+          "url": "https://www.eetimes.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "arxiv_semis",
+          "name": "arXiv Mesoscale & Semis",
+          "query": "cat:cond-mat.mes-hall OR cat:physics.app-ph",
+          "kind": "arxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "max_results": 5
+        },
+        {
+          "id": "ieee_edl",
+          "name": "IEEE Electron Device Letters (EDL)",
+          "kind": "rss",
+          "url": "https://ieeexplore.ieee.org/rss/TOC55.XML",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 8
+        },
+        {
+          "id": "ieee_ted",
+          "name": "IEEE Trans. Electron Devices (TED)",
+          "kind": "rss",
+          "url": "https://ieeexplore.ieee.org/rss/TOC16.XML",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        },
+        {
+          "id": "ieee_jssc",
+          "name": "IEEE J. Solid-State Circuits (JSSC)",
+          "kind": "rss",
+          "url": "https://ieeexplore.ieee.org/rss/TOC4.XML",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 5
+        },
+        {
+          "id": "nature_electronics",
+          "name": "Nature Electronics",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:2520-1131,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        },
+        {
+          "id": "nature_nanotechnology",
+          "name": "Nature Nanotechnology",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:1748-3387,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        },
+        {
+          "id": "apl_devices",
+          "name": "Applied Physics Letters (APL)",
+          "kind": "rss",
+          "url": "https://pubs.aip.org/rss/site_1000043/1000024.xml",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        },
+        {
+          "id": "nature_comms_semis",
+          "name": "Nature Communications (Devices & Semis)",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:2041-1723,title_and_abstract.search:semiconductor OR transistor OR CMOS OR photonics OR lithography OR silicon,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        }
+      ]
+    },
+    "tech_ai": {
+      "label": "Tech & AI",
+      "domains": [
+        "tech_ai"
+      ],
+      "feeds": [
+        {
+          "id": "wsj_tech",
+          "name": "WSJ Tech",
+          "url": "https://feeds.content.dowjones.io/public/rss/RSSWSJD",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "lang": "en"
+        },
+        {
+          "id": "cnbc_tech",
+          "name": "CNBC Tech",
+          "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "mit_tech_review",
+          "name": "MIT Tech Review",
+          "url": "https://www.technologyreview.com/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "lang": "en"
+        },
+        {
+          "id": "ars_tech",
+          "name": "Ars Technica",
+          "url": "https://feeds.arstechnica.com/arstechnica/technology-lab",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "the_verge",
+          "name": "The Verge",
+          "url": "https://www.theverge.com/rss/index.xml",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "hacker_news",
+          "name": "Hacker News",
+          "url": "https://hnrss.org/frontpage?count=8",
+          "kind": "rss",
+          "tier": "tier_3_wire",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "arxiv_ai",
+          "name": "arXiv AI & ML",
+          "query": "cat:cs.AI OR cat:cs.LG",
+          "kind": "arxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "max_results": 4
+        }
+      ]
+    },
+    "science_space": {
+      "label": "Science, Nature & Space",
+      "domains": [
+        "science_chem"
+      ],
+      "feeds": [
+        {
+          "id": "quanta",
+          "name": "Quanta Magazine",
+          "url": "https://www.quantamagazine.org/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "physorg_bio",
+          "name": "Phys.org Bio",
+          "url": "https://phys.org/rss-feed/biology-news/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "physorg_earth",
+          "name": "Phys.org Earth",
+          "url": "https://phys.org/rss-feed/earth-news/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "ars_science",
+          "name": "Ars Science",
+          "url": "https://feeds.arstechnica.com/arstechnica/science",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "nasa_breaking",
+          "name": "NASA",
+          "url": "https://www.nasa.gov/rss/dyn/breaking_news.rss",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "biorxiv_recent",
+          "name": "bioRxiv Frontier",
+          "query": "biophysics",
+          "kind": "biorxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "max_results": 3
+        },
+        {
+          "id": "nature_flagship",
+          "name": "Nature",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:1476-4687,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        },
+        {
+          "id": "nature_communications",
+          "name": "Nature Communications",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:2041-1723,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        },
+        {
+          "id": "science_journal",
+          "name": "Science",
+          "kind": "rss",
+          "url": "https://www.science.org/action/showFeed?type=etoc&feed=rss&jc=science",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        },
+        {
+          "id": "science_advances",
+          "name": "Science Advances",
+          "kind": "rss",
+          "url": "https://www.science.org/action/showFeed?type=etoc&feed=rss&jc=sciadv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        },
+        {
+          "id": "pnas_journal",
+          "name": "PNAS",
+          "kind": "rss",
+          "url": "https://www.pnas.org/action/showFeed?type=etoc&feed=rss&jc=pnas",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 5
+        }
+      ]
+    },
+    "chem_eng": {
+      "label": "Chem Eng & Materials",
+      "domains": [
+        "science_chem"
+      ],
+      "feeds": [
+        {
+          "id": "chemengonline",
+          "name": "Chemical Engineering",
+          "url": "https://www.chemengonline.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "acs_cen",
+          "name": "ACS C&EN",
+          "url": "https://cen.acs.org/feeds/rss/latestnews.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "scidaily_matsci",
+          "name": "SciDaily MatSci",
+          "url": "https://www.sciencedaily.com/rss/matter_energy/materials_science.xml",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "physorg_chem",
+          "name": "Phys.org Chem",
+          "url": "https://phys.org/rss-feed/chemistry-news/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "arxiv_matsci",
+          "name": "arXiv Materials Science",
+          "query": "cat:cond-mat.mtrl-sci",
+          "kind": "arxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "max_results": 3
+        },
+        {
+          "id": "pubmed_chem_mat",
+          "name": "PubMed Chem & Materials",
+          "query": "(catalysis[Title/Abstract] OR semiconductor[Title/Abstract] OR battery[Title/Abstract]) AND (Nature[Journal] OR Science[Journal])",
+          "kind": "pubmed",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "max_results": 3
+        },
+        {
+          "id": "nature_chemistry",
+          "name": "Nature Chemistry",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:1755-4330,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 5
+        },
+        {
+          "id": "acs_nano",
+          "name": "ACS Nano",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:1936-0851,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 5
+        },
+        {
+          "id": "jacs_journal",
+          "name": "JACS",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:0002-7863,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 5
+        },
+        {
+          "id": "advanced_materials",
+          "name": "Advanced Materials",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:0935-9648,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 5
+        }
+      ]
+    },
+    "world_news": {
+      "label": "World News",
+      "domains": [
+        "world_markets"
+      ],
+      "feeds": [
+        {
+          "id": "wsj_markets",
+          "name": "WSJ Markets",
+          "url": "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "lang": "en"
+        },
+        {
+          "id": "wsj_world",
+          "name": "WSJ World",
+          "url": "https://feeds.content.dowjones.io/public/rss/RSSWorldNews",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "lang": "en"
+        },
+        {
+          "id": "cnbc_top",
+          "name": "CNBC Top",
+          "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "cnbc_markets",
+          "name": "CNBC Markets",
+          "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "ft_home",
+          "name": "Financial Times",
+          "url": "https://www.ft.com/rss/home",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "lang": "en"
+        },
+        {
+          "id": "reuters_biz",
+          "name": "Reuters Biz",
+          "url": "https://news.google.com/rss/search?q=site:reuters.com+(markets+OR+semiconductors+OR+economy)+when:3d&hl=en-US&gl=US&ceid=US:en",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "lang": "en"
+        },
+        {
+          "id": "bbc_world",
+          "name": "BBC World",
+          "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "npr_news",
+          "name": "NPR News",
+          "url": "https://feeds.npr.org/1001/rss.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "sports": {
+      "label": "India & World Sports",
+      "domains": [
+        "sports"
+      ],
+      "feeds": [
+        {
+          "id": "ndtv_sports",
+          "name": "NDTV Sports",
+          "url": "https://feeds.feedburner.com/ndtvsports-latest",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "espncricinfo",
+          "name": "ESPNcricinfo",
+          "url": "https://www.espncricinfo.com/rss/content/story/feeds/0.xml",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "ht_cricket",
+          "name": "HT Cricket",
+          "url": "https://www.hindustantimes.com/feeds/rss/cricket/rssfeed.xml",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "bbc_sport",
+          "name": "BBC Sport",
+          "url": "https://feeds.bbci.co.uk/sport/rss.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "business": {
+      "label": "Business",
+      "domains": [
+        "world_markets"
+      ],
+      "feeds": [
+        {
+          "id": "wsj_business",
+          "name": "WSJ Business",
+          "url": "https://feeds.content.dowjones.io/public/rss/WSJcomUSBusiness",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "lang": "en"
+        },
+        {
+          "id": "cnbc_markets_biz",
+          "name": "CNBC Markets",
+          "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "ft_home_biz",
+          "name": "Financial Times",
+          "url": "https://www.ft.com/rss/home",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "lang": "en"
+        },
+        {
+          "id": "npr_business",
+          "name": "NPR Business",
+          "url": "https://feeds.npr.org/1006/rss.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "bbc_business",
+          "name": "BBC Business",
+          "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "culture": {
+      "label": "Culture & Ideas",
+      "domains": [
+        "culture"
+      ],
+      "feeds": [
+        {
+          "id": "aeon_essays",
+          "name": "Aeon Essays",
+          "url": "https://aeon.co/feed.rss",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "npr_culture",
+          "name": "NPR Culture",
+          "url": "https://feeds.npr.org/1008/rss.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "quirky": {
+      "label": "Curiosities",
+      "domains": [
+        "culture"
+      ],
+      "feeds": [
+        {
+          "id": "atlas_obscura",
+          "name": "Atlas Obscura",
+          "url": "https://www.atlasobscura.com/feeds/latest",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "mental_floss",
+          "name": "Mental Floss",
+          "url": "https://www.mentalfloss.com/rss.xml",
+          "kind": "rss",
+          "tier": "tier_3_wire",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "biotech_medicine": {
+      "label": "Biotech & Medicine",
+      "domains": [
+        "biotech_medicine"
+      ],
+      "feeds": [
+        {
+          "id": "stat_news",
+          "name": "STAT News",
+          "url": "https://www.statnews.com/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "nature_biotech",
+          "name": "Nature Biotechnology",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "query": "primary_location.source.issn:1087-0156,type:article,has_abstract:true",
+          "content_type": "paper",
+          "max_results": 6
+        },
+        {
+          "id": "genengnews",
+          "name": "GEN Biotech",
+          "url": "https://www.genengnews.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "biorxiv_genomics",
+          "name": "bioRxiv Genomics",
+          "query": "genomics",
+          "kind": "biorxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "max_results": 4
+        },
+        {
+          "id": "pubmed_biotech",
+          "name": "PubMed Biotech",
+          "query": "(CRISPR[Title/Abstract] OR mRNA[Title/Abstract] OR immunotherapy[Title/Abstract]) AND (Nature[Journal] OR Science[Journal] OR Cell[Journal])",
+          "kind": "pubmed",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "max_results": 3
+        },
+        {
+          "id": "nature_medicine",
+          "name": "Nature Medicine",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:1078-8956,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        },
+        {
+          "id": "cell_journal",
+          "name": "Cell",
+          "kind": "rss",
+          "url": "https://www.cell.com/cell/current.rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        },
+        {
+          "id": "nature_comms_biotech",
+          "name": "Nature Communications (Biotech)",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:2041-1723,title_and_abstract.search:CRISPR OR therapeutic OR clinical OR antibody OR mRNA OR oncology,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 5
+        }
+      ]
+    },
+    "physics_space": {
+      "label": "Physics & Space",
+      "domains": [
+        "physics_space"
+      ],
+      "feeds": [
+        {
+          "id": "physics_world",
+          "name": "Physics World",
+          "url": "https://physicsworld.com/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "spacenews",
+          "name": "SpaceNews",
+          "url": "https://spacenews.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "arxiv_physics_space",
+          "name": "arXiv Astrophysics & Quantum",
+          "query": "cat:astro-ph.GA OR cat:quant-ph",
+          "kind": "arxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "max_results": 4
+        },
+        {
+          "id": "nature_physics",
+          "name": "Nature Physics",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:1745-2473,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        },
+        {
+          "id": "aps_prl",
+          "name": "Physical Review Letters (PRL)",
+          "kind": "rss",
+          "url": "https://feeds.aps.org/rss/recent/prl.xml",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        },
+        {
+          "id": "aps_prapplied",
+          "name": "Physical Review Applied",
+          "kind": "rss",
+          "url": "https://feeds.aps.org/rss/recent/prapplied.xml",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 5
+        }
+      ]
+    },
+    "climate_energy": {
+      "label": "Climate & Energy Grid",
+      "domains": [
+        "climate_energy"
+      ],
+      "feeds": [
+        {
+          "id": "canary_media",
+          "name": "Canary Media",
+          "url": "https://www.canarymedia.com/feed",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "carbon_brief",
+          "name": "Carbon Brief",
+          "url": "https://www.carbonbrief.org/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "utility_dive",
+          "name": "Utility Dive",
+          "url": "https://www.utilitydive.com/feeds/news/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "cleantechnica",
+          "name": "CleanTechnica",
+          "url": "https://cleantechnica.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "economics_macro": {
+      "label": "Economics & Macro",
+      "domains": [
+        "economics_macro"
+      ],
+      "feeds": [
+        {
+          "id": "fred_blog",
+          "name": "St. Louis Fed FRED Blog",
+          "url": "https://fredblog.stlouisfed.org/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "nber_papers",
+          "name": "NBER Working Papers",
+          "url": "https://www.nber.org/rss/new.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "marginal_revolution",
+          "name": "Marginal Revolution",
+          "url": "https://marginalrevolution.com/feed",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "finance_investing": {
+      "label": "Finance & Investing",
+      "domains": [
+        "finance_investing"
+      ],
+      "feeds": [
+        {
+          "id": "sec_press",
+          "name": "SEC Press Releases",
+          "url": "https://www.sec.gov/news/pressreleases.rss",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "marketwatch_top",
+          "name": "MarketWatch",
+          "url": "https://feeds.marketwatch.com/marketwatch/topstories/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": false,
+          "lang": "en"
+        },
+        {
+          "id": "calculated_risk",
+          "name": "Calculated Risk",
+          "url": "https://www.calculatedriskblog.com/feeds/posts/default",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "alpha_architect",
+          "name": "Alpha Architect",
+          "url": "https://alphaarchitect.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "software_systems": {
+      "label": "Software & Systems",
+      "domains": [
+        "software_systems"
+      ],
+      "feeds": [
+        {
+          "id": "cloudflare_blog",
+          "name": "Cloudflare Blog",
+          "url": "https://blog.cloudflare.com/rss/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "tailscale_blog",
+          "name": "Tailscale Blog",
+          "url": "https://tailscale.com/blog/index.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "infoq",
+          "name": "InfoQ",
+          "url": "https://feed.infoq.com/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "lobsters",
+          "name": "Lobsters",
+          "url": "https://lobste.rs/rss",
+          "kind": "rss",
+          "tier": "tier_3_wire",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "robotics_hardware": {
+      "label": "Robotics & Hardware",
+      "domains": [
+        "robotics_hardware"
+      ],
+      "feeds": [
+        {
+          "id": "ieee_robotics",
+          "name": "IEEE Spectrum Robotics",
+          "url": "https://spectrum.ieee.org/feeds/topic/robotics.rss",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "robohub",
+          "name": "Robohub",
+          "url": "https://robohub.org/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "hackaday",
+          "name": "Hackaday",
+          "url": "https://hackaday.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "arxiv_robotics",
+          "name": "arXiv Robotics",
+          "query": "cat:cs.RO",
+          "kind": "arxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "max_results": 4
+        },
+        {
+          "id": "science_robotics",
+          "name": "Science Robotics",
+          "kind": "rss",
+          "url": "https://www.science.org/action/showFeed?type=etoc&feed=rss&jc=scirobotics",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        }
+      ]
+    },
+    "cybersecurity": {
+      "label": "Cybersecurity",
+      "domains": [
+        "cybersecurity"
+      ],
+      "feeds": [
+        {
+          "id": "krebs_security",
+          "name": "Krebs on Security",
+          "url": "https://krebsonsecurity.com/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "schneier_security",
+          "name": "Schneier on Security",
+          "url": "https://www.schneier.com/feed/atom/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "bleepingcomputer",
+          "name": "BleepingComputer",
+          "url": "https://www.bleepingcomputer.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "the_hacker_news",
+          "name": "The Hacker News",
+          "url": "https://feeds.feedburner.com/TheHackersNews",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "law_policy": {
+      "label": "Law & Tech Policy",
+      "domains": [
+        "law_policy"
+      ],
+      "feeds": [
+        {
+          "id": "scotusblog",
+          "name": "SCOTUSblog",
+          "url": "https://www.scotusblog.com/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "eff_deeplinks",
+          "name": "EFF Deeplinks",
+          "url": "https://www.eff.org/rss/updates.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "techdirt",
+          "name": "Techdirt",
+          "url": "https://www.techdirt.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "geopolitics": {
+      "label": "Geopolitics & Strategy",
+      "domains": [
+        "geopolitics"
+      ],
+      "feeds": [
+        {
+          "id": "war_on_the_rocks",
+          "name": "War on the Rocks",
+          "url": "https://warontherocks.com/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "foreign_affairs",
+          "name": "Foreign Affairs",
+          "url": "https://www.foreignaffairs.com/rss.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "lang": "en"
+        },
+        {
+          "id": "the_diplomat",
+          "name": "The Diplomat",
+          "url": "https://thediplomat.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "dw_world",
+          "name": "Deutsche Welle World",
+          "url": "https://rss.dw.com/xml/rss-en-world",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "architecture_design": {
+      "label": "Architecture & Design",
+      "domains": [
+        "architecture_design"
+      ],
+      "feeds": [
+        {
+          "id": "dezeen",
+          "name": "Dezeen",
+          "url": "https://www.dezeen.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "archdaily",
+          "name": "ArchDaily",
+          "url": "https://www.archdaily.com/feed",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "core77",
+          "name": "Core77",
+          "url": "https://www.core77.com/blog/rss.xml",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "history_philosophy": {
+      "label": "History & Philosophy",
+      "domains": [
+        "history_philosophy"
+      ],
+      "feeds": [
+        {
+          "id": "psyche_co",
+          "name": "Aeon Psyche",
+          "url": "https://psyche.co/feed",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "public_domain_review",
+          "name": "Public Domain Review",
+          "url": "https://publicdomainreview.org/rss.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "daily_nous",
+          "name": "Daily Nous",
+          "url": "https://dailynous.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "longevity_neuro": {
+      "label": "Longevity & Neuroscience",
+      "domains": [
+        "longevity_neuro"
+      ],
+      "feeds": [
+        {
+          "id": "neuroscience_news",
+          "name": "Neuroscience News",
+          "url": "https://neurosciencenews.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "fight_aging",
+          "name": "Fight Aging!",
+          "url": "https://www.fightaging.org/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "pubmed_longevity_neuro",
+          "name": "PubMed Neuro & Longevity",
+          "query": "(longevity[Title/Abstract] OR neurodegeneration[Title/Abstract] OR synaptic[Title/Abstract]) AND (Nature[Journal] OR Neuron[Journal] OR Science[Journal])",
+          "kind": "pubmed",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "max_results": 3
+        },
+        {
+          "id": "nature_neuroscience",
+          "name": "Nature Neuroscience",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:1097-6256,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        }
+      ]
+    },
+    "clean_materials": {
+      "label": "Clean Materials & Energy Tech",
+      "domains": [
+        "clean_materials"
+      ],
+      "feeds": [
+        {
+          "id": "nature_materials",
+          "name": "Nature Materials",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "query": "primary_location.source.issn:1476-1122,type:article,has_abstract:true",
+          "content_type": "paper",
+          "max_results": 6
+        },
+        {
+          "id": "physorg_energy",
+          "name": "Phys.org Energy & Green Tech",
+          "url": "https://phys.org/rss-feed/technology-news/energy-green-tech/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "arxiv_clean_materials",
+          "name": "arXiv Energy Materials",
+          "query": "cat:cond-mat.mtrl-sci AND (battery OR solar OR catalyst)",
+          "kind": "arxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "max_results": 3
+        },
+        {
+          "id": "nature_energy",
+          "name": "Nature Energy",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:2058-7546,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        }
+      ]
+    },
+    "data_ml_research": {
+      "label": "Data & ML Research",
+      "domains": [
+        "data_ml_research"
+      ],
+      "feeds": [
+        {
+          "id": "huggingface_blog",
+          "name": "Hugging Face Blog",
+          "url": "https://huggingface.co/blog/feed.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "google_research_blog",
+          "name": "Google Research",
+          "url": "https://research.google/blog/rss/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "bair_blog",
+          "name": "Berkeley AI Research (BAIR)",
+          "url": "https://bair.berkeley.edu/blog/feed.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "arxiv_ml_research",
+          "name": "arXiv NLP & Vision",
+          "query": "cat:cs.CL OR cat:cs.CV",
+          "kind": "arxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "max_results": 4
+        },
+        {
+          "id": "nature_machine_intelligence",
+          "name": "Nature Machine Intelligence",
+          "kind": "openalex",
+          "query": "primary_location.source.issn:2522-5839,type:article,has_abstract:true",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "content_type": "paper",
+          "lang": "en",
+          "max_results": 6
+        }
+      ]
+    },
+    "supply_chain_mfg": {
+      "label": "Supply Chain & Manufacturing",
+      "domains": [
+        "supply_chain_mfg"
+      ],
+      "feeds": [
+        {
+          "id": "supply_chain_dive",
+          "name": "Supply Chain Dive",
+          "url": "https://www.supplychaindive.com/feeds/news/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "manufacturing_dive",
+          "name": "Manufacturing Dive",
+          "url": "https://www.manufacturingdive.com/feeds/news/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "freightwaves",
+          "name": "FreightWaves",
+          "url": "https://www.freightwaves.com/feed",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "aviation_aerospace": {
+      "label": "Aviation & Aerospace",
+      "domains": [
+        "aviation_aerospace"
+      ],
+      "feeds": [
+        {
+          "id": "spaceflight_now",
+          "name": "Spaceflight Now",
+          "url": "https://spaceflightnow.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "ars_space",
+          "name": "Ars Technica Space",
+          "url": "https://arstechnica.com/space/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "simple_flying",
+          "name": "Simple Flying",
+          "url": "https://simpleflying.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "education_learning": {
+      "label": "Education & Learning",
+      "domains": [
+        "education_learning"
+      ],
+      "feeds": [
+        {
+          "id": "conversation_edu",
+          "name": "The Conversation Education",
+          "url": "https://theconversation.com/us/education/articles.atom",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "edsurge",
+          "name": "EdSurge",
+          "url": "https://www.edsurge.com/articles_rss",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "inside_higher_ed",
+          "name": "Inside Higher Ed",
+          "url": "https://www.insidehighered.com/rss.xml",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "climate_earth": {
+      "label": "Earth & Ecology",
+      "domains": [
+        "climate_earth"
+      ],
+      "feeds": [
+        {
+          "id": "yale_e360",
+          "name": "Yale Environment 360",
+          "url": "https://e360.yale.edu/feed.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "inside_climate_news",
+          "name": "Inside Climate News",
+          "url": "https://insideclimatenews.org/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "mongabay",
+          "name": "Mongabay",
+          "url": "https://news.mongabay.com/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "grist",
+          "name": "Grist",
+          "url": "https://grist.org/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "urbanism_transit": {
+      "label": "Urbanism & Transit",
+      "domains": [
+        "urbanism_transit"
+      ],
+      "feeds": [
+        {
+          "id": "strong_towns",
+          "name": "Strong Towns",
+          "url": "https://www.strongtowns.org/journal?format=rss",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "streetsblog",
+          "name": "Streetsblog USA",
+          "url": "https://usa.streetsblog.org/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "smart_cities_dive",
+          "name": "Smart Cities Dive",
+          "url": "https://www.smartcitiesdive.com/feeds/news/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    },
+    "books_essays": {
+      "label": "Books & Longform Essays",
+      "domains": [
+        "books_essays"
+      ],
+      "feeds": [
+        {
+          "id": "lrb",
+          "name": "London Review of Books",
+          "url": "https://www.lrb.co.uk/feeds/rss",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "lang": "en"
+        },
+        {
+          "id": "the_marginalian",
+          "name": "The Marginalian",
+          "url": "https://www.themarginalian.org/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "lithub",
+          "name": "Literary Hub",
+          "url": "https://lithub.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        }
+      ]
+    }
+  },
+  "auxiliary": {
+    "quick_wires": [
+      {
+        "id": "wire_hn",
+        "name": "Hacker News",
+        "url": "https://hnrss.org/frontpage?count=6",
+        "kind": "rss",
+        "tier": "tier_3_wire",
+        "full_text_allowed": true,
+        "lang": "en"
+      },
+      {
+        "id": "wire_bbc_biz",
+        "name": "BBC Business",
+        "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
+        "kind": "rss",
+        "tier": "tier_1_primary",
+        "full_text_allowed": true,
+        "lang": "en"
+      },
+      {
+        "id": "wire_npr",
+        "name": "NPR News",
+        "url": "https://feeds.npr.org/1001/rss.xml",
+        "kind": "rss",
+        "tier": "tier_1_primary",
+        "full_text_allowed": true,
+        "lang": "en"
+      }
+    ],
+    "stocks": [
+      {
+        "id": "cnbc_finance",
+        "name": "CNBC",
+        "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664",
+        "kind": "rss",
+        "tier": "tier_2_trade",
+        "full_text_allowed": true,
+        "lang": "en"
+      },
+      {
+        "id": "stocks_bbc_biz",
+        "name": "BBC Business",
+        "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
+        "kind": "rss",
+        "tier": "tier_1_primary",
+        "full_text_allowed": true,
+        "lang": "en"
+      },
+      {
+        "id": "stocks_npr_biz",
+        "name": "NPR Business",
+        "url": "https://feeds.npr.org/1006/rss.xml",
+        "kind": "rss",
+        "tier": "tier_1_primary",
+        "full_text_allowed": true,
+        "lang": "en"
+      }
+    ],
+    "india_business": [
+      {
+        "id": "livemint_companies",
+        "name": "LiveMint Business",
+        "url": "https://www.livemint.com/rss/companies",
+        "kind": "rss",
+        "tier": "tier_2_trade",
+        "full_text_allowed": true,
+        "lang": "en"
+      },
+      {
+        "id": "livemint_tech",
+        "name": "LiveMint Tech",
+        "url": "https://www.livemint.com/rss/technology",
+        "kind": "rss",
+        "tier": "tier_2_trade",
+        "full_text_allowed": true,
+        "lang": "en"
+      },
+      {
+        "id": "inc42",
+        "name": "Inc42 Startups",
+        "url": "https://inc42.com/feed/",
+        "kind": "rss",
+        "tier": "tier_2_trade",
+        "full_text_allowed": true,
+        "lang": "en"
+      },
+      {
+        "id": "gnews_india_semi_policy",
+        "name": "India Semi & Policy",
+        "url": "https://news.google.com/rss/search?q=(%22India+semiconductor%22+OR+%22RBI+monetary+policy%22+OR+%22India+foreign+policy%22+OR+%22India+startup%22)+when:4d&hl=en-IN&gl=IN&ceid=IN:en",
+        "kind": "rss",
+        "tier": "tier_3_wire",
+        "full_text_allowed": true,
+        "lang": "en"
+      }
+    ],
+    "india_news": [
+      {
+        "id": "the_hindu",
+        "name": "The Hindu",
+        "url": "https://www.thehindu.com/news/national/feeder/default.rss",
+        "kind": "rss",
+        "tier": "tier_1_primary",
+        "full_text_allowed": true,
+        "lang": "en"
+      },
+      {
+        "id": "ndtv_india",
+        "name": "NDTV India",
+        "url": "https://feeds.feedburner.com/ndtvnews-india-news",
+        "kind": "rss",
+        "tier": "tier_2_trade",
+        "full_text_allowed": true,
+        "lang": "en"
+      },
+      {
+        "id": "indian_express",
+        "name": "Indian Express",
+        "url": "https://indianexpress.com/section/india/feed/",
+        "kind": "rss",
+        "tier": "tier_1_primary",
+        "full_text_allowed": true,
+        "lang": "en"
+      },
+      {
+        "id": "ht_india",
+        "name": "Hindustan Times",
+        "url": "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
+        "kind": "rss",
+        "tier": "tier_2_trade",
+        "full_text_allowed": true,
+        "lang": "en"
+      }
+    ],
+    "sangli_marathi": [
+      {
+        "id": "gnews_sangli",
+        "name": "Sangli",
+        "url": "https://news.google.com/rss/search?q=%E0%A4%B8%E0%A4%BE%E0%A4%82%E0%A4%97%E0%A4%B2%E0%A5%80+when:7d&hl=mr&gl=IN&ceid=IN:mr",
+        "kind": "rss",
+        "tier": "tier_3_wire",
+        "full_text_allowed": true,
+        "lang": "mr"
+      }
+    ],
+    "marathi": [
+      {
+        "id": "bbc_marathi",
+        "name": "BBC मराठी",
+        "url": "https://feeds.bbci.co.uk/marathi/rss.xml",
+        "kind": "rss",
+        "tier": "tier_1_primary",
+        "full_text_allowed": true,
+        "lang": "mr"
+      },
+      {
+        "id": "gnews_maharashtra",
+        "name": "GNews महाराष्ट्र",
+        "url": "https://news.google.com/rss/search?q=%E0%A4%AE%E0%A4%B9%E0%A4%BE%E0%A4%B0%E0%A4%BE%E0%A4%B7%E0%A5%8D%E0%A4%9F%E0%A5%8D%E0%A4%B0+when:3d&hl=mr&gl=IN&ceid=IN:mr",
+        "kind": "rss",
+        "tier": "tier_3_wire",
+        "full_text_allowed": true,
+        "lang": "mr"
+      }
+    ],
+    "gorakhpur_up": [
+      {
+        "id": "gnews_khadda",
+        "name": "Khadda",
+        "sub_category": "Khadda (Kushinagar)",
+        "cap": 2,
+        "url": "https://news.google.com/rss/search?q=%22%E0%A4%96%E0%A4%A1%E0%A5%8D%E0%A4%A1%E0%A4%BE%22+%E0%A4%95%E0%A5%81%E0%A4%B6%E0%A5%80%E0%A4%A8%E0%A4%97%E0%A4%B0+when:30d&hl=hi&gl=IN&ceid=IN:hi",
+        "kind": "rss",
+        "tier": "tier_3_wire",
+        "full_text_allowed": true,
+        "lang": "hi"
+      },
+      {
+        "id": "gnews_kushinagar",
+        "name": "Kushinagar",
+        "sub_category": "Kushinagar",
+        "cap": 2,
+        "url": "https://news.google.com/rss/search?q=%E0%A4%95%E0%A5%81%E0%A4%B6%E0%A5%80%E0%A4%A8%E0%A4%97%E0%A4%B0+when:7d&hl=hi&gl=IN&ceid=IN:hi",
+        "kind": "rss",
+        "tier": "tier_3_wire",
+        "full_text_allowed": true,
+        "lang": "hi"
+      },
+      {
+        "id": "gnews_gorakhpur",
+        "name": "Gorakhpur",
+        "sub_category": "Gorakhpur",
+        "cap": 2,
+        "url": "https://news.google.com/rss/search?q=%E0%A4%97%E0%A5%8B%E0%A4%B0%E0%A4%96%E0%A4%AA%E0%A5%81%E0%A4%B0+when:3d&hl=hi&gl=IN&ceid=IN:hi",
+        "kind": "rss",
+        "tier": "tier_3_wire",
+        "full_text_allowed": true,
+        "lang": "hi"
+      },
+      {
+        "id": "ht_lucknow_up",
+        "name": "HT Lucknow/UP",
+        "sub_category": "Uttar Pradesh",
+        "cap": 2,
+        "url": "https://www.hindustantimes.com/feeds/rss/cities/lucknow-news/rssfeed.xml",
+        "kind": "rss",
+        "tier": "tier_2_trade",
+        "full_text_allowed": true,
+        "lang": "en"
+      }
+    ],
+    "bollywood": [
+      {
+        "id": "bollywood_hungama",
+        "name": "Bollywood Hungama",
+        "url": "https://www.bollywoodhungama.com/rss/news.xml",
+        "kind": "rss",
+        "tier": "tier_3_wire",
+        "full_text_allowed": true,
+        "lang": "en"
+      },
+      {
+        "id": "ie_bollywood",
+        "name": "Indian Express",
+        "url": "https://indianexpress.com/section/entertainment/bollywood/feed/",
+        "kind": "rss",
+        "tier": "tier_2_trade",
+        "full_text_allowed": true,
+        "lang": "en"
+      },
+      {
+        "id": "ht_bollywood",
+        "name": "Hindustan Times",
+        "url": "https://www.hindustantimes.com/feeds/rss/entertainment/bollywood/rssfeed.xml",
+        "kind": "rss",
+        "tier": "tier_2_trade",
+        "full_text_allowed": true,
+        "lang": "en"
+      },
+      {
+        "id": "ndtv_movies",
+        "name": "NDTV Movies",
+        "url": "https://feeds.feedburner.com/ndtvmovies-latest",
+        "kind": "rss",
+        "tier": "tier_2_trade",
+        "full_text_allowed": true,
+        "lang": "en"
+      }
+    ],
+    "reddit_bbng": [
+      {
+        "id": "reddit_bbng",
+        "name": "r/BollyBlindsNGossip",
+        "url": "https://news.google.com/rss/search?q=site:reddit.com/r/BollyBlindsNGossip+when:3d&hl=en-US&gl=US&ceid=US:en",
+        "kind": "rss",
+        "tier": "tier_3_wire",
+        "full_text_allowed": true,
+        "lang": "en"
+      }
+    ]
+  }
+}

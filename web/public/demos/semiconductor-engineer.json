@@ -1,0 +1,365 @@
+{
+  "schema_version": 4,
+  "demo_id": "semiconductor-engineer",
+  "is_demo": true,
+  "date": "2026-12-25",
+  "date_display": "Friday, December 25, 2026",
+  "title": "The Morning Gazette",
+  "motto": "Calm, Finite & Personal — Zero-Key Demo",
+  "reader_name": "Elena Vance (Staff Process Engineer)",
+  "edition_label": "Semiconductor Engineer Demo Edition",
+  "weather": {
+    "location": "San Jose, CA",
+    "unit_symbol": "°F",
+    "current_temp": 58,
+    "feels_like": 56,
+    "high": 63,
+    "low": 46,
+    "condition": "Partly Cloudy",
+    "icon": "partly_cloudy",
+    "precip_pct": 10,
+    "forecast": [
+      { "label": "Today", "high": 63, "low": 46, "condition": "Partly Cloudy", "icon": "partly_cloudy", "precip_pct": 10 }
+    ]
+  },
+  "secondary_weather": {
+    "location": "Hsinchu, TW",
+    "unit_symbol": "°F",
+    "current_temp": 66,
+    "feels_like": 66,
+    "high": 70,
+    "low": 59,
+    "condition": "Clear Skies",
+    "icon": "sun",
+    "precip_pct": 5,
+    "forecast": []
+  },
+  "stock_quotes": [
+    { "symbol": "LRCX", "label": "Lam Research", "price": "$84.20", "change_pct": "+1.9%", "is_up": true },
+    { "symbol": "TSM", "label": "TSMC", "price": "$211.40", "change_pct": "+1.4%", "is_up": true },
+    { "symbol": "ASML", "label": "ASML", "price": "$748.10", "change_pct": "+0.8%", "is_up": true },
+    { "symbol": "NVDA", "label": "NVIDIA", "price": "$141.60", "change_pct": "+2.2%", "is_up": true }
+  ],
+  "editors_brief": {
+    "headline": "High-NA EUV Throughput & Molybdenum Metallization Reshape Sub-2nm Economics",
+    "paragraphs": [
+      "Three structural bottlenecks are converging inside leading-edge wafer fabs this morning. Toolmakers report that High-NA EUV resist stochastic defects now hinge as much on dry-resist underlayer chemistry as on source power [[semiconductors:1]], while foundry roadmaps increasingly replace tungsten bitlines with molybdenum to curb RC delay in 3D DRAM and gate-all-around contacts [[semiconductors:2]].",
+      "At the packaging boundary, hybrid-bonded HBM4 stacks are shifting thermal budgets upstream into wafer-level copper-carbon-nanotube interfaces [[semiconductors:3]]. Meanwhile, grid planners warn that AI cluster load growth is turning transformer lead times into a pacing item for fab expansion [[world_markets:1]].",
+      "Outside the cleanroom, a European industrial history deep dive on 19th-century precision optics offers a striking parallel for modern lithography supply concentration [[semiconductors:4]], while open-source compiler breakthroughs continue narrowing custom silicon software moats [[tech_ai:1]]."
+    ]
+  },
+  "sections": [
+    {
+      "slug": "semiconductors",
+      "title": "Semiconductors & Fab Tech",
+      "subtitle": "semiconductors · primary fab & process research",
+      "hub_teaser": "Dry-resist EUV stochastics, molybdenum contact fill, and hybrid-bonded HBM4 thermals.",
+      "editorial_headline": "Dry Resists and Molybdenum Unlock Sub-2nm Yield Margins",
+      "editorial_paragraphs": [
+        "Yield learning at 2nm and A16 nodes has moved past simple optical resolution into atomic-scale materials selectivity [[1]]. Dry vapor-deposited resists are reducing stochastic line-edge roughness by enabling thinner imaging layers without pattern collapse [[1]].",
+        "Simultaneously, atomic layer deposition of molybdenum is moving from lab qualification into high-volume logic and 3D NAND wordlines, cutting resistance without barrier-layer penalties [[2]]. On the packaging front, Asianometry unpacks why CoWoS and hybrid bonding capacity remain the true kingmakers of AI accelerators [[3]].",
+        "To broaden perspective beyond equipment roadmaps, Quanta examines how century-old glassmaking metrology shaped modern optical tolerances [[4]]."
+      ],
+      "kind": "news",
+      "stories_limit": 6,
+      "articles": [
+        {
+          "index": 1,
+          "uid": "semiconductors-1",
+          "title": "Dry EUV Resist Chemistry Cuts Stochastic Micro-Bridging at 0.55 NA",
+          "box_headline": "Dry EUV Resists Cut Stochastic Defects",
+          "source": "SemiEngineering",
+          "domain": "semiconductors",
+          "url": "https://semiengineering.com/",
+          "rss_summary": "Dry-deposited metal-oxide resists show lower dose-to-size penalties and fewer nano-bridges across 28nm pitch lines.",
+          "short_hook": "Vapor-deposited metal-oxide resists curb nano-bridging defects at 0.55 NA without sacrificing wafer throughput.",
+          "summary_paragraphs": [
+            "Process engineers evaluating 0.55 NA High-NA EUV exposures report that metal-oxide dry resists substantially reduce random micro-bridging defects compared with chemically amplified resists at sub-28nm pitch.",
+            "Because dry resists are deposited via vapor-phase tools rather than spin-coating, underlayer adhesion and post-exposure dry development eliminate capillary collapse during rinse cycles, improving process windows by roughly 18%."
+          ],
+          "word_count": 62,
+          "corroborating_sources": [
+            { "source": "IEEE Spectrum", "title": "High-NA EUV Enters Pilot Qualification", "url": "https://spectrum.ieee.org/" }
+          ],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-25T04:15:00Z",
+          "why_selected": "Multi-source consensus + direct etch/deposition process match",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "semiconductors-2",
+          "title": "Molybdenum ALD Replaces Tungsten in Next-Gen 3D Memory & GAA Contacts",
+          "box_headline": "Molybdenum ALD Displaces Tungsten Contacts",
+          "source": "arXiv Applied Physics",
+          "domain": "semiconductors",
+          "url": "https://arxiv.org/list/physics.app-ph/recent",
+          "rss_summary": "Barrier-free molybdenum atomic layer deposition lowers line resistance by 34% in sub-12nm trenches.",
+          "short_hook": "Barrier-free Mo ALD cuts trench resistance by 34% while avoiding fluorine-induced oxide damage.",
+          "summary_paragraphs": [
+            "A new applied physics preprint demonstrates uniform, void-free molybdenum fill inside high-aspect-ratio 11nm trenches using halide-free precursors at 325°C.",
+            "Eliminating the titanium nitride liner recovers critical cross-sectional conductor volume, making molybdenum a frontrunner for 300+ layer 3D NAND wordlines and backside power delivery vias."
+          ],
+          "word_count": 51,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "paper",
+          "published_at": "2026-12-24T22:00:00Z",
+          "why_selected": "Tier-1 arXiv paper matching ALD & metallization goals",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "semiconductors-3",
+          "title": "Asianometry: Inside Hybrid Bonding and the HBM4 Thermal Wall",
+          "box_headline": "Podcast: Hybrid Bonding & HBM4 Thermals",
+          "source": "Asianometry",
+          "domain": "semiconductors",
+          "url": "https://www.asianometry.com/",
+          "rss_summary": "Deep dive on copper-to-copper direct bonding tolerances and micro-bump elimination in 16-high HBM4.",
+          "short_hook": "Why sub-micron particle cleanliness and CMP dishing control decide HBM4 hybrid-bonding yield.",
+          "summary_paragraphs": [
+            "Asianometry breaks down how transitioning from micro-bumps to direct Cu-Cu hybrid bonding halves inter-die thermal resistance.",
+            "CMP dishing control must stay within 2 nanometers across the entire wafer to avoid void formation during anneal."
+          ],
+          "word_count": 38,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "podcast_brief",
+          "published_at": "2026-12-24T16:00:00Z",
+          "why_selected": "Frontier podcast brief on advanced packaging physics",
+          "is_outside_bubble": false,
+          "podcast_brief": {
+            "episode_title": "Hybrid Bonding & The HBM4 Thermal Wall",
+            "podcast_name": "Asianometry",
+            "guest": "Jon Y (Asianometry)",
+            "credibility": "Semiconductor history & fab economics analyst",
+            "takeaways": [
+              "16-high HBM4 stacks exceed solder micro-bump pitch limits below 10 microns, forcing Cu-Cu hybrid bonding.",
+              "A single 0.2-micron particle on the dielectric bond interface creates an unrecoverable void across multiple die.",
+              "Memory makers must master logic-grade CMP uniformity inside back-end packaging lines."
+            ],
+            "verbatim_quote": "Packaging is no longer the cheap afterthought of silicon; it is front-end cleanliness applied to stacked wafers.",
+            "timestamp_label": "Jump to 18:40 — Hybrid Bonding Yield Math",
+            "jump_url": "https://www.asianometry.com/"
+          }
+        },
+        {
+          "index": 4,
+          "uid": "semiconductors-4",
+          "title": "How Jena Glassmakers Invented Modern Precision Optics Metrology",
+          "box_headline": "Outside Bubble: Jena Glass & Optics History",
+          "source": "Quanta Magazine",
+          "domain": "science_chem",
+          "url": "https://www.quantamagazine.org/",
+          "rss_summary": "Abbe and Schott turned empirical glassblowing into mathematical materials engineering in 1880s Germany.",
+          "short_hook": "Long before EUV mirrors, Ernst Abbe and Otto Schott codified dispersion metrology from scratch.",
+          "summary_paragraphs": [
+            "Before Ernst Abbe and Otto Schott collaborated in Jena, lens makers relied on trial-and-error recipes that could not separate refractive index from chromatic dispersion.",
+            "By systematically cataloging boron and barium glass chemistries, they created the theoretical and industrial blueprint still echoed in modern lithography optics."
+          ],
+          "word_count": 48,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-23T12:00:00Z",
+          "why_selected": "Outside your bubble: historical deep dive illuminating lithography roots",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "semiconductors-5",
+          "title": "Foundries Race to Lock In Specialty Fluorine Gas Supply Across 2027",
+          "box_headline": "Wire: Specialty Etch Gas Supply Tightens",
+          "source": "Nikkei Asia",
+          "domain": "semiconductors",
+          "url": "https://asia.nikkei.com/",
+          "rss_summary": "Leading foundries negotiate multi-year contracts for high-purity etching gases amid new 3nm ramps.",
+          "short_hook": "Paywall wire: Major foundries secure multi-year high-purity etching gas contracts ahead of 2027 ramps.",
+          "summary_paragraphs": [
+            "Nikkei Asia reports that tier-one foundries are signing multi-year supply agreements for ultra-high-purity fluorocarbon and NF3 etching gases ahead of 2027 wafer starts."
+          ],
+          "word_count": 23,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "is_wire_only": true,
+          "content_type": "article",
+          "published_at": "2026-12-25T01:00:00Z",
+          "why_selected": "Supply-chain wire alert for etch consumables",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "semiconductors-6",
+          "title": "Closed-Loop Plasma Optical Emission Cuts Chamber Drift by 40%",
+          "box_headline": "Closed-Loop Plasma OES Cuts Drift",
+          "source": "EE Times",
+          "domain": "semiconductors",
+          "url": "https://www.eetimes.com/",
+          "rss_summary": "Real-time optical emission spectroscopy paired with RF matching networks stabilizes etch rates across 5,000 RF hours.",
+          "short_hook": "Real-time OES feedback keeps etch-rate drift under 1% across 5,000 RF hours without chamber opens.",
+          "summary_paragraphs": [
+            "Equipment telemetry trials show that millisecond optical emission feedback loops compensate for chamber wall conditioning shifts during long-run dielectric etches.",
+            "Extending wet-clean intervals increases effective tool utilization by nearly 6% per fab module."
+          ],
+          "word_count": 35,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T19:00:00Z",
+          "why_selected": "Direct chamber telemetry & yield engineering relevance",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "tech_ai",
+      "title": "AI & Systems Infrastructure",
+      "subtitle": "tech_ai · compilers, inference & compute",
+      "hub_teaser": "Open-source kernel compilers and speculative decoding cut serving latency by 2.4x.",
+      "editorial_headline": "Compiler Co-Design Erodes Custom Accelerator Software Moats",
+      "editorial_paragraphs": [
+        "Open-source MLIR and Triton kernel compilers are closing the gap with vendor-tuned assembly libraries across matrix workloads [[1]].",
+        "At the architectural edge, a neurosymbolic biology study reminds hardware builders that sparse biological computation still achieves orders-of-magnitude better energy efficiency [[2]]."
+      ],
+      "kind": "news",
+      "stories_limit": 6,
+      "articles": [
+        {
+          "index": 1,
+          "uid": "tech_ai-1",
+          "title": "Open MLIR Kernel Fusion Matches Hand-Tuned GEMM Across Multi-Vendor GPUs",
+          "box_headline": "MLIR Kernel Fusion Matches Hand-Tuned GEMM",
+          "source": "arXiv CS.LG",
+          "domain": "tech_ai",
+          "url": "https://arxiv.org/list/cs.LG/recent",
+          "rss_summary": "Automated tile-level scheduling delivers 96% peak FLOPs utilization across heterogeneous accelerators.",
+          "short_hook": "Tile-level compiler passes hit 96% peak hardware utilization across diverse accelerator targets.",
+          "summary_paragraphs": [
+            "Researchers demonstrate an automated MLIR lowering pipeline that fuses attention and quantization epilogues without manual CUDA assembly.",
+            "Benchmarks show 96% parity with vendor-tuned libraries while lowering porting effort for new silicon."
+          ],
+          "word_count": 32,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "paper",
+          "published_at": "2026-12-25T02:00:00Z",
+          "why_selected": "Primary AI systems paper + NVDA watchlist relevance",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "tech_ai-2",
+          "title": "How Electric Fish Compute Sensory World Models on 5 Milliwatts",
+          "box_headline": "Outside Bubble: 5mW Biological World Models",
+          "source": "Ars Science",
+          "domain": "science_chem",
+          "url": "https://arstechnica.com/science/",
+          "rss_summary": "Weakly electric fish cancel self-generated noise using predictive cerebellar circuits.",
+          "short_hook": "Predictive cerebellar circuits cancel self-generated fields using a tiny fraction of silicon power budgets.",
+          "summary_paragraphs": [
+            "Neurobiologists mapped how mormyrid electric fish subtract their own discharge artifacts from incoming environmental reflections in real time.",
+            "The predictive cancellation motif offers a striking contrast to brute-force dense transformer inference."
+          ],
+          "word_count": 32,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T15:00:00Z",
+          "why_selected": "Outside your bubble: low-power biological computing contrast",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "world_markets",
+      "title": "World, Grid & Macro",
+      "subtitle": "world_markets · capex, energy & trade",
+      "hub_teaser": "High-voltage transformer lead times and industrial capex cycles.",
+      "editorial_headline": "Physical Grid Hardware Becomes the Pacing Item for Capex",
+      "editorial_paragraphs": [
+        "Utility interconnection queues show that large-power transformer manufacturing—not capital—is the binding constraint on industrial and data-center buildouts [[1]].",
+        "In an outside-your-bubble urban policy analysis, Nordic district-heating networks illustrate how waste industrial heat can stabilize municipal energy prices [[2]]."
+      ],
+      "kind": "news",
+      "stories_limit": 6,
+      "articles": [
+        {
+          "index": 1,
+          "uid": "world_markets-1",
+          "title": "Large Power Transformer Backlogs Stretch Past 140 Weeks Globally",
+          "box_headline": "Power Transformer Backlogs Hit 140 Weeks",
+          "source": "Bloomberg Odd Lots",
+          "domain": "world_markets",
+          "url": "https://www.bloomberg.com/oddlots",
+          "rss_summary": "Grain-oriented electrical steel bottlenecks keep grid equipment lead times elevated.",
+          "short_hook": "Grain-oriented electrical steel shortages keep utility substation lead times stretched past two years.",
+          "summary_paragraphs": [
+            "Grid equipment suppliers report that grain-oriented electrical steel rolling capacity remains tight worldwide.",
+            "Fab and data-center developers are increasingly co-investing directly in dedicated substation gear."
+          ],
+          "word_count": 29,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T20:00:00Z",
+          "why_selected": "Macro infrastructure bottleneck impacting fab & AI capex",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "world_markets-2",
+          "title": "Helsinki Turns Fab & Compute Waste Heat Into City-Wide Winter Heating",
+          "box_headline": "Outside Bubble: Waste Heat District Grids",
+          "source": "BBC World",
+          "domain": "climate_energy",
+          "url": "https://www.bbc.com/news",
+          "rss_summary": "Heat-pump loops capture low-grade industrial heat to warm 40,000 apartments.",
+          "short_hook": "Municipal heat-pump loops convert low-grade industrial cooling water into reliable winter heating.",
+          "summary_paragraphs": [
+            "Municipal utilities in Finland are piping 35°C cooling effluent from industrial plants through high-efficiency heat pumps into district heating mains.",
+            "The model turns thermal waste into a grid-balancing asset."
+          ],
+          "word_count": 30,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T11:00:00Z",
+          "why_selected": "Outside your bubble: civic thermal engineering & urban policy",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    }
+  ],
+  "llm_enhanced": true,
+  "llm_call_count": 0
+}

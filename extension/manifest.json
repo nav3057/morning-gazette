@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Morning Gazette — Private History Sync",
+  "version": "1.0.0",
+  "description": "Scan your recent browsing history 100% locally, strip private sites, and send only anonymized topic, location, alma mater & institution interests to The Morning Gazette.",
+  "permissions": ["history", "activeTab"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Sync Interests to Morning Gazette"
+  }
+}

@@ -1,0 +1,1798 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-26T09:51:31.766021Z",
+  "allowed_domain_ids": [
+    "architecture_design",
+    "aviation_aerospace",
+    "biotech_medicine",
+    "books_essays",
+    "clean_materials",
+    "climate_earth",
+    "climate_energy",
+    "culture",
+    "cybersecurity",
+    "data_ml_research",
+    "economics_macro",
+    "education_learning",
+    "finance_investing",
+    "geopolitics",
+    "history_philosophy",
+    "law_policy",
+    "longevity_neuro",
+    "physics_space",
+    "robotics_hardware",
+    "science_chem",
+    "semiconductors",
+    "software_systems",
+    "sports",
+    "supply_chain_mfg",
+    "tech_ai",
+    "urbanism_transit",
+    "world_markets"
+  ],
+  "allowed_source_ids": [
+    "99_percent_invisible",
+    "a16z_podcast",
+    "acquired",
+    "acs_cen",
+    "acs_nano",
+    "advanced_materials",
+    "aeon_essays",
+    "all_in",
+    "alpha_architect",
+    "apl_devices",
+    "aps_prapplied",
+    "aps_prl",
+    "archdaily",
+    "ars_science",
+    "ars_space",
+    "ars_tech",
+    "arxiv_ai",
+    "arxiv_clean_materials",
+    "arxiv_matsci",
+    "arxiv_ml_research",
+    "arxiv_physics_space",
+    "arxiv_robotics",
+    "arxiv_semis",
+    "asianometry",
+    "atlas_obscura",
+    "bair_blog",
+    "bbc_business",
+    "bbc_sport",
+    "bbc_world",
+    "bg2pod",
+    "big_technology",
+    "biorxiv_genomics",
+    "biorxiv_recent",
+    "bleepingcomputer",
+    "calculated_risk",
+    "canary_media",
+    "carbon_brief",
+    "cell_journal",
+    "chemengonline",
+    "chemistry_world",
+    "cleantechnica",
+    "cloudflare_blog",
+    "cnbc_markets",
+    "cnbc_markets_biz",
+    "cnbc_tech",
+    "cnbc_top",
+    "cognitive_revolution",
+    "conversation_edu",
+    "conversations_with_tyler",
+    "core77",
+    "daily_nous",
+    "darknet_diaries",
+    "dezeen",
+    "dw_world",
+    "dwarkesh",
+    "econtalk",
+    "edsurge",
+    "eetimes",
+    "eff_deeplinks",
+    "espncricinfo",
+    "ezra_klein",
+    "fight_aging",
+    "foreign_affairs",
+    "fred_blog",
+    "freightwaves",
+    "ft_home",
+    "ft_home_biz",
+    "genengnews",
+    "gnews_lam",
+    "google_research_blog",
+    "grist",
+    "hackaday",
+    "hacker_news",
+    "hard_fork",
+    "ht_cricket",
+    "huberman_lab",
+    "huggingface_blog",
+    "ieee_edl",
+    "ieee_jssc",
+    "ieee_robotics",
+    "ieee_semiconductors",
+    "ieee_ted",
+    "infoq",
+    "inside_climate_news",
+    "inside_higher_ed",
+    "invest_like_the_best",
+    "jacs_journal",
+    "krebs_security",
+    "latent_space",
+    "lennys_podcast",
+    "lex_fridman",
+    "lithub",
+    "lobsters",
+    "lrb",
+    "manufacturing_dive",
+    "marginal_revolution",
+    "marketwatch_top",
+    "mental_floss",
+    "mindscape",
+    "mit_tech_review",
+    "mongabay",
+    "nasa_breaking",
+    "nature_biotech",
+    "nature_chemistry",
+    "nature_comms_biotech",
+    "nature_comms_semis",
+    "nature_communications",
+    "nature_electronics",
+    "nature_energy",
+    "nature_flagship",
+    "nature_machine_intelligence",
+    "nature_materials",
+    "nature_medicine",
+    "nature_nanotechnology",
+    "nature_neuroscience",
+    "nature_physics",
+    "nature_podcast",
+    "nber_papers",
+    "ndtv_sports",
+    "neuroscience_news",
+    "nikkei_asia_semis",
+    "no_priors",
+    "npr_business",
+    "npr_culture",
+    "npr_news",
+    "odd_lots",
+    "oxide_and_friends",
+    "peter_attia_drive",
+    "physics_world",
+    "physorg_bio",
+    "physorg_chem",
+    "physorg_earth",
+    "physorg_energy",
+    "physorg_nano",
+    "pnas_journal",
+    "psyche_co",
+    "public_domain_review",
+    "pubmed_biotech",
+    "pubmed_chem_mat",
+    "pubmed_longevity_neuro",
+    "quanta",
+    "rational_reminder",
+    "rest_is_politics",
+    "reuters_biz",
+    "risky_business",
+    "robohub",
+    "schneier_security",
+    "scidaily_matsci",
+    "science_advances",
+    "science_journal",
+    "science_robotics",
+    "scotusblog",
+    "sec_press",
+    "semiengineering",
+    "semiwiki",
+    "servethehome",
+    "simple_flying",
+    "smart_cities_dive",
+    "software_engineering_daily",
+    "spaceflight_now",
+    "spacenews",
+    "stat_news",
+    "streetsblog",
+    "strong_towns",
+    "supply_chain_dive",
+    "tailscale_blog",
+    "techdirt",
+    "the_diplomat",
+    "the_hacker_news",
+    "the_marginalian",
+    "the_verge",
+    "toms_hardware",
+    "twenty_vc",
+    "utility_dive",
+    "volts",
+    "war_on_the_rocks",
+    "wsj_business",
+    "wsj_markets",
+    "wsj_tech",
+    "wsj_the_journal",
+    "wsj_world",
+    "yale_e360"
+  ],
+  "domains": {
+    "architecture_design": {
+      "label": "Architecture & Design",
+      "topic_keys": [
+        "architecture_design"
+      ],
+      "sources": [
+        {
+          "id": "dezeen",
+          "name": "Dezeen",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "archdaily",
+          "name": "ArchDaily",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "core77",
+          "name": "Core77",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "aviation_aerospace": {
+      "label": "Aviation & Aerospace",
+      "topic_keys": [
+        "aviation_aerospace"
+      ],
+      "sources": [
+        {
+          "id": "spaceflight_now",
+          "name": "Spaceflight Now",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "ars_space",
+          "name": "Ars Technica Space",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "simple_flying",
+          "name": "Simple Flying",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "biotech_medicine": {
+      "label": "Biotech & Medicine",
+      "topic_keys": [
+        "biotech_medicine"
+      ],
+      "sources": [
+        {
+          "id": "stat_news",
+          "name": "STAT News",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nature_biotech",
+          "name": "Nature Biotechnology",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "genengnews",
+          "name": "GEN Biotech",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "biorxiv_genomics",
+          "name": "bioRxiv Genomics",
+          "kind": "biorxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "pubmed_biotech",
+          "name": "PubMed Biotech",
+          "kind": "pubmed",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nature_medicine",
+          "name": "Nature Medicine",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "cell_journal",
+          "name": "Cell",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nature_comms_biotech",
+          "name": "Nature Communications (Biotech)",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "books_essays": {
+      "label": "Books & Longform Essays",
+      "topic_keys": [
+        "books_essays"
+      ],
+      "sources": [
+        {
+          "id": "lrb",
+          "name": "London Review of Books",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false
+        },
+        {
+          "id": "the_marginalian",
+          "name": "The Marginalian",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "lithub",
+          "name": "Literary Hub",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "clean_materials": {
+      "label": "Clean Materials & Energy Tech",
+      "topic_keys": [
+        "clean_materials"
+      ],
+      "sources": [
+        {
+          "id": "nature_materials",
+          "name": "Nature Materials",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "physorg_energy",
+          "name": "Phys.org Energy & Green Tech",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "arxiv_clean_materials",
+          "name": "arXiv Energy Materials",
+          "kind": "arxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nature_energy",
+          "name": "Nature Energy",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "climate_earth": {
+      "label": "Earth & Ecology",
+      "topic_keys": [
+        "climate_earth"
+      ],
+      "sources": [
+        {
+          "id": "yale_e360",
+          "name": "Yale Environment 360",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "inside_climate_news",
+          "name": "Inside Climate News",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "mongabay",
+          "name": "Mongabay",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "grist",
+          "name": "Grist",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "climate_energy": {
+      "label": "Climate & Energy Grid",
+      "topic_keys": [
+        "climate_energy"
+      ],
+      "sources": [
+        {
+          "id": "canary_media",
+          "name": "Canary Media",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "carbon_brief",
+          "name": "Carbon Brief",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "utility_dive",
+          "name": "Utility Dive",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "cleantechnica",
+          "name": "CleanTechnica",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "culture": {
+      "label": "Culture, Ideas & Curiosities",
+      "topic_keys": [
+        "culture",
+        "quirky"
+      ],
+      "sources": [
+        {
+          "id": "aeon_essays",
+          "name": "Aeon Essays",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "npr_culture",
+          "name": "NPR Culture",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "atlas_obscura",
+          "name": "Atlas Obscura",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "mental_floss",
+          "name": "Mental Floss",
+          "kind": "rss",
+          "tier": "tier_3_wire",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "cybersecurity": {
+      "label": "Cybersecurity",
+      "topic_keys": [
+        "cybersecurity"
+      ],
+      "sources": [
+        {
+          "id": "krebs_security",
+          "name": "Krebs on Security",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "schneier_security",
+          "name": "Schneier on Security",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "bleepingcomputer",
+          "name": "BleepingComputer",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "the_hacker_news",
+          "name": "The Hacker News",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "data_ml_research": {
+      "label": "Data & ML Research",
+      "topic_keys": [
+        "data_ml_research"
+      ],
+      "sources": [
+        {
+          "id": "huggingface_blog",
+          "name": "Hugging Face Blog",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "google_research_blog",
+          "name": "Google Research",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "bair_blog",
+          "name": "Berkeley AI Research (BAIR)",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "arxiv_ml_research",
+          "name": "arXiv NLP & Vision",
+          "kind": "arxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nature_machine_intelligence",
+          "name": "Nature Machine Intelligence",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "economics_macro": {
+      "label": "Economics & Macro",
+      "topic_keys": [
+        "economics_macro"
+      ],
+      "sources": [
+        {
+          "id": "fred_blog",
+          "name": "St. Louis Fed FRED Blog",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nber_papers",
+          "name": "NBER Working Papers",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "marginal_revolution",
+          "name": "Marginal Revolution",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "education_learning": {
+      "label": "Education & Learning",
+      "topic_keys": [
+        "education_learning"
+      ],
+      "sources": [
+        {
+          "id": "conversation_edu",
+          "name": "The Conversation Education",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "edsurge",
+          "name": "EdSurge",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "inside_higher_ed",
+          "name": "Inside Higher Ed",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "finance_investing": {
+      "label": "Finance & Investing",
+      "topic_keys": [
+        "finance_investing"
+      ],
+      "sources": [
+        {
+          "id": "sec_press",
+          "name": "SEC Press Releases",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "marketwatch_top",
+          "name": "MarketWatch",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": false
+        },
+        {
+          "id": "calculated_risk",
+          "name": "Calculated Risk",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "alpha_architect",
+          "name": "Alpha Architect",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "geopolitics": {
+      "label": "Geopolitics & Strategy",
+      "topic_keys": [
+        "geopolitics"
+      ],
+      "sources": [
+        {
+          "id": "war_on_the_rocks",
+          "name": "War on the Rocks",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "foreign_affairs",
+          "name": "Foreign Affairs",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false
+        },
+        {
+          "id": "the_diplomat",
+          "name": "The Diplomat",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "dw_world",
+          "name": "Deutsche Welle World",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "history_philosophy": {
+      "label": "History & Philosophy",
+      "topic_keys": [
+        "history_philosophy"
+      ],
+      "sources": [
+        {
+          "id": "psyche_co",
+          "name": "Aeon Psyche",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "public_domain_review",
+          "name": "Public Domain Review",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "daily_nous",
+          "name": "Daily Nous",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "law_policy": {
+      "label": "Law & Tech Policy",
+      "topic_keys": [
+        "law_policy"
+      ],
+      "sources": [
+        {
+          "id": "scotusblog",
+          "name": "SCOTUSblog",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "eff_deeplinks",
+          "name": "EFF Deeplinks",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "techdirt",
+          "name": "Techdirt",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "longevity_neuro": {
+      "label": "Longevity & Neuroscience",
+      "topic_keys": [
+        "longevity_neuro"
+      ],
+      "sources": [
+        {
+          "id": "neuroscience_news",
+          "name": "Neuroscience News",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "fight_aging",
+          "name": "Fight Aging!",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "pubmed_longevity_neuro",
+          "name": "PubMed Neuro & Longevity",
+          "kind": "pubmed",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nature_neuroscience",
+          "name": "Nature Neuroscience",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "physics_space": {
+      "label": "Physics & Space",
+      "topic_keys": [
+        "physics_space"
+      ],
+      "sources": [
+        {
+          "id": "physics_world",
+          "name": "Physics World",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "spacenews",
+          "name": "SpaceNews",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "arxiv_physics_space",
+          "name": "arXiv Astrophysics & Quantum",
+          "kind": "arxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nature_physics",
+          "name": "Nature Physics",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "aps_prl",
+          "name": "Physical Review Letters (PRL)",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "aps_prapplied",
+          "name": "Physical Review Applied",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "robotics_hardware": {
+      "label": "Robotics & Hardware",
+      "topic_keys": [
+        "robotics_hardware"
+      ],
+      "sources": [
+        {
+          "id": "ieee_robotics",
+          "name": "IEEE Spectrum Robotics",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "robohub",
+          "name": "Robohub",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "hackaday",
+          "name": "Hackaday",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "arxiv_robotics",
+          "name": "arXiv Robotics",
+          "kind": "arxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "science_robotics",
+          "name": "Science Robotics",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "science_chem": {
+      "label": "Science, Nature & ChemE",
+      "topic_keys": [
+        "science_space",
+        "chem_eng"
+      ],
+      "sources": [
+        {
+          "id": "quanta",
+          "name": "Quanta Magazine",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "physorg_bio",
+          "name": "Phys.org Bio",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "physorg_earth",
+          "name": "Phys.org Earth",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "ars_science",
+          "name": "Ars Science",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nasa_breaking",
+          "name": "NASA",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "biorxiv_recent",
+          "name": "bioRxiv Frontier",
+          "kind": "biorxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nature_flagship",
+          "name": "Nature",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nature_communications",
+          "name": "Nature Communications",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "science_journal",
+          "name": "Science",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "science_advances",
+          "name": "Science Advances",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "pnas_journal",
+          "name": "PNAS",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "chemengonline",
+          "name": "Chemical Engineering",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "acs_cen",
+          "name": "ACS C&EN",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "scidaily_matsci",
+          "name": "SciDaily MatSci",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "physorg_chem",
+          "name": "Phys.org Chem",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "arxiv_matsci",
+          "name": "arXiv Materials Science",
+          "kind": "arxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "pubmed_chem_mat",
+          "name": "PubMed Chem & Materials",
+          "kind": "pubmed",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nature_chemistry",
+          "name": "Nature Chemistry",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "acs_nano",
+          "name": "ACS Nano",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "jacs_journal",
+          "name": "JACS",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "advanced_materials",
+          "name": "Advanced Materials",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "semiconductors": {
+      "label": "Semiconductors & Chipmaking",
+      "topic_keys": [
+        "semiconductor_work",
+        "semiconductor_research"
+      ],
+      "sources": [
+        {
+          "id": "semiengineering",
+          "name": "SemiEngineering",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "semiwiki",
+          "name": "SemiWiki",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nikkei_asia_semis",
+          "name": "Nikkei Asia Semis",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false
+        },
+        {
+          "id": "toms_hardware",
+          "name": "Tom's Hardware",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "servethehome",
+          "name": "ServeTheHome",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "gnews_lam",
+          "name": "GNews Lam",
+          "kind": "rss",
+          "tier": "tier_3_wire",
+          "full_text_allowed": true
+        },
+        {
+          "id": "ieee_semiconductors",
+          "name": "IEEE Spectrum",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "physorg_nano",
+          "name": "Phys.org Nano",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "eetimes",
+          "name": "EE Times",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "arxiv_semis",
+          "name": "arXiv Mesoscale & Semis",
+          "kind": "arxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "ieee_edl",
+          "name": "IEEE Electron Device Letters (EDL)",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "ieee_ted",
+          "name": "IEEE Trans. Electron Devices (TED)",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "ieee_jssc",
+          "name": "IEEE J. Solid-State Circuits (JSSC)",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nature_electronics",
+          "name": "Nature Electronics",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nature_nanotechnology",
+          "name": "Nature Nanotechnology",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "apl_devices",
+          "name": "Applied Physics Letters (APL)",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "nature_comms_semis",
+          "name": "Nature Communications (Devices & Semis)",
+          "kind": "openalex",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "software_systems": {
+      "label": "Software & Systems",
+      "topic_keys": [
+        "software_systems"
+      ],
+      "sources": [
+        {
+          "id": "cloudflare_blog",
+          "name": "Cloudflare Blog",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "tailscale_blog",
+          "name": "Tailscale Blog",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "infoq",
+          "name": "InfoQ",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "lobsters",
+          "name": "Lobsters",
+          "kind": "rss",
+          "tier": "tier_3_wire",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "sports": {
+      "label": "India & World Sports",
+      "topic_keys": [
+        "sports"
+      ],
+      "sources": [
+        {
+          "id": "ndtv_sports",
+          "name": "NDTV Sports",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "espncricinfo",
+          "name": "ESPNcricinfo",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "ht_cricket",
+          "name": "HT Cricket",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "bbc_sport",
+          "name": "BBC Sport",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "supply_chain_mfg": {
+      "label": "Supply Chain & Manufacturing",
+      "topic_keys": [
+        "supply_chain_mfg"
+      ],
+      "sources": [
+        {
+          "id": "supply_chain_dive",
+          "name": "Supply Chain Dive",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "manufacturing_dive",
+          "name": "Manufacturing Dive",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "freightwaves",
+          "name": "FreightWaves",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "tech_ai": {
+      "label": "Tech & AI",
+      "topic_keys": [
+        "tech_ai"
+      ],
+      "sources": [
+        {
+          "id": "wsj_tech",
+          "name": "WSJ Tech",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false
+        },
+        {
+          "id": "cnbc_tech",
+          "name": "CNBC Tech",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "mit_tech_review",
+          "name": "MIT Tech Review",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false
+        },
+        {
+          "id": "ars_tech",
+          "name": "Ars Technica",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "the_verge",
+          "name": "The Verge",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "hacker_news",
+          "name": "Hacker News",
+          "kind": "rss",
+          "tier": "tier_3_wire",
+          "full_text_allowed": true
+        },
+        {
+          "id": "arxiv_ai",
+          "name": "arXiv AI & ML",
+          "kind": "arxiv",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "urbanism_transit": {
+      "label": "Urbanism & Transit",
+      "topic_keys": [
+        "urbanism_transit"
+      ],
+      "sources": [
+        {
+          "id": "strong_towns",
+          "name": "Strong Towns",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "streetsblog",
+          "name": "Streetsblog USA",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "smart_cities_dive",
+          "name": "Smart Cities Dive",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        }
+      ]
+    },
+    "world_markets": {
+      "label": "World News & Markets",
+      "topic_keys": [
+        "world_news",
+        "business"
+      ],
+      "sources": [
+        {
+          "id": "wsj_markets",
+          "name": "WSJ Markets",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false
+        },
+        {
+          "id": "wsj_world",
+          "name": "WSJ World",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false
+        },
+        {
+          "id": "cnbc_top",
+          "name": "CNBC Top",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "cnbc_markets",
+          "name": "CNBC Markets",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "ft_home",
+          "name": "Financial Times",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false
+        },
+        {
+          "id": "reuters_biz",
+          "name": "Reuters Biz",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false
+        },
+        {
+          "id": "bbc_world",
+          "name": "BBC World",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "npr_news",
+          "name": "NPR News",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "wsj_business",
+          "name": "WSJ Business",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false
+        },
+        {
+          "id": "cnbc_markets_biz",
+          "name": "CNBC Markets",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true
+        },
+        {
+          "id": "ft_home_biz",
+          "name": "Financial Times",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false
+        },
+        {
+          "id": "npr_business",
+          "name": "NPR Business",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        },
+        {
+          "id": "bbc_business",
+          "name": "BBC Business",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true
+        }
+      ]
+    }
+  },
+  "podcasts": [
+    {
+      "id": "asianometry",
+      "name": "Asianometry",
+      "domains": [
+        "semiconductors",
+        "tech_ai"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "dwarkesh",
+      "name": "Dwarkesh Podcast",
+      "domains": [
+        "tech_ai",
+        "science_chem"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "latent_space",
+      "name": "Latent Space Podcast",
+      "domains": [
+        "tech_ai"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "acquired",
+      "name": "Acquired",
+      "domains": [
+        "world_markets",
+        "finance_investing"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "odd_lots",
+      "name": "Bloomberg Odd Lots",
+      "domains": [
+        "world_markets"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "nature_podcast",
+      "name": "Nature Podcast",
+      "domains": [
+        "science_chem"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "chemistry_world",
+      "name": "Chemistry World Podcast",
+      "domains": [
+        "science_chem"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "lex_fridman",
+      "name": "Lex Fridman Podcast",
+      "domains": [
+        "tech_ai",
+        "science_chem"
+      ],
+      "tier": "tier_2_trade"
+    },
+    {
+      "id": "hard_fork",
+      "name": "Hard Fork",
+      "domains": [
+        "tech_ai",
+        "software_systems"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "oxide_and_friends",
+      "name": "Oxide and Friends",
+      "domains": [
+        "software_systems",
+        "semiconductors",
+        "robotics_hardware"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "software_engineering_daily",
+      "name": "Software Engineering Daily",
+      "domains": [
+        "software_systems",
+        "data_ml_research"
+      ],
+      "tier": "tier_2_trade"
+    },
+    {
+      "id": "conversations_with_tyler",
+      "name": "Conversations with Tyler",
+      "domains": [
+        "economics_macro",
+        "history_philosophy",
+        "books_essays"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "econtalk",
+      "name": "EconTalk",
+      "domains": [
+        "economics_macro",
+        "law_policy"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "invest_like_the_best",
+      "name": "Invest Like the Best",
+      "domains": [
+        "finance_investing",
+        "world_markets"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "rational_reminder",
+      "name": "The Rational Reminder",
+      "domains": [
+        "finance_investing",
+        "economics_macro"
+      ],
+      "tier": "tier_2_trade"
+    },
+    {
+      "id": "darknet_diaries",
+      "name": "Darknet Diaries",
+      "domains": [
+        "cybersecurity",
+        "software_systems"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "risky_business",
+      "name": "Risky Business",
+      "domains": [
+        "cybersecurity",
+        "law_policy"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "volts",
+      "name": "Volts",
+      "domains": [
+        "climate_energy",
+        "climate_earth",
+        "clean_materials"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "ezra_klein",
+      "name": "The Ezra Klein Show",
+      "domains": [
+        "law_policy",
+        "geopolitics",
+        "urbanism_transit"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "99_percent_invisible",
+      "name": "99% Invisible",
+      "domains": [
+        "architecture_design",
+        "urbanism_transit",
+        "culture"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "mindscape",
+      "name": "Sean Carroll's Mindscape",
+      "domains": [
+        "physics_space",
+        "history_philosophy",
+        "science_chem"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "peter_attia_drive",
+      "name": "The Peter Attia Drive",
+      "domains": [
+        "longevity_neuro",
+        "biotech_medicine"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "huberman_lab",
+      "name": "Huberman Lab",
+      "domains": [
+        "longevity_neuro",
+        "education_learning"
+      ],
+      "tier": "tier_2_trade"
+    },
+    {
+      "id": "a16z_podcast",
+      "name": "a16z Podcast",
+      "domains": [
+        "tech_ai",
+        "biotech_medicine",
+        "finance_investing",
+        "aviation_aerospace"
+      ],
+      "tier": "tier_2_trade"
+    },
+    {
+      "id": "all_in",
+      "name": "All-In Podcast",
+      "domains": [
+        "tech_ai",
+        "world_markets",
+        "finance_investing",
+        "geopolitics"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "bg2pod",
+      "name": "BG2Pod (Brad Gerstner & Bill Gurley)",
+      "domains": [
+        "tech_ai",
+        "semiconductors",
+        "finance_investing",
+        "world_markets"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "no_priors",
+      "name": "No Priors (Elad Gil & Sarah Guo)",
+      "domains": [
+        "tech_ai",
+        "data_ml_research",
+        "semiconductors",
+        "software_systems"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "big_technology",
+      "name": "Big Technology Podcast",
+      "domains": [
+        "tech_ai",
+        "world_markets",
+        "software_systems"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "cognitive_revolution",
+      "name": "The Cognitive Revolution",
+      "domains": [
+        "tech_ai",
+        "data_ml_research",
+        "biotech_medicine"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "lennys_podcast",
+      "name": "Lenny's Podcast",
+      "domains": [
+        "tech_ai",
+        "software_systems",
+        "world_markets"
+      ],
+      "tier": "tier_2_trade"
+    },
+    {
+      "id": "twenty_vc",
+      "name": "The Twenty Minute VC (20VC)",
+      "domains": [
+        "finance_investing",
+        "tech_ai",
+        "world_markets"
+      ],
+      "tier": "tier_2_trade"
+    },
+    {
+      "id": "wsj_the_journal",
+      "name": "WSJ The Journal",
+      "domains": [
+        "world_markets",
+        "finance_investing",
+        "economics_macro",
+        "law_policy"
+      ],
+      "tier": "tier_1_primary"
+    },
+    {
+      "id": "rest_is_politics",
+      "name": "The Rest Is Politics",
+      "domains": [
+        "geopolitics",
+        "law_policy",
+        "world_markets"
+      ],
+      "tier": "tier_1_primary"
+    }
+  ]
+}

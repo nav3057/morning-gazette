@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>{{ config.title }} — {{ target_date.strftime('%B %-d, %Y') }}</title>
+  <style>
+    body {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      line-height: 1.55;
+      color: #000000;
+      background: #ffffff;
+      margin: 0;
+      padding: 12px;
+    }
+    h1 {
+      font-size: 1.65em;
+      margin: 0 0 4px 0;
+      letter-spacing: 0.03em;
+      border-bottom: 3px solid #000;
+      padding-bottom: 6px;
+    }
+    h2 {
+      font-size: 1.3em;
+      margin: 26px 0 10px 0;
+      padding: 6px 0 4px 0;
+      border-top: 2px solid #000;
+      border-bottom: 1px solid #000;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    h3 {
+      font-size: 1.12em;
+      margin: 16px 0 4px 0;
+      line-height: 1.3;
+    }
+    p {
+      margin: 6px 0 10px 0;
+    }
+    a {
+      color: #000000;
+      text-decoration: underline;
+    }
+    .subtitle {
+      font-style: italic;
+      font-size: 0.92em;
+      margin: 4px 0 10px 0;
+    }
+    .meta {
+      font-size: 0.88em;
+      color: #222;
+      margin: 0 0 14px 0;
+    }
+    .toc {
+      border: 1px solid #000;
+      padding: 10px 14px;
+      margin: 14px 0 20px 0;
+      background: #fff;
+    }
+    .toc ul {
+      margin: 6px 0 0 18px;
+      padding: 0;
+    }
+    .toc li {
+      margin: 4px 0;
+    }
+    .article {
+      margin: 14px 0 18px 0;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #aaa;
+    }
+    .source {
+      font-family: Helvetica, Arial, sans-serif;
+      font-size: 0.82em;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: #333;
+      margin: 0 0 2px 0;
+    }
+    .read-link {
+      font-family: Helvetica, Arial, sans-serif;
+      font-size: 0.88em;
+      font-weight: bold;
+      display: inline-block;
+      margin-top: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px 0;
+      font-size: 0.9em;
+    }
+    th, td {
+      border: 1px solid #000;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    blockquote {
+      border-left: 3px solid #000;
+      margin: 12px 0;
+      padding: 4px 0 4px 12px;
+      font-style: italic;
+    }
+    .box {
+      border: 1px solid #000;
+      padding: 10px 12px;
+      margin: 12px 0;
+    }
+    .back-top {
+      font-family: Helvetica, Arial, sans-serif;
+      font-size: 0.82em;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="top">
+    <h1>{{ config.title }}</h1>
+    <p class="subtitle">{{ config.motto }}</p>
+    <p class="meta"><strong>{{ target_date.strftime('%A, %B %-d, %Y') }}</strong> &middot; {{ config.edition_label }} for {{ config.reader_name }}</p>
+  </div>
+
+  <div class="toc">
+    <strong>Contents</strong>
+    <ul>
+      {% if content.editors_brief %}<li><a href="#brief">Editor's Morning Brief</a></li>{% endif %}
+      {% if content.weather %}<li><a href="#weather">Weather</a></li>{% endif %}
+      {% if content.stock_quotes %}<li><a href="#markets">Markets &amp; Watchlist</a></li>{% endif %}
+      {% if content.news %}<li><a href="#news">Top Stories &amp; Summaries</a></li>{% endif %}
+      {% if content.india_news %}<li><a href="#india">India News</a></li>{% endif %}
+      {% if content.sangli_news or content.marathi_news %}<li><a href="#marathi">Sangli &amp; Marathi News</a></li>{% endif %}
+      {% if content.story %}<li><a href="#story">Morning Story</a></li>{% endif %}
+      {% if content.history or content.word or content.quote %}<li><a href="#almanac">Almanac: History, Word &amp; Quote</a></li>{% endif %}
+      {% if content.jokes or content.brainteaser %}<li><a href="#leisure">Laughs &amp; Brainteasers</a></li>{% endif %}
+    </ul>
+  </div>
+
+  {% if content.editors_brief %}
+  <h2 id="brief">Editor's Morning Brief</h2>
+  <div class="box">
+    {% if content.editors_brief is string %}
+      <p>{{ content.editors_brief }}</p>
+    {% elif content.editors_brief is iterable %}
+      <ul>
+        {% for item in content.editors_brief %}
+          <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if content.weather %}
+  <h2 id="weather">Weather</h2>
+  <table>
+    <tr>
+      <th>Location</th>
+      <th>Current</th>
+      <th>High / Low</th>
+      <th>Summary</th>
+    </tr>
+    <tr>
+      <td><strong>{{ content.weather.city or config.weather_city }}</strong></td>
+      <td>{{ content.weather.current_temp }}{{ content.weather.unit_symbol or '°' }}</td>
+      <td>{{ content.weather.high }} / {{ content.weather.low }}{{ content.weather.unit_symbol or '°' }}</td>
+      <td>{{ content.weather.condition }}</td>
+    </tr>
+    {% if content.secondary_weather %}
+    <tr>
+      <td><strong>{{ content.secondary_weather.city or config.secondary_weather_city }}</strong></td>
+      <td>{{ content.secondary_weather.current_temp }}{{ content.secondary_weather.unit_symbol or '°' }}</td>
+      <td>{{ content.secondary_weather.high }} / {{ content.secondary_weather.low }}{{ content.secondary_weather.unit_symbol or '°' }}</td>
+      <td>{{ content.secondary_weather.condition }}</td>
+    </tr>
+    {% endif %}
+  </table>
+  {% endif %}
+
+  {% if content.stock_quotes %}
+  <h2 id="markets">Markets &amp; Watchlist</h2>
+  <table>
+    <tr>
+      <th>Ticker</th>
+      <th>Price</th>
+      <th>Change</th>
+    </tr>
+    {% for q in content.stock_quotes %}
+    <tr>
+      <td><strong>{{ q.symbol }}</strong></td>
+      <td>{{ q.price }}</td>
+      <td>{{ q.change_pct if q.change_pct is defined else q.change }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  {% if content.news %}
+  <h2 id="news">Top Stories &amp; Summaries</h2>
+  {% for topic, items in content.news.items() %}
+    {% if items %}
+      <h3>{{ topic.replace('_', ' ').title() }}</h3>
+      {% for item in items %}
+        <div class="article">
+          {% if item.source %}<p class="source">{{ item.source }}</p>{% endif %}
+          <h3>
+            {% if item.link or item.url %}
+              <a href="{{ item.link or item.url }}">{{ item.title }}</a>
+            {% else %}
+              {{ item.title }}
+            {% endif %}
+          </h3>
+          {% if item.summary %}<p>{{ item.summary }}</p>{% endif %}
+          {% if item.link or item.url %}
+            <a class="read-link" href="{{ item.link or item.url }}">Read full article &rarr;</a>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <p class="back-top"><a href="#top">&uarr; Back to top</a></p>
+    {% endif %}
+  {% endfor %}
+  {% endif %}
+
+  {% if content.india_news %}
+  <h2 id="india">India News</h2>
+  {% for item in content.india_news %}
+    <div class="article">
+      {% if item.source %}<p class="source">{{ item.source }}</p>{% endif %}
+      <h3>
+        {% if item.link or item.url %}
+          <a href="{{ item.link or item.url }}">{{ item.title }}</a>
+        {% else %}
+          {{ item.title }}
+        {% endif %}
+      </h3>
+      {% if item.summary %}<p>{{ item.summary }}</p>{% endif %}
+      {% if item.link or item.url %}
+        <a class="read-link" href="{{ item.link or item.url }}">Read full article &rarr;</a>
+      {% endif %}
+    </div>
+  {% endfor %}
+  <p class="back-top"><a href="#top">&uarr; Back to top</a></p>
+  {% endif %}
+
+  {% if content.sangli_news or content.marathi_news %}
+  <h2 id="marathi">Sangli &amp; Marathi News</h2>
+  {% for item in (content.sangli_news or []) + (content.marathi_news or []) %}
+    <div class="article">
+      {% if item.source %}<p class="source">{{ item.source }}</p>{% endif %}
+      <h3>
+        {% if item.link or item.url %}
+          <a href="{{ item.link or item.url }}">{{ item.title }}</a>
+        {% else %}
+          {{ item.title }}
+        {% endif %}
+      </h3>
+      {% if item.summary %}<p>{{ item.summary }}</p>{% endif %}
+      {% if item.link or item.url %}
+        <a class="read-link" href="{{ item.link or item.url }}">Read full article &rarr;</a>
+      {% endif %}
+    </div>
+  {% endfor %}
+  <p class="back-top"><a href="#top">&uarr; Back to top</a></p>
+  {% endif %}
+
+  {% if content.story %}
+  <h2 id="story">Morning Story: {{ content.story.title or 'Short Read' }}</h2>
+  <p>{{ content.story.text or content.story.body }}</p>
+  <p class="back-top"><a href="#top">&uarr; Back to top</a></p>
+  {% endif %}
+
+  {% if content.history or content.word or content.quote %}
+  <h2 id="almanac">Almanac</h2>
+  {% if content.quote %}
+    <blockquote>
+      &ldquo;{{ content.quote.text }}&rdquo;
+      {% if content.quote.author %}<br />&mdash; <strong>{{ content.quote.author }}</strong>{% endif %}
+    </blockquote>
+  {% endif %}
+  {% if content.word %}
+    <div class="box">
+      <strong>Word of the Day: {{ content.word.word }}</strong>
+      {% if content.word.pos %}<em>({{ content.word.pos }})</em>{% endif %}
+      <p>{{ content.word.definition }}</p>
+    </div>
+  {% endif %}
+  {% if content.history %}
+    <h3>On This Day</h3>
+    <ul>
+      {% for h in content.history %}
+        <li><strong>{{ h.year }}:</strong> {{ h.text }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% endif %}
+
+  {% if content.jokes or content.brainteaser %}
+  <h2 id="leisure">Laughs &amp; Brainteasers</h2>
+  {% if content.jokes %}
+    <h3>Daily Laughs</h3>
+    {% for j in content.jokes %}
+      <p class="box">{{ j }}</p>
+    {% endfor %}
+  {% endif %}
+  {% if content.brainteaser %}
+    <div class="box">
+      <strong>Brainteaser:</strong> {{ content.brainteaser.question }}
+      {% if content.brainteaser.answer %}<p><em>Answer: {{ content.brainteaser.answer }}</em></p>{% endif %}
+    </div>
+  {% endif %}
+  <p class="back-top"><a href="#top">&uarr; Back to top</a></p>
+  {% endif %}
+</body>
+</html>

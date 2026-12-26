@@ -1,0 +1,90 @@
+name: Build Daily Pool & Deploy Pages
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "web/**"
+      - "registries/**"
+      - "scripts/build_public_pool.py"
+      - ".github/workflows/daily-pool.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python dependencies
+        run: uv sync
+
+      - name: Validate registries and build daily_pool.json
+        run: |
+          uv run python scripts/build_public_pool.py --output web/public/daily_pool.json
+          uv run python -c "import json; d=json.load(open('web/public/daily_pool.json')); assert d['stats']['item_count'] >= 150, f'Too few items: {d[\"stats\"]}'; assert d['stats']['podcast_count'] >= 5, f'Too few podcasts: {d[\"stats\"]}'; print('Pool sanity check OK:', d['stats'])"
+
+      - name: Run Python privacy & schema tests
+        run: uv run pytest -q
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install web dependencies, test, and build PWA
+        working-directory: web
+        env:
+          VITE_BASE_PATH: "./"
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+          npm test
+          npm run build
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

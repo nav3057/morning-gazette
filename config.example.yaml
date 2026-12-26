@@ -1,0 +1,144 @@
+# ============================================================
+# THE MORNING GAZETTE — Example Personalization & Settings
+# Copy this file to `config.yaml` and customize for your setup.
+# (`config.yaml` is gitignored so your personal details stay private.)
+# ============================================================
+
+newspaper:
+  title: "THE MORNING GAZETTE"
+  motto: "All the News, Wit & Wonder Fit to Sip With Coffee"
+  reader_name: "Reader"
+  edition_label: "Morning Edition"
+  paper_size: "Letter"
+
+weather:
+  city: "San Francisco, CA"
+  latitude: 37.7749
+  longitude: -122.4194
+  secondary_city: "New York, NY"
+  secondary_latitude: 40.7128
+  secondary_longitude: -74.0060
+  units: "celsius"
+
+topics:
+  - semiconductor_work
+  - semiconductor_research
+  - tech_ai
+  - world_news
+  - science_space
+  - chem_eng
+
+stocks:
+  enabled: true
+  watchlist:
+    - "NVDA"
+    - "ASML"
+    - "TSM"
+    - "^GSPC"
+    - "^IXIC"
+
+india_news:
+  enabled: true
+
+marathi_news:
+  enabled: false
+  local_city: "Pune"
+
+podcasts:
+  enabled: true
+  max_per_section: 1
+
+sections:
+  - slug: semiconductors
+    title: "Semiconductors & Chips"
+    subtitle: "Wafer fab equipment, foundries & chip research"
+    kind: news
+    stories: 6
+    topics:
+      - semiconductor_work
+      - semiconductor_research
+    include_podcasts: true
+  - slug: tech_ai
+    title: "AI & Technology"
+    subtitle: "Artificial intelligence, software, hardware & tech wires"
+    kind: news
+    stories: 6
+    topics:
+      - tech_ai
+    include_quick_wires: true
+    include_podcasts: true
+  - slug: world_markets
+    title: "World & Markets"
+    subtitle: "Global headlines, stocks & market movers"
+    kind: news
+    stories: 6
+    topics:
+      - world_news
+    include_stocks_news: true
+    include_podcasts: true
+  - slug: science_chem
+    title: "Science & Materials"
+    subtitle: "Chemistry, materials science, physics, nature & space"
+    kind: news
+    stories: 6
+    topics:
+      - science_space
+      - chem_eng
+    include_podcasts: true
+  - slug: leisure
+    title: "Morning Leisure"
+    subtitle: "Short story, Almanac, Word of the Day, Laughs & Brainteaser"
+    kind: leisure
+
+readers: []
+# Example per-reader Kindle profile:
+#   - id: reader1
+#     name: "Alex"
+#     kindle_email: "alex-gazette@kindle.com"
+#     gmail_address: "alex@gmail.com"
+#     gmail_app_password_env: "READER1_GMAIL_APP_PASSWORD"
+#     sections:
+#       - semiconductors
+#       - tech_ai
+#       - world_markets
+#       - science_chem
+#       - leisure
+
+custom_feeds: []
+
+personalization:
+  story_tone: "warm, clever, and uplifting — like a cozy short story to start the day"
+  humor_style: "clever wordplay, clean dad jokes, and light tech/life humor"
+  interests:
+    - "artificial intelligence and cool technology"
+    - "space exploration and science"
+  include_morning_notes_box: true
+
+ai:
+  enabled: true
+  model: "gemini-3.1-flash-lite"
+
+audio:
+  enabled: false          # set true to synthesize daily morning audio MP3
+  style: "executive_5m"   # executive_5m | deep_dive_10m | cozy_5m | none
+  tts_model: "gemini-3.8-flash-lite-tts"
+  voice: "Kore"
+  cohost_voice: "Puck"
+
+deduplication:
+  enabled: true
+  retention_days: 14
+
+puzzles:
+  sudoku_difficulty: "medium"
+
+printer:
+  name: "Your_Printer_Name"
+  duplex: true
+  grayscale: true
+  copies: 1
+
+schedule:
+  hour: 7
+  minute: 0
+  auto_print: false

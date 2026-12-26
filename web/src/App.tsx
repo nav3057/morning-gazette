@@ -1,0 +1,1121 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  createDefaultBlueprint,
+  type Blueprint,
+  type Edition,
+  type EditionArticle,
+  type EditionSection,
+  type EditorialMood,
+  type PoliticsBusinessBias,
+  type SourcesCatalog,
+  type TasteProfile,
+  type ThemeMode,
+} from "./schema/blueprint";
+import {
+  clearAllState,
+  createEmptyTasteProfile,
+  exportAllState,
+  getBlueprint,
+  getSetting,
+  getTasteProfile,
+  importAllState,
+  listEditions,
+  listSnapshots,
+  popSnapshot,
+  pushSnapshot,
+  saveBlueprint,
+  setSetting,
+  type BlueprintSnapshot,
+} from "./storage/db";
+import {
+  buildBlueprintFromResumeOrBio,
+  extractTextFromPdfFile,
+} from "./onboarding/resumePdf";
+import { parseAiContextResponse } from "./onboarding/aiContextPrompt";
+import { FirstRunLanding } from "./onboarding/FirstRunLanding";
+import {
+  fuseBlueprintsCumulatively,
+  type FusedSignalSummary,
+} from "./onboarding/dossierFusion";
+import {
+  analyzeHistoryFile,
+  analyzeHistoryItems,
+  decodeHistoryProfileFromHash,
+  parseHistoryText,
+  type HistoryAnalysisResult,
+} from "./onboarding/historyImport";
+import { runFreshOnOpen } from "./engine/pipeline";
+import { BroadsheetView } from "./outputs/BroadsheetView";
+import { AskEditorBar } from "./editor/AskEditorBar";
+import { SundayCheckIn } from "./editor/SundayCheckIn";
+import {
+  clearReadingHistory,
+  isArticleLiked,
+  isArticleSkipped,
+  isSourceMutedInProfile,
+  markSundayCheckInSeen,
+  recordArticleDwell,
+  recordArticleRead,
+  recordMoreLikeThis,
+  recordMuteSource,
+  recordSectionVisit,
+  recordSkipTopic,
+  setPassiveTrackingEnabled,
+} from "./editor/tasteProfile";
+import {
+  PersonalizationStudio,
+  type DemoOption,
+  type StudioTab,
+} from "./personalize/PersonalizationStudio";
+import { decodeBlueprintFromHash } from "./personalize/sharePreset";
+
+const FALLBACK_DEMOS: DemoOption[] = [
+  {
+    id: "semiconductor-engineer",
+    title: "Semiconductor Engineer",
+    subtitle: "Wafer fab physics, HBM packaging, foundry economics & macro policy",
+    file: "./demos/semiconductor-engineer.json",
+  },
+  {
+    id: "biotech-researcher",
+    title: "Biotech Researcher",
+    subtitle: "Protein design, CRISPR clinical readouts, bioRxiv & translational medicine",
+    file: "./demos/biotech-researcher.json",
+  },
+  {
+    id: "ai-founder",
+    title: "AI Founder",
+    subtitle: "Inference economics, open-weight models, systems infra & venture capital",
+    file: "./demos/ai-founder.json",
+  },
+];
+
+function blueprintFromEdition(demoEdition: Edition): Blueprint {
+  const newsSections = (demoEdition.sections || []).filter((s) => s.kind === "news");
+  const sections = newsSections.slice(0, 8).map((sec) => {
+    const domains = Array.from(
+      new Set(
+        (sec.articles || [])
+          .map((a) => a.domain)
+          .filter((d): d is string => Boolean(d && /^[a-z0-9_]+$/.test(d)))
+      )
+    );
+    return {
+      slug: /^[a-z0-9_]+$/.test(sec.slug) ? sec.slug : "tech_ai",
+      title: sec.title.slice(0, 60) || "Top Stories",
+      source_domains: domains.length > 0 ? domains.slice(0, 5) : ["tech_ai"],
+      stories: Math.max(3, Math.min(18, sec.stories_limit || 6)),
+      include_podcasts: true,
+      outside_bubble_slot: true as const,
+      expires_at: null,
+    };
+  });
+
+  return createDefaultBlueprint({
+    profile: {
+      name: (demoEdition.reader_name || "Reader").slice(0, 60),
+      role: "Demo Reader",
+      field: demoEdition.edition_label.slice(0, 100) || "Technology & Science",
+      watchlist: (demoEdition.stock_quotes || [])
+        .map((q) => q.symbol)
+        .filter((s) => /^[A-Z0-9^.=_-]{1,12}$/.test(s))
+        .slice(0, 10),
+      cities: [
+        {
+          name: demoEdition.weather?.location || "San Francisco, CA",
+          lat: 37.7749,
+          lon: -122.4194,
+          expires_at: null,
+        },
+      ],
+      growth_goals: ["Primary research breakthroughs", "Cross-disciplinary synthesis"],
+      outside_bubble_locked: true,
+    },
+    ...(sections.length > 0 ? { sections } : {}),
+  });
+}
+
+export const App: React.FC = () => {
+  const [demos, setDemos] = useState<DemoOption[]>(FALLBACK_DEMOS);
+  const [catalog, setCatalog] = useState<SourcesCatalog | null>(null);
+  const [blueprint, setBlueprint] = useState<Blueprint | null>(null);
+  const [snapshots, setSnapshots] = useState<BlueprintSnapshot[]>([]);
+  const [tasteProfile, setTasteProfile] = useState<TasteProfile>(createEmptyTasteProfile);
+  const [edition, setEdition] = useState<Edition | null>(null);
+  const [theme, setTheme] = useState<ThemeMode>("broadsheet");
+  const [apiKey, setApiKey] = useState<string>("");
+  const [refineWithAi, setRefineWithAi] = useState<boolean>(true);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [sharedBanner, setSharedBanner] = useState<string | null>(null);
+  const [busy, setBusy] = useState<boolean>(false);
+  const [booting, setBooting] = useState<boolean>(true);
+  const [showStudio, setShowStudio] = useState<boolean>(false);
+  const [studioTab, setStudioTab] = useState<StudioTab>("start");
+  const [historyPreview, setHistoryPreview] = useState<HistoryAnalysisResult | null>(null);
+  const [signalSummary, setSignalSummary] = useState<FusedSignalSummary>({
+    hasResume: false,
+    hasHistory: false,
+    hasBio: false,
+  });
+
+  const activeBlueprint = useMemo(() => {
+    if (blueprint) return blueprint;
+    if (edition) return blueprintFromEdition(edition);
+    return createDefaultBlueprint();
+  }, [blueprint, edition]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const [savedBp, savedKey, savedTheme, savedSnaps, savedTaste] = await Promise.all([
+          getBlueprint(),
+          getSetting<string>("gemini_api_key"),
+          getSetting<ThemeMode>("active_theme"),
+          listSnapshots(),
+          getTasteProfile(),
+        ]);
+        setSnapshots(savedSnaps);
+        setTasteProfile(savedTaste);
+        if (savedKey) {
+          setApiKey(savedKey);
+        }
+        if (savedTheme) {
+          setTheme(savedTheme);
+        }
+
+        // Fetch catalog up-front so #preset= domain allowlist validation uses live registry
+        let liveCatalog: SourcesCatalog | null = null;
+        try {
+          const catResp = await fetch("./sources_catalog.json");
+          if (catResp.ok) {
+            const catData = (await catResp.json()) as SourcesCatalog;
+            if (catData?.domains || catData?.allowed_domain_ids) {
+              liveCatalog = catData;
+              setCatalog(catData);
+            }
+          }
+        } catch {
+          // Offline fallback handled cleanly
+        }
+
+        // Check for a synced Chrome Extension `#history_profile=` handoff (zero raw URLs)
+        if (typeof window !== "undefined" && window.location.hash.includes("history_profile=")) {
+          const { analysis, error: histErr } = decodeHistoryProfileFromHash(window.location.hash, {
+            catalog: liveCatalog,
+            existingBlueprint: savedBp,
+          });
+          if (savedBp) setBlueprint(savedBp);
+          if (analysis) {
+            setHistoryPreview(analysis);
+            // Returning user -> open studio; first-time user -> stay in clean FirstRunLanding Reveal!
+            setShowStudio(Boolean(savedBp));
+            setStudioTab("start");
+            setSharedBanner(
+              `Synced anonymized interests from your Chrome Extension (${analysis.totalScanned} history entries scanned locally; ${analysis.filteredPrivateCount} private/auth URLs stripped; zero raw URLs shared).`
+            );
+            try {
+              window.history.replaceState(null, "", window.location.pathname + window.location.search);
+            } catch {
+              // ignore history restrictions
+            }
+            return;
+          }
+          if (histErr) {
+            setErrorMsg(histErr);
+          }
+        }
+
+        // Check for a friend's shared `#preset=` URL hash — open LIVE broadsheet immediately!
+        if (typeof window !== "undefined" && window.location.hash.includes("preset=")) {
+          const { blueprint: sharedBp, error: shareErr } = decodeBlueprintFromHash(
+            window.location.hash,
+            liveCatalog
+          );
+          if (sharedBp) {
+            setTheme(sharedBp.presentation.theme);
+            try {
+              window.history.replaceState(null, "", window.location.pathname + window.location.search);
+            } catch {
+              // ignore history restrictions
+            }
+            try {
+              const { edition: sharedEd } = await runFreshOnOpen(sharedBp, {
+                apiKey: savedKey || undefined,
+                forceRebuild: true,
+              });
+              sharedEd.is_demo = true;
+              setEdition(sharedEd);
+              setShowStudio(false);
+              setStatusMsg(
+                `Opened shared newspaper template (${sharedBp.sections.length} sections). Drop your resume anytime to make it yours!`
+              );
+            } catch {
+              setBlueprint(sharedBp);
+              setShowStudio(true);
+              setStudioTab("topics");
+            }
+            return;
+          }
+          if (shareErr) {
+            setErrorMsg(shareErr);
+          }
+        }
+
+        if (savedBp) {
+          setBlueprint(savedBp);
+          if (!savedTheme) setTheme(savedBp.presentation.theme);
+          // Fresh on Open
+          try {
+            const { edition: fresh, fromCache } = await runFreshOnOpen(savedBp, {
+              apiKey: savedKey || undefined,
+            });
+            setEdition(fresh);
+            setShowStudio(false);
+            setStatusMsg(
+              fromCache
+                ? `Loaded today's cached edition (${fresh.date}) from IndexedDB.`
+                : `Compiled fresh edition (${fresh.date}) locally in browser.`
+            );
+          } catch {
+            // Daily pool may not exist yet in dev; stay in Studio with saved blueprint ready
+            setShowStudio(true);
+          }
+        }
+      } catch {
+        // Safe startup fallback
+      } finally {
+        setBooting(false);
+      }
+    })();
+
+    fetch("./demos/index.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { demos?: DemoOption[] } | null) => {
+        if (data?.demos?.length) setDemos(data.demos);
+      })
+      .catch(() => {});
+
+    fetch("./sources_catalog.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: SourcesCatalog | null) => {
+        if (data?.domains || data?.allowed_domain_ids) setCatalog(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  // Also listen for live hashchange so Chrome Extension handoff works on an already-open tab!
+  useEffect(() => {
+    const onHashChange = () => {
+      if (window.location.hash.includes("history_profile=")) {
+        const { analysis, error: histErr } = decodeHistoryProfileFromHash(window.location.hash, {
+          catalog,
+          existingBlueprint: blueprint,
+        });
+        if (analysis) {
+          setHistoryPreview(analysis);
+          setShowStudio(true);
+          setStudioTab("start");
+          setSharedBanner(
+            `Synced anonymized interests from Chrome Extension (${analysis.totalScanned} scanned locally; ${analysis.filteredPrivateCount} private URLs filtered; zero raw URLs stored).`
+          );
+          try {
+            window.history.replaceState(null, "", window.location.pathname + window.location.search);
+          } catch {
+            // ignore
+          }
+        } else if (histErr) {
+          setErrorMsg(histErr);
+        }
+      }
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [catalog, blueprint]);
+
+  const handleThemeChange = useCallback(
+    async (nextTheme: ThemeMode) => {
+      setTheme(nextTheme);
+      await setSetting("active_theme", nextTheme);
+      if (blueprint) {
+        const updated: Blueprint = {
+          ...blueprint,
+          presentation: { ...blueprint.presentation, theme: nextTheme },
+        };
+        setBlueprint(updated);
+        await saveBlueprint(updated);
+      }
+    },
+    [blueprint]
+  );
+
+  const handleSaveApiKey = async (rawKey: string) => {
+    const trimmed = rawKey.trim();
+    setApiKey(trimmed);
+    await setSetting("gemini_api_key", trimmed);
+    setStatusMsg(
+      trimmed
+        ? "Gemini API key saved locally in IndexedDB only (never sent to any Morning Gazette server)."
+        : "Gemini API key cleared from IndexedDB."
+    );
+  };
+
+  const handleClearApiKey = async () => {
+    setApiKey("");
+    await setSetting("gemini_api_key", "");
+    setStatusMsg("Gemini API key removed from this device.");
+  };
+
+  const handleOpenDemo = async (demo: DemoOption) => {
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const resp = await fetch(demo.file);
+      if (!resp.ok) throw new Error(`Failed to load demo (${resp.status})`);
+      const demoEdition = (await resp.json()) as Edition;
+      setEdition(demoEdition);
+      setShowStudio(false);
+      setStatusMsg(`Loaded zero-key sample edition: ${demo.title}. Click "Customize" anytime to personalize it.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const compileWithBlueprint = async (
+    bp: Blueprint,
+    forceRebuild = true,
+    recordSnapshot = false,
+    apiKeyOverride?: string
+  ) => {
+    setBusy(true);
+    setErrorMsg(null);
+    const effectiveKey = (apiKeyOverride !== undefined ? apiKeyOverride : apiKey).trim();
+    try {
+      if (recordSnapshot && blueprint) {
+        await pushSnapshot(blueprint, "Editorial Desk update");
+        setSnapshots(await listSnapshots());
+      }
+      setBlueprint(bp);
+      setTheme(bp.presentation.theme);
+      await Promise.all([
+        saveBlueprint(bp),
+        setSetting("active_theme", bp.presentation.theme),
+      ]);
+      const { edition: compiled } = await runFreshOnOpen(bp, {
+        apiKey: effectiveKey || undefined,
+        forceRebuild,
+      });
+      setEdition(compiled);
+      setShowStudio(false);
+      setSharedBanner(null);
+      setStatusMsg(
+        compiled.llm_enhanced
+          ? `Compiled AI-edited edition via ${compiled.llm_call_count} call(s) (${compiled.mood_label || "Auto"}).`
+          : compiled.llm_error
+            ? `Key issue: ${compiled.llm_error}`
+            : "Compiled personalized edition locally (key-free basic mode)."
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? `Blueprint saved! ${err.message}`
+          : "Blueprint saved locally, but daily_pool.json could not be loaded."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleFirstRunParsePdf = async (file: File): Promise<Blueprint | null> => {
+    const text = await extractTextFromPdfFile(file);
+    if (!text || text.length < 20) {
+      throw new Error("Could not extract readable text from that PDF. Try the Copy-Paste AI Prompt instead.");
+    }
+    const { blueprint: built } = await buildBlueprintFromResumeOrBio(text, {
+      catalog,
+      apiKey: apiKey || undefined,
+      refineWithGemini: refineWithAi && Boolean(apiKey),
+    });
+    return built;
+  };
+
+  const handleFirstRunParseAiContext = async (rawText: string): Promise<Blueprint | null> => {
+    if (!rawText.trim()) return null;
+    const { blueprint: built } = parseAiContextResponse(rawText, { catalog });
+    return built;
+  };
+
+  const handleChangePoliticsBusiness = async (bias: PoliticsBusinessBias) => {
+    const next = structuredClone(activeBlueprint);
+    next.editorial.politics_vs_business = bias;
+    await compileWithBlueprint(next, true, Boolean(blueprint));
+  };
+
+  const handleChangeMood = async (mood: EditorialMood) => {
+    const next = structuredClone(activeBlueprint);
+    next.editorial.mood = mood;
+    await compileWithBlueprint(next, true, false);
+  };
+
+  const handleSaveEditorNote = async (note: string) => {
+    const next = structuredClone(activeBlueprint);
+    const trimmed = note.trim().slice(0, 240);
+    if (trimmed) {
+      next.editorial.editor_note = trimmed;
+    } else {
+      delete next.editorial.editor_note;
+    }
+    await compileWithBlueprint(next, true, false);
+  };
+
+  const handleToggleFollowPodcast = async (showName: string) => {
+    const next = structuredClone(activeBlueprint);
+    const cur = next.editorial.favorite_podcasts || [];
+    const exists = cur.some((s) => s.toLowerCase() === showName.toLowerCase());
+    next.editorial.favorite_podcasts = exists
+      ? cur.filter((s) => s.toLowerCase() !== showName.toLowerCase())
+      : [showName, ...cur].slice(0, 15);
+    next.editorial.muted_podcasts = (next.editorial.muted_podcasts || []).filter(
+      (s) => s.toLowerCase() !== showName.toLowerCase()
+    );
+    setBlueprint(next);
+    await saveBlueprint(next);
+    setStatusMsg(
+      exists
+        ? `Removed "${showName}" from favorite podcasts.`
+        : `★ Following "${showName}" — boosted in your Podcast Pulse.`
+    );
+  };
+
+  const handleMutePodcastShow = async (showName: string) => {
+    const next = structuredClone(activeBlueprint);
+    const cur = next.editorial.muted_podcasts || [];
+    if (!cur.some((s) => s.toLowerCase() === showName.toLowerCase())) {
+      next.editorial.muted_podcasts = [showName, ...cur].slice(0, 15);
+    }
+    next.editorial.favorite_podcasts = (next.editorial.favorite_podcasts || []).filter(
+      (s) => s.toLowerCase() !== showName.toLowerCase()
+    );
+    setBlueprint(next);
+    await saveBlueprint(next);
+    setStatusMsg(`Muted "${showName}" — it will be excluded on next edition compile.`);
+  };
+
+  const handlePdfFile = async (file: File, nameOverride?: string) => {
+    if (!file) return;
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg("Parsing Resume PDF 100% locally in your browser (zero upload)…");
+    try {
+      const text = await extractTextFromPdfFile(file);
+      if (!text || text.length < 20) {
+        throw new Error("Could not extract readable text from that PDF. Try the 1-sentence bio instead.");
+      }
+      const { blueprint: built, refinedByAi, matchedDomains } =
+        await buildBlueprintFromResumeOrBio(text, {
+          catalog,
+          apiKey: apiKey || undefined,
+          refineWithGemini: refineWithAi && Boolean(apiKey),
+          readerName: nameOverride && nameOverride !== "Reader" ? nameOverride : undefined,
+        });
+      const fused =
+        signalSummary.hasHistory || signalSummary.hasBio
+          ? fuseBlueprintsCumulatively(blueprint, built, {
+              preferIncomingIdentity: true,
+              rawTextHint: text.slice(0, 1200),
+            })
+          : built;
+      setBlueprint(fused);
+      setTheme(fused.presentation.theme);
+      setSignalSummary((prev) => ({
+        ...prev,
+        hasResume: true,
+        resumeLabel: file.name,
+        educationLevel: fused.profile.education_level,
+        rootsCountry: fused.profile.roots_country,
+      }));
+      setStatusMsg(
+        `Parsed "${file.name}" locally (${fused.sections.length} sections: ${matchedDomains.join(", ")}` +
+          `${fused.profile.education_level ? ` · ${fused.profile.education_level.toUpperCase()} research boost` : ""}` +
+          `${fused.editorial.ecosystem_lenses?.length ? ` · ${fused.editorial.ecosystem_lenses.length} ecosystem lens(es)` : ""})` +
+          `${refinedByAi ? " + refined with Gemini" : ""}. Tune your lenses & places below or click "Build My Newspaper →"!`
+      );
+      setBusy(false);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+    }
+  };
+
+  const handleAutoFillFromBio = async (
+    bio: string,
+    nameOverride?: string,
+    compileNow = true
+  ) => {
+    if (!bio.trim()) {
+      setErrorMsg("Enter a 1-sentence description of your work or interests.");
+      return;
+    }
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const { blueprint: built, refinedByAi, matchedDomains } = await buildBlueprintFromResumeOrBio(
+        bio.trim(),
+        {
+          catalog,
+          apiKey: apiKey || undefined,
+          refineWithGemini: refineWithAi && Boolean(apiKey),
+          readerName: nameOverride && nameOverride !== "Reader" ? nameOverride : undefined,
+        }
+      );
+      const fused =
+        signalSummary.hasResume || signalSummary.hasHistory
+          ? fuseBlueprintsCumulatively(blueprint, built, {
+              preferIncomingIdentity: false,
+              rawTextHint: bio.trim(),
+            })
+          : built;
+      setSignalSummary((prev) => ({
+        ...prev,
+        hasBio: true,
+        educationLevel: fused.profile.education_level || prev.educationLevel,
+        rootsCountry: fused.profile.roots_country || prev.rootsCountry,
+      }));
+      if (!compileNow) {
+        setBlueprint(fused);
+        setTheme(fused.presentation.theme);
+        setStatusMsg(
+          `Merged bio signals (${fused.sections.length} sections: ${matchedDomains.join(", ")})${
+            refinedByAi ? " via Gemini" : " locally"
+          }. Tune your ecosystem lenses or click "Build My Newspaper →"!`
+        );
+        setBusy(false);
+        return;
+      }
+      setStatusMsg(
+        `Built personalized blueprint (${matchedDomains.join(", ")})${refinedByAi ? " with Gemini" : " locally"}. Compiling today's edition…`
+      );
+      await compileWithBlueprint(fused, true, Boolean(blueprint));
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+    }
+  };
+
+  const handleImportHistoryFile = async (file: File) => {
+    if (!file) return;
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg("Analyzing history / bookmarks 100% locally in your browser (zero upload)…");
+    try {
+      const analysis = await analyzeHistoryFile(file, {
+        catalog,
+        existingBlueprint: blueprint,
+      });
+      setHistoryPreview(analysis);
+      setStatusMsg(
+        `Scanned ${analysis.totalScanned} entries from ${analysis.sourceLabel} locally (${analysis.filteredPrivateCount} private/auth URLs stripped). Review detected interests below!`
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAnalyzePastedHistory = (rawText: string) => {
+    const clean = rawText.trim();
+    if (!clean) return;
+    setErrorMsg(null);
+    const { format, items } = parseHistoryText(clean, "pasted.txt");
+    const analysis = analyzeHistoryItems(items, format, {
+      catalog,
+      existingBlueprint: blueprint,
+    });
+    setHistoryPreview(analysis);
+    setStatusMsg(
+      `Analyzed ${analysis.keptCount} pasted item(s) locally. Review detected topics, locations & background below!`
+    );
+  };
+
+  const handleApplyHistoryBlueprint = (nextBp: Blueprint) => {
+    setBlueprint(nextBp);
+    setTheme(nextBp.presentation.theme);
+    setSignalSummary((prev) => ({
+      ...prev,
+      hasHistory: true,
+      historyLabel: historyPreview?.sourceLabel || "Reading History",
+      educationLevel: nextBp.profile.education_level || prev.educationLevel,
+      rootsCountry: nextBp.profile.roots_country || prev.rootsCountry,
+    }));
+    setHistoryPreview(null);
+    setSharedBanner(null);
+    setStatusMsg(
+      `Merged reading history into your dossier (${nextBp.sections.length} sections + ${
+        nextBp.editorial.ecosystem_lenses?.length || 0
+      } ecosystem lens(es)). Tune your lenses below or click "Build My Newspaper →"!`
+    );
+  };
+
+  const handleTogglePassiveTracking = async (enabled: boolean) => {
+    const next = await setPassiveTrackingEnabled(enabled);
+    setTasteProfile(next);
+    setStatusMsg(
+      enabled
+        ? "In-app reading history learning enabled (stored locally in IndexedDB only)."
+        : "In-app reading history learning paused."
+    );
+  };
+
+  const handleClearReadingHistory = async () => {
+    const next = await clearReadingHistory();
+    setTasteProfile(next);
+    setStatusMsg("Cleared your local in-app reading history and learned topic weights.");
+  };
+
+  const handleArticleRead = useCallback(
+    (article: EditionArticle, section: EditionSection, opts?: { openedSource?: boolean }) => {
+      void recordArticleRead(article, section, opts).then((next) => setTasteProfile(next));
+    },
+    []
+  );
+
+  const handleArticleDwell = useCallback(
+    (article: EditionArticle, section: EditionSection, dwellMs: number) => {
+      void recordArticleDwell(article, section, dwellMs).then((next) => setTasteProfile(next));
+    },
+    []
+  );
+
+  const handleSectionVisit = useCallback((section: EditionSection) => {
+    void recordSectionVisit(section).then((next) => setTasteProfile(next));
+  }, []);
+
+  const handleQuickPersonalizeBeforeExport = useCallback(
+    async (nextBlueprint: Blueprint): Promise<Edition> => {
+      setBusy(true);
+      setErrorMsg(null);
+      try {
+        await pushSnapshot(activeBlueprint, "Pre-export personalization");
+        await saveBlueprint(nextBlueprint);
+        setBlueprint(nextBlueprint);
+        setTheme(nextBlueprint.presentation.theme);
+        await setSetting("active_theme", nextBlueprint.presentation.theme);
+        setSnapshots(await listSnapshots());
+        const { edition: compiled } = await runFreshOnOpen(nextBlueprint, {
+          apiKey: apiKey || undefined,
+          forceRebuild: true,
+        });
+        setEdition(compiled);
+        setStatusMsg("Personalized and refreshed your edition for export!");
+        return compiled;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [activeBlueprint, apiKey]
+  );
+
+  const handleExportState = async () => {
+    const exported = await exportAllState();
+    const blob = new Blob([JSON.stringify(exported, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `morning-gazette-state-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    setStatusMsg("Exported all IndexedDB blueprints, snapshots, editions, and taste profile.");
+  };
+
+  const handleImportStateFile = async (file: File) => {
+    setErrorMsg(null);
+    try {
+      const text = await file.text();
+      const { importedCounts } = await importAllState(text);
+      const [restoredBp, restoredSnaps, restoredTaste, restoredEds] = await Promise.all([
+        getBlueprint(),
+        listSnapshots(),
+        getTasteProfile(),
+        listEditions(),
+      ]);
+      if (restoredBp) {
+        setBlueprint(restoredBp);
+        setTheme(restoredBp.presentation.theme);
+      }
+      if (restoredEds.length > 0) {
+        setEdition(restoredEds[0]);
+      }
+      setSnapshots(restoredSnaps);
+      setTasteProfile(restoredTaste);
+      setStatusMsg(
+        `Imported local state (${importedCounts.blueprints} blueprint, ${importedCounts.editions} editions, ${importedCounts.snapshots} snapshots).`
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleResetLocal = async () => {
+    await clearAllState();
+    setBlueprint(null);
+    setSnapshots([]);
+    setTasteProfile(createEmptyTasteProfile());
+    setEdition(null);
+    setApiKey("");
+    setSharedBanner(null);
+    setShowStudio(true);
+    setStudioTab("start");
+    setStatusMsg("Cleared all local IndexedDB data on this device.");
+  };
+
+  const handleApplyBlueprint = useCallback(
+    async (nextBlueprint: Blueprint, summary: string) => {
+      setBusy(true);
+      setErrorMsg(null);
+      try {
+        await pushSnapshot(activeBlueprint, summary);
+        await saveBlueprint(nextBlueprint);
+        setBlueprint(nextBlueprint);
+        setTheme(nextBlueprint.presentation.theme);
+        await setSetting("active_theme", nextBlueprint.presentation.theme);
+        setSnapshots(await listSnapshots());
+
+        try {
+          const { edition: compiled } = await runFreshOnOpen(nextBlueprint, {
+            apiKey: apiKey || undefined,
+            forceRebuild: true,
+          });
+          setEdition(compiled);
+          setStatusMsg(`Applied blueprint edit: ${summary}. Recompiled today's edition.`);
+        } catch {
+          setStatusMsg(
+            `Applied blueprint edit: ${summary}. (Saved to IndexedDB; rebuild when daily_pool.json is available.)`
+          );
+        }
+      } finally {
+        setBusy(false);
+      }
+    },
+    [activeBlueprint, apiKey]
+  );
+
+  const handleUndoLastPatch = useCallback(async () => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const snap = await popSnapshot();
+      if (!snap) {
+        setStatusMsg("No blueprint snapshot available to undo.");
+        return;
+      }
+      await saveBlueprint(snap.blueprint);
+      setBlueprint(snap.blueprint);
+      setTheme(snap.blueprint.presentation.theme);
+      await setSetting("active_theme", snap.blueprint.presentation.theme);
+      setSnapshots(await listSnapshots());
+
+      try {
+        const { edition: compiled } = await runFreshOnOpen(snap.blueprint, {
+          apiKey: apiKey || undefined,
+          forceRebuild: true,
+        });
+        setEdition(compiled);
+        setStatusMsg(`Undid "${snap.summary}" and restored prior edition.`);
+      } catch {
+        setStatusMsg(`Undid "${snap.summary}" and restored prior blueprint.`);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }, [apiKey]);
+
+  const renderArticleActions = useCallback(
+    (article: EditionArticle, section: EditionSection) => {
+      const liked = isArticleLiked(article.uid, tasteProfile);
+      const skipped = isArticleSkipped(article.uid, tasteProfile);
+      const muted = isSourceMutedInProfile(article.source, tasteProfile);
+      return (
+        <div className="taste-actions">
+          <button
+            type="button"
+            className={`btn btn-sm ${liked ? "btn-dark" : ""}`}
+            onClick={async () => {
+              const next = await recordMoreLikeThis(article, section);
+              setTasteProfile(next);
+              setStatusMsg(`Saved signal: more like "${article.box_headline}".`);
+            }}
+          >
+            {liked ? "✓ Liked" : "More like this"}
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${skipped ? "btn-dark" : ""}`}
+            onClick={async () => {
+              const next = await recordSkipTopic(article, section);
+              setTasteProfile(next);
+              setStatusMsg(`Saved signal: skip similar topic.`);
+            }}
+          >
+            {skipped ? "✓ Skipped" : "Skip topic"}
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${muted ? "btn-dark" : ""}`}
+            disabled={muted}
+            onClick={async () => {
+              const next = await recordMuteSource(article.source);
+              setTasteProfile(next);
+              setStatusMsg(`Muted "${article.source}" in taste profile (applied on next compile).`);
+            }}
+          >
+            {muted ? `Muted ${article.source}` : "Mute source"}
+          </button>
+        </div>
+      );
+    },
+    [tasteProfile]
+  );
+
+  if (booting) {
+    return (
+      <div className="app-shell" data-theme={theme}>
+        <div className="boot-splash">
+          <div className="kicker">Loading Local Edition</div>
+          <h1 style={{ margin: "6px 0 0 0", letterSpacing: "0.06em" }}>THE MORNING GAZETTE</h1>
+        </div>
+      </div>
+    );
+  }
+
+  if (!showStudio && edition) {
+    return (
+      <div className="app-shell">
+        {statusMsg && (
+          <div className="no-print main-container" style={{ paddingBottom: 0 }}>
+            <div
+              className="status-banner"
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <span>{statusMsg}</span>
+              <button type="button" className="btn btn-sm" onClick={() => setStatusMsg(null)}>
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+        <BroadsheetView
+          edition={edition}
+          blueprint={activeBlueprint}
+          tasteProfile={tasteProfile}
+          theme={theme}
+          onThemeChange={handleThemeChange}
+          audioStyle={activeBlueprint.presentation.audio_style || "executive_5m"}
+          apiKey={apiKey}
+          isRefreshing={busy}
+          onBackToSetup={() => {
+            setStudioTab("start");
+            setShowStudio(true);
+          }}
+          onStartPersonalOnboarding={() => {
+            setEdition(null);
+            setShowStudio(false);
+          }}
+          onOpenAiKeySetup={() => {
+            setStudioTab("ai");
+            setShowStudio(true);
+          }}
+          onSaveApiKeyInline={async (newKey) => {
+            await handleSaveApiKey(newKey);
+            if (blueprint && !edition.is_demo && newKey.trim()) {
+              await compileWithBlueprint(blueprint, true, false, newKey);
+            }
+          }}
+          onChangePoliticsBusiness={
+            blueprint && !edition.is_demo ? handleChangePoliticsBusiness : undefined
+          }
+          onChangeMood={blueprint && !edition.is_demo ? handleChangeMood : undefined}
+          onSaveEditorNote={blueprint && !edition.is_demo ? handleSaveEditorNote : undefined}
+          onToggleFollowPodcast={handleToggleFollowPodcast}
+          onMutePodcastShow={handleMutePodcastShow}
+          onOpenShare={() => {
+            setStudioTab("share");
+            setShowStudio(true);
+          }}
+          onRefreshEdition={
+            blueprint && !edition.is_demo
+              ? async () => {
+                  await compileWithBlueprint(blueprint, true, false);
+                }
+              : undefined
+          }
+          onQuickPersonalizeForExport={
+            !edition.is_demo ? handleQuickPersonalizeBeforeExport : undefined
+          }
+          editorBarSlot={
+            <AskEditorBar
+              blueprint={activeBlueprint}
+              catalog={catalog}
+              apiKey={apiKey}
+              snapshotCount={snapshots.length}
+              lastSnapshotSummary={snapshots[0]?.summary}
+              busy={busy}
+              onApplyBlueprint={handleApplyBlueprint}
+              onUndoLastPatch={handleUndoLastPatch}
+            />
+          }
+          sundayCheckInSlot={
+            <SundayCheckIn
+              blueprint={activeBlueprint}
+              tasteProfile={tasteProfile}
+              catalog={catalog}
+              busy={busy}
+              onApplyBlueprint={handleApplyBlueprint}
+              onMarkCheckedIn={async (dateIso) => {
+                const next = await markSundayCheckInSeen(dateIso);
+                setTasteProfile(next);
+              }}
+            />
+          }
+          renderArticleActions={renderArticleActions}
+          onArticleRead={handleArticleRead}
+          onArticleDwell={handleArticleDwell}
+          onSectionVisit={handleSectionVisit}
+        />
+      </div>
+    );
+  }
+
+  // First-time visitor landing page (focused, low-friction, zero studio clutter)
+  if (!blueprint && !showStudio) {
+    return (
+      <div className="app-shell" data-theme={theme}>
+        <main className="main-container">
+          {errorMsg && (
+            <div className="status-banner" style={{ borderStyle: "double" }}>
+              {errorMsg}
+            </div>
+          )}
+          <FirstRunLanding
+            catalog={catalog}
+            demos={demos}
+            apiKey={apiKey}
+            busy={busy}
+            externalBlueprint={historyPreview ? historyPreview.suggestedBlueprint : null}
+            externalNotice={sharedBanner}
+            onParsePdf={handleFirstRunParsePdf}
+            onParseAiContext={handleFirstRunParseAiContext}
+            onSaveApiKey={handleSaveApiKey}
+            onFinishAndBuild={(bp, keyOverride) => compileWithBlueprint(bp, true, false, keyOverride)}
+            onOpenDemo={handleOpenDemo}
+          />
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-shell" data-theme={theme}>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <span className="brand-btn" style={{ cursor: "default" }}>
+            THE MORNING GAZETTE
+          </span>
+          <div className="nav-actions">
+            {edition && (
+              <button
+                type="button"
+                className="btn btn-sm btn-dark"
+                onClick={() => setShowStudio(false)}
+              >
+                Return to Edition →
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setStudioTab("share")}
+            >
+              Share With Friends
+            </button>
+            <button type="button" className="btn btn-sm" onClick={handleExportState}>
+              Export JSON
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="main-container">
+        {statusMsg && (
+          <div
+            className="status-banner"
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <span>{statusMsg}</span>
+            <button type="button" className="btn btn-sm" onClick={() => setStatusMsg(null)}>
+              Dismiss
+            </button>
+          </div>
+        )}
+        {errorMsg && (
+          <div className="status-banner" style={{ borderStyle: "double" }}>
+            {errorMsg}
+          </div>
+        )}
+
+        <PersonalizationStudio
+          blueprint={activeBlueprint}
+          catalog={catalog}
+          demos={demos}
+          apiKey={apiKey}
+          refineWithAi={refineWithAi}
+          busy={busy}
+          initialTab={studioTab}
+          hasActiveEdition={Boolean(edition)}
+          sharedBanner={sharedBanner}
+          historyPreview={historyPreview}
+          tasteProfile={tasteProfile}
+          signalSummary={signalSummary}
+          onSaveAndCompile={(next) => compileWithBlueprint(next, true, Boolean(blueprint))}
+          onThemePreview={(t) => setTheme(t)}
+          onSaveApiKey={handleSaveApiKey}
+          onClearApiKey={handleClearApiKey}
+          onToggleRefineWithAi={setRefineWithAi}
+          onOpenDemo={handleOpenDemo}
+          onImportPdf={handlePdfFile}
+          onImportHistoryFile={handleImportHistoryFile}
+          onAnalyzePastedHistory={handleAnalyzePastedHistory}
+          onApplyHistoryBlueprint={handleApplyHistoryBlueprint}
+          onDismissHistoryPreview={() => setHistoryPreview(null)}
+          onTogglePassiveTracking={handleTogglePassiveTracking}
+          onClearReadingHistory={handleClearReadingHistory}
+          onBuildFromBio={(bio, name) => handleAutoFillFromBio(bio, name, true)}
+          onAutoFillStudioFromBio={(bio, name) => handleAutoFillFromBio(bio, name, false)}
+          onExportJson={handleExportState}
+          onImportJson={handleImportStateFile}
+          onResetAll={handleResetLocal}
+          onCancel={edition ? () => setShowStudio(false) : undefined}
+        />
+      </main>
+    </div>
+  );
+};
+
+export default App;

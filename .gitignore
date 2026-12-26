@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+config.yaml
+seen_articles.json
+feedback.json
+editions/
+logs/
+web/node_modules/
+web/dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store

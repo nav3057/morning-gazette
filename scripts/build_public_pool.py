@@ -1,0 +1,1286 @@
+#!/usr/bin/env python3
+"""Build compact, schema-validated, PII-free web/public/daily_pool.json & sources_catalog.json."""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import email.utils
+import gzip
+import hashlib
+import html
+import json
+import os
+import re
+import sys
+import threading
+import time
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+import feedparser
+import httpx
+import yaml
+from jsonschema import Draft202012Validator, FormatChecker
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from morning_gazette.article_reader import (  # noqa: E402
+    BROWSER_UA,
+    _is_safe_public_url,
+    extract_article_paragraphs,
+)
+from morning_gazette.podcast_fetcher import _fetch_one_podcast  # noqa: E402
+from morning_gazette.registry import (  # noqa: E402
+    PODCASTS_PATH,
+    SCHEMA_DIR,
+    SOURCES_PATH,
+    SourceFeed,
+    is_source_full_text_allowed,
+    list_domains,
+    load_podcasts_registry,
+    load_sources_registry,
+    validate_registries,
+)
+
+USER_AGENT = "MorningGazettePublicPool/1.0 (+https://github.com/morning-gazette)"
+DAILY_POOL_SCHEMA_PATH = SCHEMA_DIR / "daily_pool.schema.json"
+
+_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_UNIX_PATH_RE = re.compile(r"/(?:Users|home)/[^\s\"'<>|]+")
+_WIN_PATH_RE = re.compile(r"[A-Za-z]:\\(?:Users|Documents and Settings|home)\\[^\s\"'<>|]+")
+_SECRET_RE = re.compile(
+    r"\b(?:AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|xox[bp]-[A-Za-z0-9-]{10,})\b"
+)
+_URL_RE = re.compile(r"https?://\S+")
+
+_STOPWORDS = frozenset(
+    {
+        "the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for", "of",
+        "with", "by", "from", "as", "is", "are", "was", "were", "be", "been", "being",
+        "it", "its", "this", "that", "these", "those", "how", "why", "what", "when",
+        "where", "who", "will", "can", "could", "should", "would", "may", "might",
+        "new", "says", "say", "said", "over", "after", "into", "about", "more", "than",
+    }
+)
+
+_TIER_RANK = {"tier_1_primary": 0, "tier_2_trade": 1, "tier_3_wire": 2}
+_ARXIV_LOCK = threading.Lock()
+_LAST_ARXIV_TS = 0.0
+_PUBMED_LOCK = threading.Lock()
+_LAST_PUBMED_TS = 0.0
+_OPENALEX_LOCK = threading.Lock()
+_LAST_OPENALEX_TS = 0.0
+_BIORXIV_CACHE_LOCK = threading.Lock()
+_BIORXIV_CACHE: list[dict[str, Any]] | None = None
+
+_JOURNAL_BOILERPLATE_RE = re.compile(
+    r"^(?:front\s+cover|back\s+cover|cover\s+image|table\s+of\s+contents|in\s+this\s+issue|"
+    r"publication\s+information|editorial\s+board|changes\s+to\s+the\s+editorial|"
+    r"kudos\s+to\s+our|golden\s+reviewers|masthead|blank\s+page|author\s+index|"
+    r"subject\s+index|erratum|corrigendum|retraction\s+note|acknowledgment\s+to\s+reviewers|"
+    r"ieee\s+electron\s+device\s+letters\s+publication|ieee\s+transactions.*publication|"
+    r"ieee\s+journal.*publication)\b",
+    re.I,
+)
+
+
+_CNBC_SYMBOL_TO_TICKER: dict[str, str] = {
+    ".SPX": "^GSPC",
+    ".IXIC": "^IXIC",
+    ".DJI": "^DJI",
+    ".RUT": "^RUT",
+    ".NSEI": "^NSEI",
+    ".FTSE": "^FTSE",
+    ".N225": "^N225",
+    "BTC.CM=": "BTC-USD",
+    "ETH.CM=": "ETH-USD",
+    "@GC.1": "GC=F",
+    "@CL.1": "CL=F",
+    "BRK.B": "BRK-B",
+}
+
+_MARKET_WATCHLIST_CNBC = (
+    ".SPX", ".IXIC", ".DJI", ".RUT", ".NSEI", ".FTSE", ".N225",
+    "NVDA", "TSM", "ASML", "LRCX", "AMAT", "KLAC", "AMD", "INTC", "AVGO", "ARM", "QCOM", "MU", "TXN",
+    "AAPL", "MSFT", "GOOGL", "META", "AMZN", "TSLA", "NFLX", "ORCL", "CRM", "PLTR", "NOW", "NET",
+    "CRWD", "PANW", "SNOW", "DDOG", "SHOP", "UBER", "ABNB",
+    "LLY", "NVO", "VRTX", "ISRG", "AMGN", "GILD", "REGN", "JNJ", "UNH", "MRNA", "ILMN",
+    "JPM", "GS", "MS", "BRK.B", "V", "MA", "BLK", "COIN",
+    "XOM", "CVX", "NEE", "FSLR", "GEV", "CAT", "DE", "LMT", "BA", "RKLB",
+    "BTC.CM=", "ETH.CM=", "@GC.1", "@CL.1",
+)
+
+
+def _fetch_market_quotes_batch(max_workers: int = 4) -> dict[str, dict[str, Any]]:
+    """Fetch daily closing prices & % moves in 2 batch requests (zero rate-limit, zero CORS)."""
+    quotes: dict[str, dict[str, Any]] = {}
+    batches = [
+        _MARKET_WATCHLIST_CNBC[:36],
+        _MARKET_WATCHLIST_CNBC[36:],
+    ]
+    try:
+        with httpx.Client(
+            timeout=10.0,
+            follow_redirects=True,
+            headers={"User-Agent": BROWSER_UA},
+        ) as client:
+            for batch in batches:
+                if not batch:
+                    continue
+                resp = client.get(
+                    "https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol",
+                    params={
+                        "symbols": "|".join(batch),
+                        "requestMethod": "itv",
+                        "noform": "1",
+                        "exthrs": "1",
+                        "output": "json",
+                    },
+                )
+                if resp.status_code != 200:
+                    continue
+                raw_list = (resp.json().get("FormattedQuoteResult") or {}).get("FormattedQuote") or []
+                if isinstance(raw_list, dict):
+                    raw_list = [raw_list]
+                for row in raw_list:
+                    cnbc_sym = str(row.get("symbol") or "").strip()
+                    last_raw = str(row.get("last") or "").replace(",", "").strip()
+                    pct_raw = str(row.get("change_pct") or "").strip()
+                    if not cnbc_sym or not last_raw:
+                        continue
+                    try:
+                        val = float(last_raw)
+                    except ValueError:
+                        continue
+                    out_sym = _CNBC_SYMBOL_TO_TICKER.get(cnbc_sym, cnbc_sym)
+                    is_idx = out_sym.startswith("^")
+                    fmt_price = f"{val:,.0f}" if val >= 1000 else f"{val:,.2f}"
+                    if not is_idx:
+                        fmt_price = f"${fmt_price}"
+                    is_up = not pct_raw.startswith("-")
+                    if pct_raw and not pct_raw.startswith(("+", "-")):
+                        pct_raw = f"+{pct_raw}"
+                    quotes[out_sym] = {
+                        "price": fmt_price[:24],
+                        "change_pct": pct_raw[:24],
+                        "is_up": is_up,
+                    }
+    except Exception:
+        pass
+    return quotes
+
+
+def _reconstruct_openalex_abstract(inverted_index: dict[str, list[int]] | None) -> str:
+    if not isinstance(inverted_index, dict) or not inverted_index:
+        return ""
+    pos_map: dict[int, str] = {}
+    for word, positions in inverted_index.items():
+        if not isinstance(positions, list):
+            continue
+        for pos in positions:
+            if isinstance(pos, int) and 0 <= pos < 2000:
+                pos_map[pos] = word
+    if not pos_map:
+        return ""
+    return " ".join(pos_map[i] for i in sorted(pos_map))
+
+
+def _extract_podcast_guest(title: str, excerpt: str, podcast_name: str) -> str:
+    """Heuristically extract notable guest/interviewee name from a podcast episode title."""
+    t = re.sub(r"^\s*(?:#\d+|ep\.?\s*\d+|\d+\.)\s*[:\-–—|]*\s*", "", (title or "").strip(), flags=re.I)
+    if not t:
+        return ""
+    # Pattern 1: "A Conversation with <Name>:" / "Interview with <Name>" / "with <Name>"
+    m = re.search(
+        r"\b(?:conversation\s+with|interview\s+with|feat\.?|ft\.?|guest\s*[:\-]|with)\s+"
+        r"([A-Z][a-zA-Z.'-]+(?:\s+[A-Z][a-zA-Z.'-]+){1,3})",
+        t,
+    )
+    if m:
+        cand = m.group(1).strip(" .,:;|-–—")
+        if cand.lower() not in podcast_name.lower() and len(cand) >= 5:
+            return cand[:90]
+    # Pattern 2: "<Name> – <Topic>" or "<Name> | <Topic>" or "<Name>: <Topic>"
+    m2 = re.match(
+        r"^([A-Z][a-zA-Z.'-]+(?:\s+[A-Z][a-zA-Z.'-]+){1,2})\s*(?:[–—|:]|\s+on\s+|\s+-\s+)",
+        t,
+    )
+    if m2:
+        cand = m2.group(1).strip()
+        bad_starts = {
+            "the", "why", "how", "what", "when", "where", "inside", "audio", "special",
+            "part", "episode", "live", "breaking", "weekly", "daily", "sunday", "monday",
+            "friday", "new", "big", "top", "best", "all", "bonus",
+        }
+        first_w = cand.split()[0].lower()
+        if first_w not in bad_starts and cand.lower() not in podcast_name.lower() and len(cand) >= 5:
+            return cand[:90]
+    # Pattern 3: "... — <Company> CEO <Name>" or "... — <Name>"
+    m3 = re.search(
+        r"[—–|]\s*(?:[A-Z][A-Za-z0-9&.\-]+\s+(?:CEO|CTO|Founder|Co-Founder|Chief\s+\w+|President|Prof\.?|Dr\.?)\s+)?"
+        r"([A-Z][a-zA-Z.'-]+(?:\s+[A-Z][a-zA-Z.'-]+){1,2})\s*$",
+        t,
+    )
+    if m3:
+        cand = m3.group(1).strip()
+        if cand.lower() not in podcast_name.lower() and len(cand) >= 5:
+            return cand[:90]
+    # Pattern 4: Check first 260 chars of show notes for "joined by <Name>" / "sits down with <Name>"
+    head = (excerpt or "")[:320]
+    m4 = re.search(
+        r"\b(?:joined\s+by|sits\s+down\s+with|speaks\s+with|talks\s+with|interviews?)\s+"
+        r"([A-Z][a-zA-Z.'-]+(?:\s+[A-Z][a-zA-Z.'-]+){1,2})",
+        head,
+    )
+    if m4:
+        cand = m4.group(1).strip()
+        if cand.lower() not in podcast_name.lower() and len(cand) >= 5:
+            return cand[:90]
+    return ""
+
+
+def _extract_podcast_topics(title: str, excerpt: str, domains: list[str]) -> list[str]:
+    hay = f"{title} {excerpt[:500]}".lower()
+    topic_signals = [
+        ("AI & Models", ("openai", "anthropic", "gemini", "claude", "gpt", "llm", "reasoning", "agent", "agi")),
+        ("Semiconductors & Compute", ("nvidia", "tsmc", "asml", "chip", "gpu", "semiconductor", "foundry", "capex", "datacenter")),
+        ("Markets & Venture", ("valuation", "ipo", "startup", "venture", "capex", "fed", "inflation", "earnings", "tariffs", "market")),
+        ("Politics & Policy", ("trump", "senate", "congress", "regulation", "antitrust", "china", "tariff", "election", "policy", "geopolitic")),
+        ("Biotech & Health", ("crispr", "vaccine", "longevity", "clinical", "drug", "biotech", "glp-1", "cancer", "neuro")),
+        ("Robotics & Hardware", ("robot", "humanoid", "autonomous", "hardware", "drone", "manufacturing")),
+        ("Debate & Controversy", ("controvers", "debate", "hack", "lawsuit", "crash", "bubble", "wrong", "death of", "crisis", "war", "rebuilding")),
+    ]
+    tags: list[str] = []
+    for label, kws in topic_signals:
+        if any(k in hay for k in kws):
+            tags.append(label)
+    if not tags:
+        tags = [d.replace("_", " ").title() for d in domains[:2]]
+    return tags[:6]
+
+_REPUTABLE_OUTLET_PATTERNS = (
+    "reuters", "associated press", "ap news", "bbc", "financial times", "wall street journal",
+    "wsj", "bloomberg", "cnbc", "the economist", "nikkei", "nature", "science",
+    "mit technology review", "ars technica", "techcrunch", "the verge", "the guardian",
+    "washington post", "new york times", "ieee spectrum", "semiconductor engineering",
+    "semiengineering", "stat news", "the hindu", "mint", "economic times", "indian express",
+    "wired", "axios", "politico", "forbes", "fortune", "barron", "marketwatch", "quanta",
+    "tom's hardware", "anandtech", "eetimes", "eet asia", "digitimes", "trendforce",
+    "npr", "pbs", "abc news", "cbs news", "nbc news", "usa today", "business insider",
+    "cnet", "engadget", "zdnet", "venturebeat", "the register", "electrek", "canary media",
+    "fierce", "endpoints", "biospace", "hindustan times", "ndtv", "times of india",
+    "deccan herald", "japan times", "south china morning post", "straits times", "yahoo finance",
+)
+
+
+def _is_reputable_outlet(source_name: str) -> bool:
+    low = (source_name or "").strip().lower()
+    if not low:
+        return False
+    return any(p in low for p in _REPUTABLE_OUTLET_PATTERNS)
+
+
+def scrub_text(raw: str) -> str:
+    """Strip HTML tags, normalize whitespace, and scrub emails/local paths/secrets."""
+    if not raw:
+        return ""
+    text = re.sub(r"<[^>]+>", " ", raw)
+    text = html.unescape(text)
+    text = _EMAIL_RE.sub("[redacted]", text)
+    text = _UNIX_PATH_RE.sub("[redacted-path]", text)
+    text = _WIN_PATH_RE.sub("[redacted-path]", text)
+    text = _SECRET_RE.sub("[redacted-secret]", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def trim_words(text: str, max_words: int, max_chars: int) -> str:
+    """Trim plain text to at most max_words and max_chars cleanly."""
+    if not text:
+        return ""
+    words = text.split()
+    if len(words) > max_words:
+        text = " ".join(words[:max_words]).rstrip(" ,;:-") + "…"
+    if len(text) > max_chars:
+        text = text[: max_chars - 1].rsplit(" ", 1)[0].rstrip(" ,;:-") + "…"
+    return text
+
+
+def _parse_published_iso(raw: Any) -> str:
+    if not raw:
+        return ""
+    s = str(raw).strip()
+    try:
+        parsed = email.utils.parsedate_to_datetime(s)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=dt.timezone.utc)
+        return parsed.astimezone(dt.timezone.utc).isoformat().replace("+00:00", "Z")
+    except Exception:
+        pass
+    try:
+        iso = s.replace("Z", "+00:00")
+        parsed = dt.datetime.fromisoformat(iso)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=dt.timezone.utc)
+        return parsed.astimezone(dt.timezone.utc).isoformat().replace("+00:00", "Z")
+    except Exception:
+        pass
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", s):
+        return f"{s}T00:00:00Z"
+    if re.match(r"^\d{4}$", s):
+        return f"{s}-01-01T00:00:00Z"
+    return ""
+
+
+def _valid_http_url(url: str) -> bool:
+    u = (url or "").strip()
+    return u.startswith("https://") or u.startswith("http://")
+
+
+def _title_tokens(title: str) -> set[str]:
+    tokens = re.findall(r"[a-z0-9]{3,}", title.lower())
+    return {t for t in tokens if t not in _STOPWORDS}
+
+
+def _is_same_story(a_tokens: set[str], b_tokens: set[str]) -> bool:
+    if not a_tokens or not b_tokens:
+        return False
+    inter = a_tokens & b_tokens
+    if len(inter) < 3:
+        return False
+    smaller = min(len(a_tokens), len(b_tokens))
+    return (len(inter) / smaller) >= 0.55
+
+
+def _fetch_biorxiv_collection(timeout: float) -> list[dict[str, Any]]:
+    global _BIORXIV_CACHE
+    with _BIORXIV_CACHE_LOCK:
+        if _BIORXIV_CACHE is not None:
+            return _BIORXIV_CACHE
+        end = dt.date.today()
+        start = end - dt.timedelta(days=10)
+        with httpx.Client(timeout=max(timeout, 15.0), follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
+            resp = client.get(f"https://api.biorxiv.org/details/biorxiv/{start.isoformat()}/{end.isoformat()}/0")
+            resp.raise_for_status()
+            _BIORXIV_CACHE = resp.json().get("collection") or []
+            return _BIORXIV_CACHE
+
+
+def _fetch_public_feed(
+    feed: SourceFeed,
+    topic_key: str,
+    domain: str,
+    timeout: float,
+) -> tuple[str, bool, list[dict[str, Any]], str]:
+    """Fetch a single public topic feed and normalize into candidate PoolItem dicts."""
+    items: list[dict[str, Any]] = []
+    try:
+        if feed.kind == "rss":
+            with httpx.Client(timeout=timeout, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
+                resp = client.get(feed.url)
+                resp.raise_for_status()
+                parsed = feedparser.parse(resp.text)
+            is_gnews = "news.google.com/rss" in feed.url
+            is_journal_rss = feed.content_type == "paper"
+            limit = min(max(feed.max_results, 8), 12)
+            scan_cap = limit + 16 if is_journal_rss else limit + 4
+            for entry in parsed.entries[:scan_cap]:
+                raw_title = str(entry.get("title") or "")
+                source_name = feed.name
+                if is_gnews and " - " in raw_title:
+                    head, tail = raw_title.rsplit(" - ", 1)
+                    if 2 <= len(tail) <= 45:
+                        raw_title = head
+                        source_name = tail.strip()
+                title = trim_words(scrub_text(raw_title), max_words=32, max_chars=195)
+                url = str(entry.get("link") or "").strip()
+                if not title or not _valid_http_url(url):
+                    continue
+                if is_journal_rss and _JOURNAL_BOILERPLATE_RE.search(title):
+                    continue
+                allow_full = is_source_full_text_allowed(source_name, feed.full_text_allowed)
+                raw_sum = str(entry.get("summary") or entry.get("description") or "")
+                if is_gnews or ("article url:" in raw_sum.lower() and "comments url:" in raw_sum.lower()):
+                    snippet = ""
+                else:
+                    cleaned_sum = _URL_RE.sub("", scrub_text(raw_sum))
+                    cleaned_sum = re.sub(r"\s+", " ", cleaned_sum).strip()
+                    max_w = 240 if allow_full else 35
+                    snippet = trim_words(cleaned_sum, max_words=max_w, max_chars=2300)
+                if is_journal_rss and "ieeexplore.ieee.org" in feed.url and len(snippet) < 35:
+                    continue
+                item_dict: dict[str, Any] = {
+                    "title": title,
+                    "source": trim_words(scrub_text(source_name), max_words=10, max_chars=78),
+                    "url": url,
+                    "domain": domain,
+                    "topic_key": topic_key,
+                    "tier": feed.tier,
+                    "full_text_allowed": bool(allow_full),
+                    "content_type": "paper" if is_journal_rss else "article",
+                    "lang": feed.lang,
+                    "published_at": _parse_published_iso(entry.get("published") or entry.get("updated")),
+                    "snippet": snippet,
+                }
+                if is_journal_rss:
+                    item_dict["is_peer_reviewed_journal"] = True
+                items.append(item_dict)
+                if len(items) >= limit:
+                    break
+            return feed.id, len(items) > 0, items, "" if items else "0 valid items"
+
+        if feed.kind == "arxiv":
+            global _LAST_ARXIV_TS
+            with _ARXIV_LOCK:
+                elapsed = time.monotonic() - _LAST_ARXIV_TS
+                if elapsed < 0.7:
+                    time.sleep(0.7 - elapsed)
+                with httpx.Client(timeout=max(timeout, 15.0), follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
+                    resp = client.get(
+                        "https://export.arxiv.org/api/query",
+                        params={
+                            "search_query": feed.query,
+                            "sortBy": "submittedDate",
+                            "sortOrder": "descending",
+                            "max_results": max(feed.max_results, 4),
+                        },
+                    )
+                    resp.raise_for_status()
+                    parsed = feedparser.parse(resp.text)
+                _LAST_ARXIV_TS = time.monotonic()
+            for entry in parsed.entries[: feed.max_results]:
+                title = trim_words(scrub_text(str(entry.get("title") or "")), max_words=32, max_chars=195)
+                url = str(entry.get("link") or "").strip()
+                if not title or not _valid_http_url(url):
+                    continue
+                abstract = trim_words(scrub_text(str(entry.get("summary") or "")), max_words=240, max_chars=2300)
+                items.append(
+                    {
+                        "title": title,
+                        "source": trim_words(feed.name, max_words=10, max_chars=78),
+                        "url": url,
+                        "domain": domain,
+                        "topic_key": topic_key,
+                        "tier": feed.tier,
+                        "full_text_allowed": True,
+                        "content_type": "paper",
+                        "lang": feed.lang,
+                        "published_at": _parse_published_iso(entry.get("published")),
+                        "snippet": abstract,
+                    }
+                )
+            return feed.id, len(items) > 0, items, "" if items else "0 entries"
+
+        if feed.kind == "biorxiv":
+            collection = _fetch_biorxiv_collection(timeout)
+            q = feed.query.lower()
+            matching = [c for c in collection if q and q in str(c.get("category") or "").lower()]
+            pool_rows = matching if matching else collection
+            for row in pool_rows[: feed.max_results]:
+                title = trim_words(scrub_text(str(row.get("title") or "")), max_words=32, max_chars=195)
+                doi = str(row.get("doi") or "").strip()
+                ver = str(row.get("version") or "1").strip()
+                url = f"https://www.biorxiv.org/content/{doi}v{ver}" if doi else ""
+                if not title or not _valid_http_url(url):
+                    continue
+                abstract = trim_words(scrub_text(str(row.get("abstract") or "")), max_words=240, max_chars=2300)
+                items.append(
+                    {
+                        "title": title,
+                        "source": trim_words(feed.name, max_words=10, max_chars=78),
+                        "url": url,
+                        "domain": domain,
+                        "topic_key": topic_key,
+                        "tier": feed.tier,
+                        "full_text_allowed": True,
+                        "content_type": "paper",
+                        "lang": feed.lang,
+                        "published_at": _parse_published_iso(row.get("date")),
+                        "snippet": abstract,
+                    }
+                )
+            return feed.id, len(items) > 0, items, "" if items else "0 entries"
+
+        if feed.kind == "pubmed":
+            global _LAST_PUBMED_TS
+            with _PUBMED_LOCK:
+                elapsed = time.monotonic() - _LAST_PUBMED_TS
+                if elapsed < 0.4:
+                    time.sleep(0.4 - elapsed)
+                with httpx.Client(timeout=timeout, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
+                    r_search = client.get(
+                        "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
+                        params={
+                            "db": "pubmed",
+                            "term": feed.query,
+                            "retmode": "json",
+                            "retmax": max(feed.max_results, 3),
+                            "sort": "pub_date",
+                        },
+                    )
+                    r_search.raise_for_status()
+                    pmids = (r_search.json().get("esearchresult") or {}).get("idlist") or []
+                    if not pmids:
+                        _LAST_PUBMED_TS = time.monotonic()
+                        return feed.id, False, [], "0 pmids"
+                    time.sleep(0.35)
+                    r_fetch = client.get(
+                        "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi",
+                        params={"db": "pubmed", "id": ",".join(pmids), "retmode": "xml"},
+                    )
+                    r_fetch.raise_for_status()
+                _LAST_PUBMED_TS = time.monotonic()
+
+            root = ET.fromstring(r_fetch.text)
+            for art in root.findall(".//PubmedArticle")[: feed.max_results]:
+                pmid = (art.findtext(".//MedlineCitation/PMID") or "").strip()
+                t_el = art.find(".//ArticleTitle")
+                raw_t = "".join(t_el.itertext()) if t_el is not None else ""
+                title = trim_words(scrub_text(raw_t), max_words=32, max_chars=195)
+                url = f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/" if pmid else ""
+                if not title or not _valid_http_url(url):
+                    continue
+                abs_parts = ["".join(el.itertext()).strip() for el in art.findall(".//Abstract/AbstractText")]
+                abstract = trim_words(scrub_text(" ".join(p for p in abs_parts if p)), max_words=240, max_chars=2300)
+                journal = scrub_text((art.findtext(".//Journal/Title") or "").strip())
+                src = f"PubMed ({journal})" if journal else feed.name
+                items.append(
+                    {
+                        "title": title,
+                        "source": trim_words(src, max_words=8, max_chars=78),
+                        "url": url,
+                        "domain": domain,
+                        "topic_key": topic_key,
+                        "tier": feed.tier,
+                        "full_text_allowed": True,
+                        "content_type": "paper",
+                        "is_peer_reviewed_journal": True,
+                        "lang": feed.lang,
+                        "published_at": _parse_published_iso(art.findtext(".//PubDate/Year")),
+                        "snippet": abstract,
+                    }
+                )
+            return feed.id, len(items) > 0, items, "" if items else "0 entries"
+
+        if feed.kind == "openalex":
+            global _LAST_OPENALEX_TS
+            with _OPENALEX_LOCK:
+                elapsed = time.monotonic() - _LAST_OPENALEX_TS
+                if elapsed < 0.14:
+                    time.sleep(0.14 - elapsed)
+                with httpx.Client(
+                    timeout=max(timeout, 14.0),
+                    follow_redirects=True,
+                    headers={"User-Agent": "MorningGazettePublicPool/1.0 (mailto:noreply@example.com)"},
+                ) as client:
+                    resp = client.get(
+                        "https://api.openalex.org/works",
+                        params={
+                            "filter": feed.query,
+                            "sort": "publication_date:desc",
+                            "per-page": max(feed.max_results, 4),
+                            "select": "id,doi,title,publication_date,primary_location,open_access,abstract_inverted_index",
+                        },
+                    )
+                    resp.raise_for_status()
+                    results = resp.json().get("results") or []
+                _LAST_OPENALEX_TS = time.monotonic()
+
+            for work in results[: feed.max_results]:
+                title = trim_words(scrub_text(str(work.get("title") or "")), max_words=32, max_chars=195)
+                if not title or _JOURNAL_BOILERPLATE_RE.search(title):
+                    continue
+                prim = work.get("primary_location") or {}
+                src_name = ((prim.get("source") or {}).get("display_name") or feed.name).strip()
+                oa_url = str((work.get("open_access") or {}).get("oa_url") or "").strip()
+                landing_url = str(prim.get("landing_page_url") or "").strip()
+                doi_url = str(work.get("doi") or "").strip()
+                url = oa_url if _valid_http_url(oa_url) else (landing_url if _valid_http_url(landing_url) else doi_url)
+                if not _valid_http_url(url):
+                    continue
+                raw_abs = _reconstruct_openalex_abstract(work.get("abstract_inverted_index"))
+                abstract = trim_words(scrub_text(raw_abs), max_words=240, max_chars=2300)
+                items.append(
+                    {
+                        "title": title,
+                        "source": trim_words(scrub_text(src_name), max_words=8, max_chars=78),
+                        "url": url,
+                        "domain": domain,
+                        "topic_key": topic_key,
+                        "tier": feed.tier,
+                        "full_text_allowed": True,
+                        "content_type": "paper",
+                        "is_peer_reviewed_journal": True,
+                        "lang": feed.lang,
+                        "published_at": _parse_published_iso(work.get("publication_date")),
+                        "snippet": abstract or f"Peer-reviewed article published in {src_name}.",
+                    }
+                )
+            return feed.id, len(items) > 0, items, "" if items else "0 entries"
+
+    except Exception as exc:
+        return feed.id, False, [], str(exc)[:100]
+
+    return feed.id, False, [], f"unknown kind {feed.kind}"
+
+
+def _cluster_domain_items(raw_items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Stage 1 cross-source clustering within a domain, deduplicating URLs and same-event stories."""
+    # Sort higher-trust & open-text & fresher items first so canonical picks are strongest
+    ordered = sorted(
+        raw_items,
+        key=lambda x: (
+            _TIER_RANK.get(x["tier"], 9),
+            0 if x["full_text_allowed"] else 1,
+            0 if x["snippet"] else 1,
+            x["published_at"] or "",
+        ),
+    )
+
+    clusters: list[tuple[set[str], dict[str, Any]]] = []
+    seen_urls: set[str] = set()
+
+    for item in ordered:
+        url_key = item["url"].split("?")[0].rstrip("/").lower()
+        if url_key in seen_urls:
+            continue
+        seen_urls.add(url_key)
+
+        toks = _title_tokens(item["title"])
+        matched_idx: int | None = None
+        for idx, (c_toks, _) in enumerate(clusters):
+            if _is_same_story(toks, c_toks):
+                matched_idx = idx
+                break
+
+        if matched_idx is not None:
+            canon = clusters[matched_idx][1]
+            if item["source"].lower() != canon["source"].lower():
+                corrob = canon.setdefault("corroborating_sources", [])
+                if len(corrob) < 5 and all(c["source"].lower() != item["source"].lower() for c in corrob):
+                    entry: dict[str, Any] = {
+                        "source": item["source"],
+                        "title": item["title"],
+                        "url": item["url"],
+                    }
+                    if item.get("snippet"):
+                        cap_w = 50 if item.get("full_text_allowed") else 32
+                        s_txt = trim_words(item["snippet"], max_words=cap_w, max_chars=340)
+                        if s_txt:
+                            entry["summary"] = s_txt
+                    corrob.append(entry)
+            continue
+
+        item_id = hashlib.sha256(f"{item['domain']}:{item['url']}".encode("utf-8")).hexdigest()[:12]
+        item_copy = {**item, "id": item_id}
+        clusters.append((toks, item_copy))
+
+    return [c[1] for c in clusters]
+
+
+def _enrich_cross_domain_corroboration(items: list[dict[str, Any]]) -> None:
+    """Link corroborating reputable headlines & verified teasers across all 27 domains."""
+    token_cache = [_title_tokens(it["title"]) for it in items]
+    for i, base in enumerate(items):
+        if base.get("content_type") == "paper":
+            continue
+        corrob = base.setdefault("corroborating_sources", [])
+        if len(corrob) >= 5:
+            continue
+        base_toks = token_cache[i]
+        if len(base_toks) < 3:
+            continue
+        existing_sources = {base["source"].lower()} | {c["source"].lower() for c in corrob}
+        for j, other in enumerate(items):
+            if i == j or other.get("content_type") == "paper":
+                continue
+            if other["source"].lower() in existing_sources:
+                continue
+            if _is_same_story(base_toks, token_cache[j]):
+                entry: dict[str, Any] = {
+                    "source": other["source"],
+                    "title": other["title"],
+                    "url": other["url"],
+                }
+                if other.get("snippet"):
+                    cap_w = 50 if other.get("full_text_allowed") else 32
+                    s_txt = trim_words(other["snippet"], max_words=cap_w, max_chars=340)
+                    if s_txt:
+                        entry["summary"] = s_txt
+                corrob.append(entry)
+                existing_sources.add(other["source"].lower())
+                if len(corrob) >= 5:
+                    break
+        if not corrob:
+            base.pop("corroborating_sources", None)
+
+
+def _fetch_open_access_excerpt(url: str, timeout: float = 5.0) -> str:
+    """Safely fetch and extract 220-260w clean reader excerpt for open-access articles only."""
+    if not url or "news.google.com" in url or "example.org" in url or "example.com" in url:
+        return ""
+    if not _is_safe_public_url(url):
+        return ""
+    try:
+        with httpx.Client(
+            timeout=timeout,
+            follow_redirects=True,
+            headers={"User-Agent": BROWSER_UA, "Accept": "text/html,application/xhtml+xml"},
+        ) as client:
+            resp = client.get(url)
+            if resp.status_code != 200 or not _is_safe_public_url(str(resp.url)):
+                return ""
+            ctype = (resp.headers.get("content-type") or "").lower()
+            if "html" not in ctype:
+                return ""
+            raw_html = resp.text[:260_000]
+        paras, meta_desc = extract_article_paragraphs(raw_html)
+        if paras:
+            joined = " ".join(paras[:5])
+            cleaned = scrub_text(joined)
+            if len(cleaned.split()) >= 35:
+                return trim_words(cleaned, max_words=240, max_chars=2250)
+        if meta_desc:
+            cleaned = scrub_text(meta_desc)
+            if len(cleaned.split()) >= 14:
+                return trim_words(cleaned, max_words=90, max_chars=700)
+    except Exception:
+        return ""
+    return ""
+
+
+def _enrich_open_access_excerpts(
+    items: list[dict[str, Any]],
+    max_per_domain: int = 5,
+    max_total: int = 90,
+    max_workers: int = 12,
+    timeout: float = 5.0,
+) -> int:
+    """Fill thin/empty snippets on open-access (full_text_allowed=True) articles only."""
+    targets: list[dict[str, Any]] = []
+    per_dom: dict[str, int] = {}
+    for it in items:
+        if len(targets) >= max_total:
+            break
+        if not it.get("full_text_allowed") or it.get("content_type") == "paper":
+            continue
+        if "example.org" in it["url"] or "news.google.com" in it["url"]:
+            continue
+        word_cnt = len((it.get("snippet") or "").split())
+        if word_cnt >= 85:
+            continue
+        dom = it["domain"]
+        if per_dom.get(dom, 0) >= max_per_domain:
+            continue
+        per_dom[dom] = per_dom.get(dom, 0) + 1
+        targets.append(it)
+
+    if not targets:
+        return 0
+
+    enriched = 0
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futs = [(it, pool.submit(_fetch_open_access_excerpt, it["url"], timeout)) for it in targets]
+        for it, fut in futs:
+            try:
+                excerpt = fut.result()
+            except Exception:
+                continue
+            if excerpt and len(excerpt.split()) > len((it.get("snippet") or "").split()) + 15:
+                it["snippet"] = excerpt
+                enriched += 1
+    return enriched
+
+
+def _fetch_reputable_angles_for_story(
+    item: dict[str, Any],
+    timeout: float = 5.0,
+) -> list[dict[str, Any]]:
+    """Query free Google News RSS by headline tokens to gather up to 5 reputable outlet headlines."""
+    if "example.org" in item.get("url", ""):
+        return []
+    toks = [
+        t for t in re.findall(r"[A-Za-z0-9][A-Za-z0-9&'-]{2,}", item["title"])
+        if t.lower() not in _STOPWORDS and not t.isdigit()
+    ]
+    if len(toks) < 3:
+        return []
+    # Prefer proper nouns / salient keywords (4-5 words work much better on Google News RSS than 7-word queries)
+    proper = [t for t in toks[1:] if t[0].isupper() and len(t) >= 3]
+    salient = list(dict.fromkeys([toks[0], *proper, *toks]))[:5]
+    query = " ".join(salient)
+    try:
+        with httpx.Client(
+            timeout=timeout,
+            follow_redirects=True,
+            headers={"User-Agent": USER_AGENT},
+        ) as client:
+            resp = client.get(
+                "https://news.google.com/rss/search",
+                params={"q": query, "hl": "en-US", "gl": "US", "ceid": "US:en"},
+            )
+            if resp.status_code != 200:
+                return []
+            parsed = feedparser.parse(resp.text)
+    except Exception:
+        return []
+
+    base_toks = _title_tokens(item["title"])
+    existing_sources = {item["source"].lower()} | {
+        c["source"].lower() for c in (item.get("corroborating_sources") or [])
+    }
+    found: list[dict[str, Any]] = []
+    for entry in parsed.entries[:16]:
+        raw_title = str(entry.get("title") or "")
+        if " - " not in raw_title:
+            continue
+        head, tail = raw_title.rsplit(" - ", 1)
+        src = trim_words(scrub_text(tail), max_words=8, max_chars=78)
+        title = trim_words(scrub_text(head), max_words=32, max_chars=195)
+        url = str(entry.get("link") or "").strip()
+        if not src or not title or not _valid_http_url(url):
+            continue
+        if src.lower() in existing_sources:
+            continue
+        if not _is_reputable_outlet(src):
+            continue
+        cand_toks = _title_tokens(title)
+        shared = len(base_toks & cand_toks)
+        if shared < 2:
+            continue
+        existing_sources.add(src.lower())
+        found.append({"source": src, "title": title, "url": url})
+        if len(found) >= 5:
+            break
+    return found
+
+
+def _enrich_reputable_headline_angles(
+    items: list[dict[str, Any]],
+    max_per_domain: int = 2,
+    max_total: int = 36,
+    max_workers: int = 8,
+    timeout: float = 5.0,
+) -> int:
+    """Augment top wire/thin stories with up to 5 reputable outlet headlines for multi-angle synthesis."""
+    targets: list[dict[str, Any]] = []
+    per_dom: dict[str, int] = {}
+    for it in items:
+        if len(targets) >= max_total:
+            break
+        if it.get("content_type") == "paper" or "example.org" in it.get("url", ""):
+            continue
+        existing = it.get("corroborating_sources") or []
+        if len(existing) >= 3:
+            continue
+        # Prioritize paywalled wires or thin-snippet lead articles
+        if it.get("full_text_allowed") and len((it.get("snippet") or "").split()) >= 110 and len(existing) >= 1:
+            continue
+        dom = it["domain"]
+        if per_dom.get(dom, 0) >= max_per_domain:
+            continue
+        per_dom[dom] = per_dom.get(dom, 0) + 1
+        targets.append(it)
+
+    if not targets:
+        return 0
+
+    added_stories = 0
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futs = [(it, pool.submit(_fetch_reputable_angles_for_story, it, timeout)) for it in targets]
+        for it, fut in futs:
+            try:
+                angles = fut.result()
+            except Exception:
+                continue
+            if not angles:
+                continue
+            corrob = it.setdefault("corroborating_sources", [])
+            existing_src = {it["source"].lower()} | {c["source"].lower() for c in corrob}
+            for ang in angles:
+                if len(corrob) >= 5:
+                    break
+                if ang["source"].lower() not in existing_src:
+                    corrob.append(ang)
+                    existing_src.add(ang["source"].lower())
+            if corrob:
+                added_stories += 1
+    return added_stories
+
+
+def _enforce_size_budget(pool: dict[str, Any], max_gzip_bytes: int = 480_000) -> int:
+    """Ensure gzipped daily_pool.json stays strictly below max_gzip_bytes."""
+    def _gzip_len() -> int:
+        raw = json.dumps(pool, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        return len(gzip.compress(raw, compresslevel=9))
+
+    size = _gzip_len()
+    if size <= max_gzip_bytes:
+        return size
+
+    # Pass 1: cap tier_3_wire items per domain to 4
+    by_dom: dict[str, list[dict[str, Any]]] = {}
+    for it in pool["items"]:
+        by_dom.setdefault(it["domain"], []).append(it)
+    trimmed: list[dict[str, Any]] = []
+    for dom, dom_items in by_dom.items():
+        wire_cnt = 0
+        for it in dom_items:
+            if it["tier"] == "tier_3_wire":
+                wire_cnt += 1
+                if wire_cnt > 4:
+                    continue
+            trimmed.append(it)
+    pool["items"] = trimmed
+    pool["stats"]["item_count"] = len(pool["items"])
+    size = _gzip_len()
+    if size <= max_gzip_bytes:
+        return size
+
+    # Pass 2: progressively tighten per-domain cap and word caps
+    for max_per_dom, snip_w, pod_w in [(12, 140, 1200), (10, 110, 900), (8, 85, 650), (6, 65, 450)]:
+        by_dom = {}
+        for it in pool["items"]:
+            bucket = by_dom.setdefault(it["domain"], [])
+            if len(bucket) < max_per_dom:
+                it["snippet"] = trim_words(it["snippet"], max_words=snip_w, max_chars=1200)
+                bucket.append(it)
+        pool["items"] = [it for bucket in by_dom.values() for it in bucket]
+        for pod in pool["podcasts"]:
+            pod["transcript_excerpt"] = trim_words(pod["transcript_excerpt"], max_words=pod_w, max_chars=9000)
+        pool["stats"]["item_count"] = len(pool["items"])
+        pool["stats"]["podcast_count"] = len(pool["podcasts"])
+        size = _gzip_len()
+        if size <= max_gzip_bytes:
+            return size
+
+    return size
+
+
+def _load_sensitive_identifiers(project_root: Path = PROJECT_ROOT) -> list[str]:
+    """Collect strictly sensitive personal identifiers from local config.yaml/.env (if present) without public city names."""
+    sensitive: list[str] = []
+    cfg_path = project_root / "config.yaml"
+    if cfg_path.exists():
+        try:
+            raw = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
+            for r in raw.get("readers") or []:
+                if not isinstance(r, dict):
+                    continue
+                for key in ("gmail_address", "kindle_email", "email", "address", "home_address", "street"):
+                    val = str(r.get(key) or "").strip()
+                    if len(val) >= 6:
+                        sensitive.append(val)
+            printer = raw.get("printer") or {}
+            if isinstance(printer, dict):
+                pname = str(printer.get("name") or "").strip()
+                if len(pname) >= 6:
+                    sensitive.append(pname)
+        except Exception:
+            pass
+
+    env_path = project_root / ".env"
+    if env_path.exists():
+        try:
+            for line in env_path.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                _, val = line.split("=", 1)
+                val = val.strip().strip("\"'")
+                if len(val) >= 12:
+                    sensitive.append(val)
+        except Exception:
+            pass
+
+    return sensitive
+
+
+def run_pii_and_secret_guard(serialized_json: str, project_root: Path = PROJECT_ROOT) -> list[str]:
+    """Scan serialized JSON for emails, local paths, secret tokens, and local config secrets."""
+    violations: list[str] = []
+    if m := _EMAIL_RE.search(serialized_json):
+        violations.append(f"Email address detected: {m.group(0)}")
+    if m := _UNIX_PATH_RE.search(serialized_json):
+        violations.append(f"Local Unix path detected: {m.group(0)}")
+    if m := _WIN_PATH_RE.search(serialized_json):
+        violations.append(f"Local Windows path detected: {m.group(0)}")
+    if m := _SECRET_RE.search(serialized_json):
+        violations.append(f"Secret token pattern detected: {m.group(0)[:10]}...")
+
+    lower_blob = serialized_json.lower()
+    for ident in _load_sensitive_identifiers(project_root):
+        if ident.lower() in lower_blob:
+            violations.append(f"Sensitive local identifier leaked (len={len(ident)})")
+    return violations
+
+
+def build_sources_catalog(
+    sources_path: Path = SOURCES_PATH,
+    podcasts_path: Path = PODCASTS_PATH,
+) -> dict[str, Any]:
+    """Build read-only allowlisted sources_catalog.json for Layer 2 PWA & M6 patch validator."""
+    topics, _ = load_sources_registry(sources_path)
+    podcasts = load_podcasts_registry(podcasts_path)
+    domains = list_domains(sources_path)
+
+    catalog_domains: dict[str, Any] = {}
+    allowed_source_ids: set[str] = set()
+    for dom_slug, dom_info in domains.items():
+        sources_list: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
+        for t_key in dom_info["topic_keys"]:
+            pack = topics.get(t_key)
+            if not pack:
+                continue
+            for f in pack.feeds:
+                if f.id in seen_ids:
+                    continue
+                seen_ids.add(f.id)
+                allowed_source_ids.add(f.id)
+                sources_list.append(
+                    {
+                        "id": f.id,
+                        "name": f.name,
+                        "kind": f.kind,
+                        "tier": f.tier,
+                        "full_text_allowed": f.full_text_allowed,
+                    }
+                )
+        catalog_domains[dom_slug] = {
+            "label": dom_info["label"],
+            "topic_keys": dom_info["topic_keys"],
+            "sources": sources_list,
+        }
+
+    pod_entries: list[dict[str, Any]] = []
+    for p in podcasts:
+        allowed_source_ids.add(p.id)
+        pod_entries.append(
+            {
+                "id": p.id,
+                "name": p.name,
+                "domains": list(p.domains),
+                "tier": p.tier,
+            }
+        )
+
+    return {
+        "schema_version": "1.0",
+        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
+        "allowed_domain_ids": sorted(catalog_domains),
+        "allowed_source_ids": sorted(allowed_source_ids),
+        "domains": catalog_domains,
+        "podcasts": pod_entries,
+    }
+
+
+def build_public_pool(
+    output_path: Path,
+    catalog_output_path: Path | None = None,
+    max_workers: int = 16,
+    timeout: float = 10.0,
+) -> dict[str, Any]:
+    """Fetch public topics + podcasts, sanitize, cluster, validate, and write daily_pool.json."""
+    reg_summary = validate_registries(SOURCES_PATH, PODCASTS_PATH)
+    topics, _ = load_sources_registry(SOURCES_PATH)
+    podcasts = load_podcasts_registry(PODCASTS_PATH)
+    domains = list_domains(SOURCES_PATH)
+
+    now_utc = dt.datetime.now(dt.timezone.utc)
+    today = now_utc.date()
+
+    # Build deduplicated public feed tasks (topics only; NEVER auxiliary personal feeds)
+    tasks: list[tuple[SourceFeed, str, str]] = []
+    seen_feed_urls: set[str] = set()
+    for t_key, pack in topics.items():
+        primary_domain = pack.domains[0] if pack.domains else t_key
+        for f in pack.feeds:
+            dedup_key = f"{f.kind}:{f.url or f.query}"
+            if dedup_key in seen_feed_urls:
+                continue
+            seen_feed_urls.add(dedup_key)
+            tasks.append((f, t_key, primary_domain))
+
+    ok_feeds = 0
+    failed_feeds = 0
+    items_by_domain: dict[str, list[dict[str, Any]]] = {}
+
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futures = [pool.submit(_fetch_public_feed, f, t_key, dom, timeout) for f, t_key, dom in tasks]
+        for (f, _, dom), fut in zip(tasks, futures):
+            fid, ok, fetched_items, err = fut.result()
+            if ok:
+                ok_feeds += 1
+                items_by_domain.setdefault(dom, []).extend(fetched_items)
+            else:
+                failed_feeds += 1
+                print(f"  [warn] Feed {fid} failed/empty: {err}", file=sys.stderr)
+
+    clustered_items: list[dict[str, Any]] = []
+    for dom in sorted(items_by_domain):
+        clustered_items.extend(_cluster_domain_items(items_by_domain[dom]))
+
+    # Cross-domain corroboration + open-access full excerpt extraction + reputable multi-angle headlines
+    _enrich_cross_domain_corroboration(clustered_items)
+    oa_enriched = _enrich_open_access_excerpts(
+        clustered_items,
+        max_workers=min(12, max_workers),
+        timeout=min(timeout, 5.5),
+    )
+    angle_enriched = _enrich_reputable_headline_angles(
+        clustered_items,
+        max_workers=min(8, max_workers),
+        timeout=min(timeout, 5.5),
+    )
+    if oa_enriched or angle_enriched:
+        print(
+            f"  [enrich] open-access excerpts={oa_enriched}, multi-outlet headline angles={angle_enriched}",
+            file=sys.stderr,
+        )
+
+    # Fetch podcasts concurrently with fault tolerance
+    pod_items: list[dict[str, Any]] = []
+    seen_urls: set[str] = set()
+    seen_titles: set[str] = set()
+    with ThreadPoolExecutor(max_workers=min(8, max_workers)) as pool:
+        pod_futs = [pool.submit(_fetch_one_podcast, pod, today, seen_urls, seen_titles) for pod in podcasts]
+        for pod, fut in zip(podcasts, pod_futs):
+            try:
+                ep = fut.result()
+            except Exception as exc:
+                print(f"  [warn] Podcast {pod.id} failed: {exc}", file=sys.stderr)
+                continue
+            if ep is None or not _valid_http_url(ep.url):
+                continue
+            excerpt = trim_words(scrub_text(ep.transcript_text), max_words=1500, max_chars=11500)
+            pod_uid = hashlib.sha256(f"{ep.podcast_id}:{ep.url}".encode("utf-8")).hexdigest()[:12]
+            clean_title = trim_words(scrub_text(ep.title), max_words=32, max_chars=195)
+            clean_pod_name = trim_words(scrub_text(ep.podcast_name), max_words=10, max_chars=96)
+            guest = _extract_podcast_guest(clean_title, excerpt, clean_pod_name)
+            pod_topics = _extract_podcast_topics(clean_title, excerpt, list(ep.domains))
+            pod_entry: dict[str, Any] = {
+                "id": pod_uid,
+                "podcast_id": ep.podcast_id,
+                "podcast_name": clean_pod_name,
+                "title": clean_title,
+                "url": ep.url,
+                "domains": list(ep.domains),
+                "tier": ep.tier,
+                "published_at": _parse_published_iso(ep.published_at),
+                "transcript_source": ep.transcript_source,
+                "transcript_excerpt": excerpt,
+                "youtube_video_id": ep.youtube_video_id or "",
+                "audio_url": ep.audio_url if _valid_http_url(ep.audio_url) else "",
+                "topics": pod_topics,
+            }
+            if guest:
+                pod_entry["guest"] = guest
+            pod_items.append(pod_entry)
+
+    market_quotes = _fetch_market_quotes_batch(max_workers=min(12, max_workers))
+    if market_quotes:
+        print(f"  [markets] fetched {len(market_quotes)} daily watchlist quotes", file=sys.stderr)
+
+    pool_data: dict[str, Any] = {
+        "schema_version": "1.0",
+        "generated_at": now_utc.isoformat().replace("+00:00", "Z"),
+        "date": today.isoformat(),
+        "domains": domains,
+        "items": clustered_items,
+        "podcasts": pod_items,
+        "market_quotes": market_quotes,
+        "stats": {
+            "feed_count": len(tasks),
+            "ok_feeds": ok_feeds,
+            "failed_feeds": failed_feeds,
+            "item_count": len(clustered_items),
+            "podcast_count": len(pod_items),
+            "domain_count": len(domains),
+        },
+    }
+
+    gzip_bytes = _enforce_size_budget(pool_data, max_gzip_bytes=480_000)
+    if gzip_bytes >= 512_000:
+        raise RuntimeError(f"Gzipped daily_pool.json exceeds 500 KB budget: {gzip_bytes} bytes")
+
+    # Validate against Draft 2020-12 schema
+    schema = json.loads(DAILY_POOL_SCHEMA_PATH.read_text(encoding="utf-8"))
+    Draft202012Validator(schema, format_checker=FormatChecker()).validate(pool_data)
+
+    serialized = json.dumps(pool_data, ensure_ascii=False, separators=(",", ":"))
+
+    # Strict PII / secret guard
+    violations = run_pii_and_secret_guard(serialized, PROJECT_ROOT)
+    if violations:
+        raise RuntimeError("PII/secret guard failed: " + "; ".join(violations))
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(serialized, encoding="utf-8")
+
+    cat_path = catalog_output_path or (output_path.parent / "sources_catalog.json")
+    catalog = build_sources_catalog(SOURCES_PATH, PODCASTS_PATH)
+    cat_serialized = json.dumps(catalog, ensure_ascii=False, indent=2)
+    cat_violations = run_pii_and_secret_guard(cat_serialized, PROJECT_ROOT)
+    if cat_violations:
+        raise RuntimeError("PII/secret guard failed on sources_catalog.json: " + "; ".join(cat_violations))
+    cat_path.parent.mkdir(parents=True, exist_ok=True)
+    cat_path.write_text(cat_serialized, encoding="utf-8")
+
+    return {
+        "registries": reg_summary,
+        "output": str(output_path),
+        "catalog_output": str(cat_path),
+        "raw_bytes": len(serialized.encode("utf-8")),
+        "gzip_bytes": gzip_bytes,
+        "stats": pool_data["stats"],
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Build compact, schema-validated, PII-free daily_pool.json for Layer 2 Morning Gazette.",
+    )
+    parser.add_argument(
+        "--output",
+        default="web/public/daily_pool.json",
+        help="Path to write daily_pool.json (default: web/public/daily_pool.json)",
+    )
+    parser.add_argument(
+        "--catalog-output",
+        default=None,
+        help="Optional path for sources_catalog.json (defaults to sibling of --output)",
+    )
+    parser.add_argument("--max-workers", type=int, default=16, help="Max concurrent feed fetch workers")
+    parser.add_argument("--timeout", type=float, default=10.0, help="Per-feed HTTP timeout in seconds")
+    args = parser.parse_args(argv)
+
+    out_path = Path(args.output)
+    if not out_path.is_absolute():
+        out_path = PROJECT_ROOT / out_path
+    cat_path = Path(args.catalog_output) if args.catalog_output else None
+    if cat_path and not cat_path.is_absolute():
+        cat_path = PROJECT_ROOT / cat_path
+
+    summary = build_public_pool(
+        output_path=out_path,
+        catalog_output_path=cat_path,
+        max_workers=args.max_workers,
+        timeout=args.timeout,
+    )
+    print(
+        f"Built {summary['output']} ({summary['gzip_bytes']:,} B gzipped / {summary['raw_bytes']:,} B raw) | "
+        f"items={summary['stats']['item_count']}, podcasts={summary['stats']['podcast_count']}, "
+        f"domains={summary['stats']['domain_count']}, feeds={summary['stats']['ok_feeds']}/{summary['stats']['feed_count']} OK"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

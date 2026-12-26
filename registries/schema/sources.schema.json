@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://morning-gazette.local/schema/sources.schema.json",
+  "title": "Morning Gazette Sources Registry",
+  "type": "object",
+  "required": ["version", "topics"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "domains": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9_]+$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["label"],
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "topics": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z0-9_]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/TopicPack"
+      }
+    },
+    "auxiliary": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9_]+$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "$ref": "#/$defs/FeedEntry"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "TopicPack": {
+      "type": "object",
+      "required": ["label", "domains", "feeds"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "domains": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          }
+        },
+        "feeds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/FeedEntry"
+          }
+        }
+      }
+    },
+    "FeedEntry": {
+      "type": "object",
+      "required": ["id", "name", "kind", "tier", "full_text_allowed", "lang"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["rss", "arxiv", "biorxiv", "pubmed", "openalex"]
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["tier_1_primary", "tier_2_trade", "tier_3_wire"]
+        },
+        "full_text_allowed": {
+          "type": "boolean"
+        },
+        "lang": {
+          "type": "string",
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1
+        },
+        "max_results": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "sub_category": {
+          "type": "string"
+        },
+        "cap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "content_type": {
+          "type": "string",
+          "enum": ["article", "paper"]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "kind": { "const": "rss" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["url"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "enum": ["arxiv", "biorxiv", "pubmed", "openalex"] } },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["query"]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="The Morning Gazette">
+  <rect width="512" height="512" rx="64" fill="#f6f5f0" stroke="#141413" stroke-width="24" />
+  <rect x="52" y="56" width="408" height="400" fill="#ffffff" stroke="#141413" stroke-width="14" />
+  <line x1="80" y1="116" x2="432" y2="116" stroke="#141413" stroke-width="18" />
+  <line x1="80" y1="142" x2="432" y2="142" stroke="#141413" stroke-width="6" />
+  <text x="256" y="256" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="148" fill="#141413">MG</text>
+  <line x1="80" y1="306" x2="432" y2="306" stroke="#141413" stroke-width="8" />
+  <rect x="84" y="336" width="156" height="22" fill="#141413" />
+  <rect x="84" y="376" width="156" height="14" fill="#555550" />
+  <rect x="84" y="404" width="124" height="14" fill="#555550" />
+  <rect x="272" y="336" width="156" height="82" fill="none" stroke="#141413" stroke-width="8" />
+  <line x1="292" y1="364" x2="408" y2="364" stroke="#141413" stroke-width="10" />
+  <line x1="292" y1="390" x2="386" y2="390" stroke="#555550" stroke-width="8" />
+</svg>

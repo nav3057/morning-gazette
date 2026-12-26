@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://morning-gazette.local/schema/podcasts.schema.json",
+  "title": "Morning Gazette Podcasts Registry",
+  "type": "object",
+  "required": ["version", "podcasts"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "podcasts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/PodcastEntry"
+      }
+    }
+  },
+  "$defs": {
+    "PodcastEntry": {
+      "type": "object",
+      "required": ["id", "name", "domains", "rss_url", "tier", "max_age_days"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "domains": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          }
+        },
+        "rss_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "youtube_channel_id": {
+          "type": "string",
+          "pattern": "^(|UC[A-Za-z0-9_-]{20,})$"
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["tier_1_primary", "tier_2_trade", "tier_3_wire"]
+        },
+        "max_age_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        }
+      }
+    }
+  }
+}
