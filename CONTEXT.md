@@ -31,5 +31,5 @@
   - *`dashboard.py` line map:* helpers/audio/podcast RSS `L39-382`, HTML shell `L383-548`, Pages 1–5 `L549-1016`, reader/leisure/archive/feedback `L1017-1187`, `GazetteHandler` & `run_dashboard` `L1188-1494`.
 - **Paused legacy print modules** (keep untouched unless working on print): `renderer.py`, `optimizer.py`, `printer.py`, `scheduler.py`, `ai_editor.py`, `puzzles.py`, `templates/broadsheet.html`.
 
-## Tests (`tests/` — 30 tests)
+## Tests (`tests/` — 31 tests)
 `uv run pytest -q` covers schemas/registries, editorial pipeline, rendering, audio briefs, history learner, public pool & red-team security, and strict privacy hygiene.

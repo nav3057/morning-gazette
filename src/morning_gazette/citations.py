@@ -19,10 +19,12 @@ from typing import Any
 # Matches [[...]] containing one or more comma-separated refs like "1" or "semiconductors:2"
 _CITE_BLOCK_RE = re.compile(r"\[\[([^\[\]]+)\]\]")
 _REF_ITEM_RE = re.compile(r"^(?:([a-z0-9_]+)\s*:\s*)?(\d+)$", re.IGNORECASE)
+_XML_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 
 
 def _esc(val: Any) -> str:
-    return html.escape(str(val or ""), quote=True)
+    cleaned = _XML_CTRL_RE.sub("", str(val or ""))
+    return html.escape(cleaned, quote=True)
 
 
 def _safe_http_url(raw: Any) -> str:
@@ -194,7 +196,7 @@ def render_cited_paragraphs(
                     )
                 else:
                     orig_links.append(f'<a class="cite-orig" href="{_esc(c_url)}">{_esc(c_src)}</a>')
-        orig_part = (" &middot; " + " &middot; ".join(orig_links)) if orig_links else ""
+        orig_part = (" &#183; " + " &#183; ".join(orig_links)) if orig_links else ""
         items_html.append(
             f'<p class="cite-item">'
             f'<strong>[{num}]</strong> '

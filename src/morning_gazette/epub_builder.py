@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import datetime as dt
 import html
+import html.entities
 import re
 import shutil
 import subprocess
@@ -242,8 +243,28 @@ blockquote {
 """.strip()
 
 
+_XML_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+_XML_BUILTIN_ENTITIES = {"amp", "lt", "gt", "quot", "apos"}
+_NAMED_ENTITY_RE = re.compile(r"&([A-Za-z][A-Za-z0-9]+);")
+
+
 def _esc(val: Any) -> str:
-    return html.escape(str(val or ""), quote=True)
+    cleaned = _XML_CTRL_RE.sub("", str(val or ""))
+    return html.escape(cleaned, quote=True)
+
+
+def _html_named_entities_to_numeric(text: str) -> str:
+    """Convert HTML4/5 named entities (e.g. &nbsp;, &mdash;) into strict-XML numeric references."""
+    def _repl(match: re.Match[str]) -> str:
+        name = match.group(1)
+        if name in _XML_BUILTIN_ENTITIES:
+            return match.group(0)
+        cp = html.entities.name2codepoint.get(name)
+        if cp is not None:
+            return f"&#{cp};"
+        return f"&amp;{name};"
+
+    return _NAMED_ENTITY_RE.sub(_repl, _XML_CTRL_RE.sub("", text))
 
 
 def _safe_http_url(raw: Any) -> str:
@@ -295,13 +316,13 @@ def _render_page1_front(edition: dict[str, Any]) -> str:
 <div id="front">
   <div class="masthead">
     <p class="m-title">{_esc(edition.get('title', 'THE MORNING GAZETTE'))}</p>
-    <p class="m-date">{_esc(edition.get('date_display', edition.get('date', '')))} &middot; {_esc(edition.get('edition_label', 'Morning Edition'))}</p>
+    <p class="m-date">{_esc(edition.get('date_display', edition.get('date', '')))} &#183; {_esc(edition.get('edition_label', 'Morning Edition'))}</p>
   </div>
   <p class="kicker">Editorial Morning Summary</p>
   <p class="headline">{_esc(brief.get('headline', 'Today at a Glance'))}</p>
   {para_html}
   {sources_html}
-  {_nav_bar('<span>Page 1 &middot; Editorial Brief</span>', '<a class="ul" href="p2_hub.xhtml">Sections Hub &rarr;</a>', is_footer=True)}
+  {_nav_bar('<span>Page 1 &#183; Editorial Brief</span>', '<a class="ul" href="p2_hub.xhtml">Sections Hub &#8594;</a>', is_footer=True)}
 </div>
 """
     return _wrap_xhtml(f"{edition.get('title')} — Editorial Brief", body)
@@ -316,22 +337,22 @@ def _render_page2_hub(edition: dict[str, Any]) -> str:
     if w:
         w_bits.append(
             f"<strong>{_esc(w.get('location'))}:</strong> {_esc(w.get('current_temp'))}{_esc(w.get('unit_symbol', '°'))} "
-            f"{_esc(w.get('condition'))} ({_esc(w.get('high'))}&deg;/{_esc(w.get('low'))}&deg;)"
+            f"{_esc(w.get('condition'))} ({_esc(w.get('high'))}&#176;/{_esc(w.get('low'))}&#176;)"
         )
     if sw:
         w_bits.append(
             f"<strong>{_esc(sw.get('location'))}:</strong> {_esc(sw.get('current_temp'))}{_esc(sw.get('unit_symbol', '°'))} "
-            f"{_esc(sw.get('condition'))} ({_esc(sw.get('high'))}&deg;/{_esc(sw.get('low'))}&deg;)"
+            f"{_esc(sw.get('condition'))} ({_esc(sw.get('high'))}&#176;/{_esc(sw.get('low'))}&#176;)"
         )
     quotes = edition.get("stock_quotes") or []
-    m_bits = " &middot; ".join(
+    m_bits = " &#183; ".join(
         f"<strong>{_esc(q.get('symbol'))}</strong> {_esc(q.get('price'))} ({_esc(q.get('change_pct'))})"
         for q in quotes[:6]
     )
 
     info_lines = []
     if w_bits:
-        info_lines.append(f"<p><strong>Weather:</strong> {' &bull; '.join(w_bits)}</p>")
+        info_lines.append(f"<p><strong>Weather:</strong> {' &#8226; '.join(w_bits)}</p>")
     if m_bits:
         info_lines.append(f"<p><strong>Markets:</strong> {m_bits}</p>")
     info_strip = f'<div class="info-strip">{"".join(info_lines)}</div>' if info_lines else ""
@@ -341,10 +362,10 @@ def _render_page2_hub(edition: dict[str, Any]) -> str:
     pages_html: list[str] = []
 
     for page_idx, chunk in enumerate(chunks, 1):
-        cls = "page-break" if page_idx > 1 else ""
+        cls_attr = ' class="page-break"' if page_idx > 1 else ""
         page_label = f"Sections Hub ({page_idx}/{len(chunks)})" if len(chunks) > 1 else "Sections Hub"
         top_nav = _nav_bar(
-            '<a class="ul" href="p1_front.xhtml">&larr; Editorial Brief</a>',
+            '<a class="ul" href="p1_front.xhtml">&#8592; Editorial Brief</a>',
             f"<span>{page_label}</span>",
         )
 
@@ -363,29 +384,32 @@ def _render_page2_hub(edition: dict[str, Any]) -> str:
                     f'<p class="box-kicker">{_esc(badge)}</p>'
                     f'<p class="box-head"><a href="{_esc(href)}">{_esc(sec["title"])}</a></p>'
                     f'<p class="box-hook"><a href="{_esc(href)}">{_esc(teaser)}</a></p>'
-                    f'<p class="box-cta"><a class="ul" href="{_esc(href)}">Open &rarr;</a></p>'
+                    f'<p class="box-cta"><a class="ul" href="{_esc(href)}">Open &#8594;</a></p>'
                     "</td>"
                 )
             if len(tds) == 1:
-                tds.append('<td class="box-cell" style="border:1.5px solid #000000; padding:6px;">&nbsp;</td>')
+                tds.append('<td class="box-cell" style="border:1.5px solid #000000; padding:6px;">&#160;</td>')
             rows_html.append(f"<tr>{''.join(tds)}</tr>")
 
+        if not rows_html:
+            rows_html.append('<tr><td class="box-cell" colspan="2">No sections available.</td></tr>')
+
         next_hub = (
-            f'<a class="ul" href="#hub-{page_idx + 1}">Next Sections &rarr;</a>'
+            f'<a class="ul" href="#hub-{page_idx + 1}">Next Sections &#8594;</a>'
             if page_idx < len(chunks)
-            else f'<a class="ul" href="sec_{sections[0]["slug"]}.xhtml">Start Section 1 &rarr;</a>' if sections else ""
+            else f'<a class="ul" href="sec_{sections[0]["slug"]}.xhtml">Start Section 1 &#8594;</a>' if sections else ""
         )
         foot_nav = _nav_bar(
-            '<a class="ul" href="p1_front.xhtml">&larr; Front Brief</a>',
+            '<a class="ul" href="p1_front.xhtml">&#8592; Front Brief</a>',
             next_hub,
             is_footer=True,
         )
 
         pages_html.append(
-            f'<div class="{cls}" id="hub-{page_idx}">\n'
+            f'<div{cls_attr} id="hub-{page_idx}">\n'
             f"  {top_nav}\n"
             f"  {info_strip if page_idx == 1 else ''}\n"
-            f'  <table class="grid2x3" border="1" cellspacing="0" cellpadding="6"><tbody>{"".join(rows_html)}</tbody></table>\n'
+            f'  <table class="grid2x3" style="width:100%; border-collapse:collapse;"><tbody>{"".join(rows_html)}</tbody></table>\n'
             f"  {foot_nav}\n"
             "</div>"
         )
@@ -410,18 +434,18 @@ def _render_news_section(
     )
 
     p3_top = _nav_bar(
-        '<a class="ul" href="p1_front.xhtml">&larr; Front</a> &middot; <a class="ul" href="p2_hub.xhtml">Sections</a>',
+        '<a class="ul" href="p1_front.xhtml">&#8592; Front</a> &#183; <a class="ul" href="p2_hub.xhtml">Sections</a>',
         f"<span>{_esc(sec['title'])}</span>",
     )
     p3_foot = _nav_bar(
-        '<a class="ul" href="p2_hub.xhtml">&larr; All Sections</a>',
-        f'<a class="ul" href="#grid-1">Browse {len(articles)} Stories Grid &rarr;</a>',
+        '<a class="ul" href="p2_hub.xhtml">&#8592; All Sections</a>',
+        f'<a class="ul" href="#grid-1">Browse {len(articles)} Stories Grid &#8594;</a>',
         is_footer=True,
     )
     parts.append(
         f'<div id="sec-brief">\n'
         f"  {p3_top}\n"
-        f'  <p class="kicker">Section Editorial &middot; {_esc(sec["title"])}</p>\n'
+        f'  <p class="kicker">Section Editorial &#183; {_esc(sec["title"])}</p>\n'
         f'  <p class="headline">{_esc(ed_headline)}</p>\n'
         f'  <p class="byline">{_esc(sec.get("subtitle", ""))}</p>\n'
         f"  {ed_para_html}\n"
@@ -435,9 +459,13 @@ def _render_news_section(
     for g_idx, chunk in enumerate(story_chunks, 1):
         start_num = (g_idx - 1) * 6 + 1
         end_num = start_num + len(chunk) - 1
-        range_lbl = f"{_esc(sec['title'])} ({start_num}&ndash;{end_num} of {len(articles)})"
+        range_lbl = (
+            f"{_esc(sec['title'])} ({start_num}&#8211;{end_num} of {len(articles)})"
+            if chunk
+            else f"{_esc(sec['title'])} (0 of 0)"
+        )
         p4_top = _nav_bar(
-            '<a class="ul" href="p1_front.xhtml">&larr; Front</a> &middot; <a class="ul" href="#sec-brief">Section Brief</a> &middot; <a class="ul" href="p2_hub.xhtml">Sections</a>',
+            '<a class="ul" href="p1_front.xhtml">&#8592; Front</a> &#183; <a class="ul" href="#sec-brief">Section Brief</a> &#183; <a class="ul" href="p2_hub.xhtml">Sections</a>',
             f"<span>{range_lbl}</span>",
         )
 
@@ -452,19 +480,19 @@ def _render_news_section(
                 src = art.get("source") or "News"
                 ctype = art.get("content_type") or "article"
                 is_ob = bool(art.get("is_outside_bubble"))
-                ob_tag = " &middot; OUTSIDE YOUR BUBBLE" if is_ob else ""
+                ob_tag = " &#183; OUTSIDE YOUR BUBBLE" if is_ob else ""
                 if ctype == "podcast_brief":
-                    kicker_txt = f'#{art["index"]} &middot; PODCAST BRIEF{ob_tag} &middot; {_esc(src)}'
-                    cta_txt = "Brief &rarr;"
+                    kicker_txt = f'#{art["index"]} &#183; PODCAST BRIEF{ob_tag} &#183; {_esc(src)}'
+                    cta_txt = "Brief &#8594;"
                 elif ctype == "paper":
-                    kicker_txt = f'#{art["index"]} &middot; PAPER{ob_tag} &middot; {_esc(src)}'
-                    cta_txt = "Paper &rarr;"
+                    kicker_txt = f'#{art["index"]} &#183; PAPER{ob_tag} &#183; {_esc(src)}'
+                    cta_txt = "Paper &#8594;"
                 elif art.get("is_wire_only"):
-                    kicker_txt = f'#{art["index"]} &middot; WIRE{ob_tag} &middot; {_esc(src)}'
-                    cta_txt = "Wire &rarr;"
+                    kicker_txt = f'#{art["index"]} &#183; WIRE{ob_tag} &#183; {_esc(src)}'
+                    cta_txt = "Wire &#8594;"
                 else:
-                    kicker_txt = f'#{art["index"]}{ob_tag} &middot; {_esc(src)}'
-                    cta_txt = "Read &rarr;"
+                    kicker_txt = f'#{art["index"]}{ob_tag} &#183; {_esc(src)}'
+                    cta_txt = "Read &#8594;"
                 tds.append(
                     '<td class="box-cell" style="border:1.5px solid #000000; padding:6px;">'
                     f'<p class="box-kicker">{kicker_txt}</p>'
@@ -474,23 +502,26 @@ def _render_news_section(
                     "</td>"
                 )
             if len(tds) == 1:
-                tds.append('<td class="box-cell" style="border:1.5px solid #000000; padding:6px;">&nbsp;</td>')
+                tds.append('<td class="box-cell" style="border:1.5px solid #000000; padding:6px;">&#160;</td>')
             rows_html.append(f"<tr>{''.join(tds)}</tr>")
 
+        if not rows_html:
+            rows_html.append('<tr><td class="box-cell" colspan="2">No stories in this section today.</td></tr>')
+
         right_foot = (
-            f'<a class="ul" href="#grid-{g_idx + 1}">Stories {end_num + 1}&ndash;{min(len(articles), end_num + 6)} &rarr;</a>'
+            f'<a class="ul" href="#grid-{g_idx + 1}">Stories {end_num + 1}&#8211;{min(len(articles), end_num + 6)} &#8594;</a>'
             if g_idx < len(story_chunks)
-            else (f'<a class="ul" href="sec_{next_sec["slug"]}.xhtml">Next: {_esc(next_sec["title"])} &rarr;</a>' if next_sec else '<a class="ul" href="p2_hub.xhtml">Back to Sections &rarr;</a>')
+            else (f'<a class="ul" href="sec_{next_sec["slug"]}.xhtml">Next: {_esc(next_sec["title"])} &#8594;</a>' if next_sec else '<a class="ul" href="p2_hub.xhtml">Back to Sections &#8594;</a>')
         )
         p4_foot = _nav_bar(
-            '<a class="ul" href="#sec-brief">&larr; Section Brief</a> &middot; <a class="ul" href="p2_hub.xhtml">Sections</a>',
+            '<a class="ul" href="#sec-brief">&#8592; Section Brief</a> &#183; <a class="ul" href="p2_hub.xhtml">Sections</a>',
             right_foot,
             is_footer=True,
         )
         parts.append(
             f'<div class="page-break" id="grid-{g_idx}">\n'
             f"  {p4_top}\n"
-            f'  <table class="grid2x3" border="1" cellspacing="0" cellpadding="6"><tbody>{"".join(rows_html)}</tbody></table>\n'
+            f'  <table class="grid2x3" style="width:100%; border-collapse:collapse;"><tbody>{"".join(rows_html)}</tbody></table>\n'
             f"  {p4_foot}\n"
             "</div>"
         )
@@ -505,7 +536,7 @@ def _render_news_section(
         pb = art.get("podcast_brief") if ctype == "podcast_brief" else None
         is_wire = bool(art.get("is_wire_only"))
         is_ob = bool(art.get("is_outside_bubble"))
-        ob_kicker = " &middot; OUTSIDE YOUR BUBBLE" if is_ob else ""
+        ob_kicker = " &#183; OUTSIDE YOUR BUBBLE" if is_ob else ""
         why_selected = (art.get("why_selected") or "").strip()
         why_html = (
             f'  <p class="orig-line"><strong>Why Selected:</strong> {_esc(why_selected)}</p>\n'
@@ -523,15 +554,15 @@ def _render_news_section(
                 "show_notes": "Show Notes Brief",
             }
             tr_lbl = tr_label_map.get(str(pb.get("transcript_source") or ""), "Transcript Brief")
-            kicker_line = f'{_esc(sec["title"])} &middot; PODCAST BRIEF{ob_kicker}'
-            byline_line = f'{_esc(pb.get("podcast_name") or src)} &middot; {_esc(tr_lbl)}'
+            kicker_line = f'{_esc(sec["title"])} &#183; PODCAST BRIEF{ob_kicker}'
+            byline_line = f'{_esc(pb.get("podcast_name") or src)} &#183; {_esc(tr_lbl)}'
             tk_items = "\n".join(
                 f'<p class="body-p"><strong>{i}.</strong> {_esc(t)}</p>'
                 for i, t in enumerate((pb.get("takeaways") or []), 1)
                 if t
             )
             q_html = (
-                f'<blockquote>&ldquo;{_esc(pb.get("verbatim_quote"))}&rdquo;</blockquote>'
+                f'<blockquote><p>&#8220;{_esc(pb.get("verbatim_quote"))}&#8221;</p></blockquote>'
                 if pb.get("verbatim_quote")
                 else ""
             )
@@ -540,13 +571,13 @@ def _render_news_section(
             j_topic = pb.get("jump_topic") or "Key segment"
             j_html = (
                 f'<p class="orig-line"><strong>Jump to Timestamp:</strong> '
-                f'<a class="ul" href="{_esc(j_url)}">&#9654; {_esc(j_ts)} &mdash; {_esc(j_topic)} &rarr;</a></p>'
+                f'<a class="ul" href="{_esc(j_url)}">&#9654; {_esc(j_ts)} &#8212; {_esc(j_topic)} &#8594;</a></p>'
                 if j_url
                 else ""
             )
             para_html = (
                 f'<p class="body-p"><strong>Guest &amp; Credibility:</strong> {_esc(pb.get("guest", ""))}'
-                + (f' &mdash; <em>{_esc(pb.get("credibility", ""))}</em>' if pb.get("credibility") else "")
+                + (f' &#8212; <em>{_esc(pb.get("credibility", ""))}</em>' if pb.get("credibility") else "")
                 + "</p>\n"
                 + '<p class="kicker" style="margin-top:0.4em;">3 Frontier Takeaways</p>\n'
                 + tk_items
@@ -556,21 +587,21 @@ def _render_news_section(
                 + j_html
             )
         elif is_wire:
-            kicker_line = f'{_esc(sec["title"])} &middot; WIRE{ob_kicker} &middot; {_esc(src)}'
-            byline_line = f'{_esc(src)} &middot; Paywalled Wire Pointer'
+            kicker_line = f'{_esc(sec["title"])} &#183; WIRE{ob_kicker} &#183; {_esc(src)}'
+            byline_line = f'{_esc(src)} &#183; Paywalled Wire Pointer'
             para_html = "\n".join(f'<p class="body-p">{_esc(p)}</p>' for p in paras if p)
         else:
-            badge_str = " &middot; PAPER" if ctype == "paper" else ""
-            kicker_line = f'{_esc(sec["title"])}{badge_str}{ob_kicker} &middot; {_esc(src)}'
-            byline_line = f'{_esc(src)} &middot; {wc} words (~1 min read)'
+            badge_str = " &#183; PAPER" if ctype == "paper" else ""
+            kicker_line = f'{_esc(sec["title"])}{badge_str}{ob_kicker} &#183; {_esc(src)}'
+            byline_line = f'{_esc(src)} &#183; {wc} words (~1 min read)'
             para_html = "\n".join(f'<p class="body-p">{_esc(p)}</p>' for p in paras if p)
 
         p5_top = _nav_bar(
-            f'<a class="ul" href="#grid-{grid_page}">&larr; 2&times;3 Stories</a> &middot; <a class="ul" href="#sec-brief">Section</a> &middot; <a class="ul" href="p1_front.xhtml">Front</a>',
+            f'<a class="ul" href="#grid-{grid_page}">&#8592; 2&#215;3 Stories</a> &#183; <a class="ul" href="#sec-brief">Section</a> &#183; <a class="ul" href="p1_front.xhtml">Front</a>',
             f"<span>Story {idx} of {len(articles)}</span>",
         )
         orig_html = (
-            f'<p class="orig-line"><strong>Original:</strong> <a class="ul" href="{_esc(url)}">{"Open episode at" if isinstance(pb, dict) else "Read full article at"} {_esc(src)} &rarr;</a></p>'
+            f'<p class="orig-line"><strong>Original:</strong> <a class="ul" href="{_esc(url)}">{"Open episode at" if isinstance(pb, dict) else "Read full article at"} {_esc(src)} &#8594;</a></p>'
             if url
             else ""
         )
@@ -585,14 +616,14 @@ def _render_news_section(
                     c_parts.append(f'<a class="ul" href="{_esc(c_url)}">{_esc(c_src)}</a>')
                 else:
                     c_parts.append(_esc(c_src))
-            corrob_html = f'<p class="orig-line"><strong>Also Covered By:</strong> {" &middot; ".join(c_parts)}</p>'
+            corrob_html = f'<p class="orig-line"><strong>Also Covered By:</strong> {" &#183; ".join(c_parts)}</p>'
         next_story_link = (
-            f'<a class="ul" href="#art-{idx + 1}">Story #{idx + 1} &rarr;</a>'
+            f'<a class="ul" href="#art-{idx + 1}">Story #{idx + 1} &#8594;</a>'
             if idx < len(articles)
-            else (f'<a class="ul" href="sec_{next_sec["slug"]}.xhtml">Next Section &rarr;</a>' if next_sec else '<a class="ul" href="p2_hub.xhtml">Sections Hub &rarr;</a>')
+            else (f'<a class="ul" href="sec_{next_sec["slug"]}.xhtml">Next Section &#8594;</a>' if next_sec else '<a class="ul" href="p2_hub.xhtml">Sections Hub &#8594;</a>')
         )
         p5_foot = _nav_bar(
-            f'<a class="ul" href="#grid-{grid_page}">&larr; Stories</a> &middot; <a class="ul" href="p2_hub.xhtml">Sections</a> &middot; <a class="ul" href="p1_front.xhtml">Front</a>',
+            f'<a class="ul" href="#grid-{grid_page}">&#8592; Stories</a> &#183; <a class="ul" href="p2_hub.xhtml">Sections</a> &#183; <a class="ul" href="p1_front.xhtml">Front</a>',
             next_story_link,
             is_footer=True,
         )
@@ -618,12 +649,12 @@ def _render_leisure_section(sec: dict[str, Any]) -> str:
     parts: list[str] = []
 
     top_nav = _nav_bar(
-        '<a class="ul" href="p1_front.xhtml">&larr; Front</a> &middot; <a class="ul" href="p2_hub.xhtml">Sections</a>',
+        '<a class="ul" href="p1_front.xhtml">&#8592; Front</a> &#183; <a class="ul" href="p2_hub.xhtml">Sections</a>',
         f"<span>{_esc(sec['title'])}</span>",
     )
     foot_nav = _nav_bar(
-        '<a class="ul" href="p2_hub.xhtml">&larr; Sections Hub</a>',
-        '<a class="ul" href="p1_front.xhtml">Front Editorial &rarr;</a>',
+        '<a class="ul" href="p2_hub.xhtml">&#8592; Sections Hub</a>',
+        '<a class="ul" href="p1_front.xhtml">Front Editorial &#8594;</a>',
         is_footer=True,
     )
 
@@ -633,31 +664,31 @@ def _render_leisure_section(sec: dict[str, Any]) -> str:
         parts.append(
             f'<div id="leisure-story">\n'
             f"  {top_nav}\n"
-            f'  <p class="kicker">Morning Leisure &middot; Short Fiction</p>\n'
+            f'  <p class="kicker">Morning Leisure &#183; Short Fiction</p>\n'
             f'  <p class="headline">{_esc(story.get("title", "Morning Story"))}</p>\n'
             f'  <p class="byline">{_esc(story.get("byline", ""))}</p>\n'
             f"  {s_paras}\n"
-            f'  {_nav_bar("<a class=\"ul\" href=\"p2_hub.xhtml\">&larr; Sections</a>", "<a class=\"ul\" href=\"#leisure-almanac\">Almanac &amp; Puzzles &rarr;</a>", is_footer=True)}\n'
+            f'  {_nav_bar("<a class=\"ul\" href=\"p2_hub.xhtml\">&#8592; Sections</a>", "<a class=\"ul\" href=\"#leisure-almanac\">Almanac &amp; Puzzles &#8594;</a>", is_footer=True)}\n'
             "</div>"
         )
 
     alm: list[str] = [
         '<div class="page-break" id="leisure-almanac">',
         top_nav,
-        '<p class="kicker">Morning Leisure &middot; Almanac &amp; Laughs</p>',
+        '<p class="kicker">Morning Leisure &#183; Almanac &amp; Laughs</p>',
     ]
     quote = leisure.get("quote")
     if quote and quote.get("text"):
         alm.append(
-            f'<blockquote>&ldquo;{_esc(quote["text"])}&rdquo; &mdash; <strong>{_esc(quote.get("author", ""))}</strong></blockquote>'
+            f'<blockquote><p>&#8220;{_esc(quote["text"])}&#8221; &#8212; <strong>{_esc(quote.get("author", ""))}</strong></p></blockquote>'
         )
     word = leisure.get("word")
     if word and word.get("word"):
         alm.append(
-            f'<p class="body-p"><strong>Word of the Day &mdash; {_esc(word["word"])}</strong> '
+            f'<p class="body-p"><strong>Word of the Day &#8212; {_esc(word["word"])}</strong> '
             f'<em>({_esc(word.get("part_of_speech", ""))}, {_esc(word.get("pronunciation", ""))})</em>: '
             f'{_esc(word.get("definition", ""))} '
-            + (f'<em>&ldquo;{_esc(word["example"])}&rdquo;</em>' if word.get("example") else "")
+            + (f'<em>&#8220;{_esc(word["example"])}&#8221;</em>' if word.get("example") else "")
             + "</p>"
         )
     history = leisure.get("history") or []
@@ -691,8 +722,12 @@ def build_epub_from_edition(edition: dict[str, Any], output_path: Path) -> Path:
     """Build exact 5-screen EPUB 3 + NCX TOC directly from the Edition JSON."""
     output_path = Path(output_path)
     date_str = edition.get("date") or dt.date.today().isoformat()
-    doc_title = f"{edition.get('title', 'The Morning Gazette')} ({date_str})"
-    book_id = f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, f'morning-gazette-v4:{date_str}')}"
+    reader_id = str(edition.get("reader_id") or "").strip().lower()
+    reader_name = str(edition.get("reader_name") or "").strip()
+    base_title = edition.get("title", "The Morning Gazette")
+    doc_title = f"{base_title} — {reader_name} ({date_str})" if (reader_id and reader_name) else f"{base_title} ({date_str})"
+    id_seed = f"morning-gazette-v4:{date_str}:{reader_id}" if reader_id else f"morning-gazette-v4:{date_str}"
+    book_id = f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, id_seed)}"
     modified = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     sections = edition.get("sections") or []
@@ -775,7 +810,7 @@ def build_epub_from_edition(edition: dict[str, Any], output_path: Path) -> Path:
 """
     nav_xhtml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en" lang="en">
 <head><meta charset="utf-8" /><title>Table of Contents</title></head>
 <body><nav epub:type="toc" id="toc"><h1>Contents</h1><ol>
 {chr(10).join(nav_li)}
@@ -836,11 +871,12 @@ def build_epub_from_html(
     cleaned = re.sub(r"<hr\s*/?>", "<hr />", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"<img([^>]*?)(?<!/)>", r"<img\1 />", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"&(?!#?\w+;)", "&amp;", cleaned)
+    cleaned = _html_named_entities_to_numeric(cleaned)
     book_id = f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, f'morning-gazette:{edition_date.isoformat()}')}"
     modified = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     container_xml = '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml" /></rootfiles></container>'
     content_opf = f'<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">{book_id}</dc:identifier><dc:title>{_esc(doc_title)}</dc:title><dc:language>en</dc:language><meta property="dcterms:modified">{modified}</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav" /><item id="css" href="style.css" media-type="text/css" /><item id="ed" href="ed.xhtml" media-type="application/xhtml+xml" /></manifest><spine><itemref idref="ed" /></spine></package>'
-    nav_xhtml = f'<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>TOC</title></head><body><nav epub:type="toc"><ol><li><a href="ed.xhtml">{_esc(doc_title)}</a></li></ol></nav></body></html>'
+    nav_xhtml = f'<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en" lang="en"><head><meta charset="utf-8" /><title>TOC</title></head><body><nav epub:type="toc"><ol><li><a href="ed.xhtml">{_esc(doc_title)}</a></li></ol></nav></body></html>'
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output_path, "w") as zf:
         zf.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)

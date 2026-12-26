@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -268,6 +269,52 @@ def test_epub_builder_creates_valid_epub3_with_badges_and_why_selected(tmp_path:
         assert "Outside bubble: power grid bottleneck perspective" in sec_html
         assert "WIRE" in sec_html
         assert "3 Frontier Takeaways" in sec_html
+
+        # Strict XML well-formedness check required by Amazon Send-to-Kindle EPUB 3 parser
+        for name in names:
+            if name.endswith((".xhtml", ".xml", ".opf", ".ncx")):
+                raw = zf.read(name)
+                ET.fromstring(raw)
+                text = raw.decode("utf-8")
+                assert "cellspacing=" not in text
+                assert "cellpadding=" not in text
+
+
+def test_epub_builder_distinct_reader_identifiers_and_html_entities(tmp_path: Path) -> None:
+    ed_a = _sample_v4_edition("2026-12-24")
+    ed_a["reader_id"] = "alex"
+    ed_a["reader_name"] = "Alex"
+
+    ed_b = _sample_v4_edition("2026-12-24")
+    ed_b["reader_id"] = "morgan"
+    ed_b["reader_name"] = "Morgan"
+
+    p_a = epub_builder.build_epub_from_edition(ed_a, tmp_path / "alex.epub")
+    p_b = epub_builder.build_epub_from_edition(ed_b, tmp_path / "morgan.epub")
+
+    with zipfile.ZipFile(p_a) as zf_a, zipfile.ZipFile(p_b) as zf_b:
+        opf_a = ET.fromstring(zf_a.read("OEBPS/content.opf"))
+        opf_b = ET.fromstring(zf_b.read("OEBPS/content.opf"))
+        ns = {"dc": "http://purl.org/dc/elements/1.1/"}
+        id_a = opf_a.findtext(".//dc:identifier", namespaces=ns)
+        id_b = opf_b.findtext(".//dc:identifier", namespaces=ns)
+        title_a = opf_a.findtext(".//dc:title", namespaces=ns)
+        title_b = opf_b.findtext(".//dc:title", namespaces=ns)
+        assert id_a and id_b and id_a != id_b
+        assert title_a and "Alex" in title_a
+        assert title_b and "Morgan" in title_b
+
+    # HTML-to-EPUB path must also convert HTML4 named entities into strict-XML numeric refs
+    sample_html = tmp_path / "morning-gazette-2026-12-24.html"
+    sample_html.write_text(
+        "<html><body><p>Hello&nbsp;world &mdash; A &middot; B &amp; C</p></body></html>",
+        encoding="utf-8",
+    )
+    html_epub = epub_builder.build_epub_from_html(sample_html, tmp_path / "from-html.epub")
+    with zipfile.ZipFile(html_epub) as zf:
+        for name in zf.namelist():
+            if name.endswith((".xhtml", ".xml", ".opf", ".ncx")):
+                ET.fromstring(zf.read(name))
 
 
 def test_dashboard_page4_and_page5_html_rendering() -> None:
