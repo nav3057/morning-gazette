@@ -460,4 +460,60 @@ Doctor of Philosophy - PhD, Chemical Engineering
     expect(ranked[0].cand_id).toBe("curr_co");
     expect(ranked[0].editorial_score).toBeGreaterThan(ranked[1].editorial_score + 1.5);
   });
+
+  it("orders More-emphasized sections first and Less-emphasized sections last with matching story counts", async () => {
+    const nowIso = new Date().toISOString();
+    const bp = createDefaultBlueprint({
+      sections: [
+        {
+          slug: "world_markets",
+          title: "World & Macro",
+          source_domains: ["world_markets"],
+          stories: 3,
+          emphasis: "less",
+          include_podcasts: false,
+          outside_bubble_slot: true,
+          expires_at: null,
+        },
+        {
+          slug: "tech_ai",
+          title: "Tech & AI",
+          source_domains: ["tech_ai"],
+          stories: 6,
+          emphasis: "auto",
+          include_podcasts: false,
+          outside_bubble_slot: true,
+          expires_at: null,
+        },
+        {
+          slug: "semiconductors",
+          title: "Semiconductors",
+          source_domains: ["semiconductors"],
+          stories: 9,
+          emphasis: "more",
+          include_podcasts: false,
+          outside_bubble_slot: true,
+          expires_at: null,
+        },
+      ],
+    });
+    expect(validateBlueprint(bp).valid).toBe(true);
+    const mockPool: DailyPool = {
+      schema_version: "1.0",
+      generated_at: nowIso,
+      date: nowIso.slice(0, 10),
+      domains: {
+        world_markets: { label: "World", topic_keys: ["world_news"] },
+        tech_ai: { label: "Tech & AI", topic_keys: ["tech_ai"] },
+        semiconductors: { label: "Semis", topic_keys: ["semiconductor_research"] },
+      },
+      items: [],
+      podcasts: [],
+      stats: { feed_count: 1, ok_feeds: 1, failed_feeds: 0, item_count: 0, podcast_count: 0, domain_count: 3 },
+    };
+    const ed = await compileEditionFromPool(mockPool, bp, { fetchWeather: false });
+    expect(ed.sections.map((s) => s.slug)).toEqual(["semiconductors", "tech_ai", "world_markets"]);
+    expect(ed.sections[0].stories_limit).toBe(9);
+    expect(ed.sections[2].stories_limit).toBe(3);
+  });
 });

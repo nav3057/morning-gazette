@@ -363,6 +363,10 @@
           "minimum": 3,
           "maximum": 18
         },
+        "emphasis": {
+          "type": "string",
+          "enum": ["less", "auto", "more"]
+        },
         "include_podcasts": {
           "type": "boolean"
         },

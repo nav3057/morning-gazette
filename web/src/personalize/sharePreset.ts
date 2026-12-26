@@ -78,6 +78,7 @@ export function sanitizeBlueprintForShare(
       title: s.title,
       source_domains: [...s.source_domains],
       stories: s.stories,
+      ...(s.emphasis ? { emphasis: s.emphasis } : {}),
       include_podcasts: s.include_podcasts,
       outside_bubble_slot: true,
       expires_at: s.expires_at ?? null,

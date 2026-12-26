@@ -3,9 +3,10 @@ import {
   type Blueprint,
   type CareerStage,
   type PoliticsBusinessBias,
+  type SectionEmphasis,
   type SourcesCatalog,
 } from "../schema/blueprint";
-import type { DemoOption } from "../personalize/studioPresets";
+import { TOPIC_TILES, type DemoOption } from "../personalize/studioPresets";
 import { testAiApiKey, type ApiKeyTestResult } from "../engine/geminiClient";
 import { CAREER_STAGE_LABELS } from "./resumePdf";
 import { fuseBlueprintsCumulatively } from "./dossierFusion";
@@ -124,6 +125,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
   const [keyTestRes, setKeyTestRes] = useState<ApiKeyTestResult | null>(null);
   const [newVoiceInput, setNewVoiceInput] = useState("");
   const [newPodInput, setNewPodInput] = useState("");
+  const [addTopicDomain, setAddTopicDomain] = useState("");
   const lastAutoTestedKeyRef = useRef<string>("");
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -280,6 +282,69 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
 
   const matchedPodCount = catalog?.podcasts?.length ?? 33;
   const hasPodcastPulse = Boolean(parsedBp?.sections.some((s) => s.slug === "podcast_pulse"));
+
+  const setSectionEmphasis = (slug: string, emphasis: SectionEmphasis) => {
+    updateDraft((bp) => {
+      bp.sections = bp.sections.map((s) => {
+        if (s.slug !== slug) return s;
+        return {
+          ...s,
+          emphasis,
+          stories: emphasis === "more" ? 9 : emphasis === "less" ? 3 : 6,
+        };
+      });
+      return bp;
+    });
+  };
+
+  const resetAllTopicsToAuto = () => {
+    updateDraft((bp) => {
+      bp.sections = bp.sections.map((s) => ({
+        ...s,
+        emphasis: "auto",
+        stories: 6,
+      }));
+      return bp;
+    });
+  };
+
+  const removeTopicSection = (slug: string) => {
+    updateDraft((bp) => {
+      if (bp.sections.length <= 2) return bp;
+      bp.sections = bp.sections.filter((s) => s.slug !== slug);
+      return bp;
+    });
+  };
+
+  const addQuickTopicSection = (domainId: string) => {
+    const clean = domainId.trim();
+    if (!clean) return;
+    const tile = TOPIC_TILES.find((t) => t.domain === clean);
+    const label =
+      tile?.title ||
+      catalog?.domains?.[clean]?.label ||
+      clean.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    updateDraft((bp) => {
+      if (bp.sections.some((s) => s.slug === clean || s.source_domains.includes(clean))) return bp;
+      if (bp.sections.length >= 8) return bp;
+      bp.sections.push({
+        slug: clean,
+        title: label.slice(0, 60),
+        source_domains: [clean],
+        stories: 6,
+        emphasis: "auto",
+        include_podcasts: true,
+        outside_bubble_slot: true,
+        expires_at: null,
+      });
+      return bp;
+    });
+    setAddTopicDomain("");
+  };
+
+  const allTopicsAuto = Boolean(
+    parsedBp?.sections.every((s) => !s.emphasis || s.emphasis === "auto")
+  );
 
   const togglePodcastPulse = (enabled: boolean) => {
     updateDraft((bp) => {
@@ -924,9 +989,111 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
               </div>
             </div>
 
-            {/* 2. Politics vs Business Toggle */}
+            {/* 2. Topic Weighting: Auto Decide or Quick More / Less per Beat */}
             <div className="assess-card">
-              <div className="kicker">2 · World Desk Balance: Politics vs. Business</div>
+              <div className="assess-row-between" style={{ marginBottom: 10 }}>
+                <div>
+                  <div className="kicker" style={{ marginBottom: 2 }}>
+                    2 · Topic Mix — Auto Decide or Dial More / Less
+                  </div>
+                  <p className="landing-muted" style={{ margin: 0 }}>
+                    Leave on <strong>Auto</strong> to let your editor balance stories from your
+                    career &amp; reading signals, or tap <strong>More</strong> /{" "}
+                    <strong>Less</strong> on any beat.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${allTopicsAuto ? "btn-dark" : ""}`}
+                  onClick={resetAllTopicsToAuto}
+                >
+                  {allTopicsAuto ? "✨ Auto Decide Active" : "✨ Reset All to Auto"}
+                </button>
+              </div>
+
+              <div className="topic-mix-list">
+                {parsedBp.sections.map((sec) => {
+                  const cur: SectionEmphasis = sec.emphasis || "auto";
+                  return (
+                    <div key={sec.slug} className="topic-mix-row">
+                      <div className="topic-mix-info">
+                        <strong>{sec.title}</strong>
+                        <span>
+                          {cur === "more"
+                            ? "More depth · leads Page 1 (9 stories)"
+                            : cur === "less"
+                              ? "Light scan · compact slot (3 stories)"
+                              : "Auto balanced (6 stories)"}
+                        </span>
+                      </div>
+                      <div className="mix-pills">
+                        {(
+                          [
+                            ["less", "Less"],
+                            ["auto", "Auto"],
+                            ["more", "More"],
+                          ] as const
+                        ).map(([val, lbl]) => (
+                          <button
+                            key={val}
+                            type="button"
+                            className={`mix-pill ${cur === val ? "is-active" : ""}`}
+                            onClick={() => setSectionEmphasis(sec.slug, val)}
+                          >
+                            {val === "auto" ? "✨ Auto" : lbl}
+                          </button>
+                        ))}
+                        {parsedBp.sections.length > 2 && sec.slug !== "podcast_pulse" && (
+                          <button
+                            type="button"
+                            className="mix-remove-btn"
+                            title={`Remove ${sec.title}`}
+                            onClick={() => removeTopicSection(sec.slug)}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {parsedBp.sections.length < 8 && (
+                <div className="inline-add-row" style={{ marginTop: 10 }}>
+                  <select
+                    aria-label="Add another topic section"
+                    className="text-input"
+                    value={addTopicDomain}
+                    onChange={(e) => setAddTopicDomain(e.target.value)}
+                  >
+                    <option value="">+ Add another beat to your newspaper…</option>
+                    {TOPIC_TILES.filter(
+                      (t) =>
+                        !parsedBp.sections.some(
+                          (s) => s.slug === t.domain || s.source_domains.includes(t.domain)
+                        )
+                    ).map((t) => (
+                      <option key={t.domain} value={t.domain}>
+                        {t.icon} {t.title} — {t.desc}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={!addTopicDomain}
+                    onClick={() => addQuickTopicSection(addTopicDomain)}
+                  >
+                    Add Beat
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* 3. Politics vs Business Toggle */}
+            <div className="assess-card">
+              <div className="kicker">3 · World Desk Balance: Politics vs. Business</div>
               <div className="segmented-3">
                 {BIAS_OPTIONS.map((opt) => {
                   const active = (parsedBp.editorial.politics_vs_business || "balanced") === opt.id;
@@ -955,7 +1122,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
               <div className="assess-row-between">
                 <div>
                   <div className="kicker" style={{ marginBottom: 2 }}>
-                    3 · Podcast Pulse One-Pager (Default Section)
+                    4 · Podcast Pulse One-Pager (Default Section)
                   </div>
                   <p className="landing-muted" style={{ margin: 0 }}>
                     A crisp one-pager of the sharpest podcast controversies, contrarian takes, and
@@ -1058,7 +1225,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
               <div className="assess-row-between">
                 <div>
                   <div className="kicker" style={{ marginBottom: 2 }}>
-                    4 · Free Editorial AI Engine — Strongly Recommended
+                    5 · Free Editorial AI Engine — Strongly Recommended
                   </div>
                   <h3 style={{ margin: "2px 0 4px 0", fontSize: "1.08rem" }}>
                     A free API key turns raw feeds into an Economist-grade personal editor

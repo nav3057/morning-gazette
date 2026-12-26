@@ -10,6 +10,7 @@ import {
   type EditorialMood,
   type EditorialTone,
   type PoliticsBusinessBias,
+  type SectionEmphasis,
   type TasteProfile,
   type ThemeMode,
 } from "../schema/blueprint";
@@ -55,6 +56,7 @@ interface BroadsheetViewProps {
   onChangePoliticsBusiness?: (bias: PoliticsBusinessBias) => Promise<void>;
   onChangeMood?: (mood: EditorialMood) => Promise<void>;
   onSaveEditorNote?: (note: string) => Promise<void>;
+  onUpdateTopicMix?: (updates: Record<string, SectionEmphasis>) => Promise<void>;
   onToggleFollowPodcast?: (showName: string) => Promise<void>;
   onMutePodcastShow?: (showName: string) => Promise<void>;
   onClearEditionCache?: () => Promise<void>;
@@ -103,6 +105,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   onChangePoliticsBusiness,
   onChangeMood,
   onSaveEditorNote,
+  onUpdateTopicMix,
   onToggleFollowPodcast,
   onMutePodcastShow,
   onClearEditionCache,
@@ -134,6 +137,8 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   const [showCacheMenu, setShowCacheMenu] = useState(false);
   const [editorNoteDraft, setEditorNoteDraft] = useState(blueprint?.editorial.editor_note || "");
   const [editorNoteBusy, setEditorNoteBusy] = useState(false);
+  const [deskMixDraft, setDeskMixDraft] = useState<Record<string, SectionEmphasis>>({});
+  const [deskMixBusy, setDeskMixBusy] = useState(false);
   const [localSpeaking, setLocalSpeaking] = useState(false);
   const [speechRate, setSpeechRate] = useState<number>(1.05);
   const localSpeechStopRef = useRef<(() => void) | null>(null);
@@ -176,6 +181,14 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   useEffect(() => {
     setEditorNoteDraft(blueprint?.editorial.editor_note || "");
   }, [blueprint?.editorial.editor_note]);
+
+  useEffect(() => {
+    const map: Record<string, SectionEmphasis> = {};
+    for (const s of effectiveBlueprint.sections) {
+      map[s.slug] = s.emphasis || "auto";
+    }
+    setDeskMixDraft(map);
+  }, [effectiveBlueprint.sections]);
 
   useEffect(() => {
     return () => {
@@ -1603,6 +1616,76 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                       </button>
                     );
                   })}
+                </div>
+              </div>
+            )}
+
+            {/* 2B. Topic Mix: Auto Decide or Quick Less / More */}
+            {onUpdateTopicMix && effectiveBlueprint.sections.length > 0 && (
+              <div className="desk-block">
+                <div className="badge-row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
+                  <span className="kicker" style={{ margin: 0 }}>
+                    Topic Mix (Auto or More / Less)
+                  </span>
+                  <button
+                    type="button"
+                    className="link-quiet"
+                    onClick={() => {
+                      const reset: Record<string, SectionEmphasis> = {};
+                      for (const s of effectiveBlueprint.sections) reset[s.slug] = "auto";
+                      setDeskMixDraft(reset);
+                    }}
+                  >
+                    ✨ Auto All
+                  </button>
+                </div>
+                <div className="topic-mix-list topic-mix-compact">
+                  {effectiveBlueprint.sections.map((s) => {
+                    const cur = deskMixDraft[s.slug] || s.emphasis || "auto";
+                    return (
+                      <div key={s.slug} className="topic-mix-row">
+                        <strong style={{ fontSize: "0.84rem" }}>{s.title}</strong>
+                        <div className="mix-pills">
+                          {(
+                            [
+                              ["less", "Less"],
+                              ["auto", "Auto"],
+                              ["more", "More"],
+                            ] as const
+                          ).map(([val, lbl]) => (
+                            <button
+                              key={val}
+                              type="button"
+                              className={`mix-pill ${cur === val ? "is-active" : ""}`}
+                              onClick={() =>
+                                setDeskMixDraft((prev) => ({ ...prev, [s.slug]: val }))
+                              }
+                            >
+                              {lbl}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-dark"
+                    disabled={deskMixBusy || isRefreshing}
+                    onClick={async () => {
+                      setDeskMixBusy(true);
+                      try {
+                        await onUpdateTopicMix(deskMixDraft);
+                        setShowDeskDrawer(false);
+                      } finally {
+                        setDeskMixBusy(false);
+                      }
+                    }}
+                  >
+                    {deskMixBusy ? "Applying…" : "Apply Topic Mix"}
+                  </button>
                 </div>
               </div>
             )}

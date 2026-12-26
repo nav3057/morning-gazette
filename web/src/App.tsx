@@ -7,6 +7,7 @@ import {
   type EditionSection,
   type EditorialMood,
   type PoliticsBusinessBias,
+  type SectionEmphasis,
   type SourcesCatalog,
   type TasteProfile,
   type ThemeMode,
@@ -532,6 +533,20 @@ export const App: React.FC = () => {
     await compileWithBlueprint(next, true, false);
   };
 
+  const handleUpdateTopicMix = async (updates: Record<string, SectionEmphasis>) => {
+    const next = structuredClone(activeBlueprint);
+    next.sections = next.sections.map((s) => {
+      const emp = updates[s.slug];
+      if (!emp) return s;
+      return {
+        ...s,
+        emphasis: emp,
+        stories: emp === "more" ? 9 : emp === "less" ? 3 : 6,
+      };
+    });
+    await compileWithBlueprint(next, true, Boolean(blueprint));
+  };
+
   const handleToggleFollowPodcast = async (showName: string) => {
     const next = structuredClone(activeBlueprint);
     const cur = next.editorial.favorite_podcasts || [];
@@ -1024,6 +1039,7 @@ export const App: React.FC = () => {
           }
           onChangeMood={blueprint && !edition.is_demo ? handleChangeMood : undefined}
           onSaveEditorNote={blueprint && !edition.is_demo ? handleSaveEditorNote : undefined}
+          onUpdateTopicMix={blueprint && !edition.is_demo ? handleUpdateTopicMix : undefined}
           onToggleFollowPodcast={handleToggleFollowPodcast}
           onMutePodcastShow={handleMutePodcastShow}
           onOpenShare={() => {

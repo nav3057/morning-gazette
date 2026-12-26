@@ -1250,7 +1250,13 @@ export async function compileEditionFromPool(
   const apiKey = options?.apiKey?.trim() || "";
 
   const activeSections = blueprint.sections.filter((s) => isNotExpired(s.expires_at, todayStr));
-  const sectionsToBuild = activeSections.length > 0 ? activeSections : blueprint.sections.slice(0, 4);
+  const baseSections = activeSections.length > 0 ? activeSections : blueprint.sections.slice(0, 4);
+  // Respect reader's explicit Less / Auto / More emphasis: "more" leads front/hub, "less" moves lower
+  const emphasisRank = (e?: "less" | "auto" | "more"): number =>
+    e === "more" ? 0 : e === "less" ? 2 : 1;
+  const sectionsToBuild = [...baseSections].sort(
+    (a, b) => emphasisRank(a.emphasis) - emphasisRank(b.emphasis)
+  );
 
   const globalPickedTokens: Array<{ tokens: Set<string>; item: CandidateItem }> = [];
   const finalistsBySlug: Record<string, { title: string; limit: number; finalists: CandidateItem[] }> = {};
@@ -1880,10 +1886,18 @@ Return ONLY valid JSON:
       .filter(Boolean)
       .join(" | ");
 
+    const emphasisDirectiveLines = sectionsToBuild
+      .filter((s) => s.emphasis === "more" || s.emphasis === "less")
+      .map((s) =>
+        s.emphasis === "more"
+          ? `MORE of "${s.title}" (anchor Page 1 heavily here)`
+          : `LESS of "${s.title}" (keep concise/secondary unless major breaking news)`
+      );
+
     const frontPrompt = `You are Editor-in-Chief of The Morning Gazette writing PAGE 1 for ${blueprint.profile.name} (${blueprint.profile.role}, ${blueprint.profile.field}).
 ${frontContext ? `Reader context: ${frontContext}\n` : ""}Voice & tone: ${toneGuide}.
 ${moodCtx.promptDirective}
-Sections:
+${emphasisDirectiveLines.length > 0 ? `Reader topic volume preferences: ${emphasisDirectiveLines.join("; ")}.\n` : ""}Sections:
 ${JSON.stringify(
   populatedSecs.map((s) => ({
     slug: s.slug,

@@ -74,11 +74,14 @@ export interface BlueprintCustomFeed {
   url: string;
 }
 
+export type SectionEmphasis = "less" | "auto" | "more";
+
 export interface BlueprintSection {
   slug: string;
   title: string;
   source_domains: string[];
   stories: number;
+  emphasis?: SectionEmphasis;
   include_podcasts: boolean;
   outside_bubble_slot?: true;
   expires_at?: string | null;
@@ -509,6 +512,7 @@ export const BLUEPRINT_JSON_SCHEMA = {
             items: { type: "string", pattern: "^[a-z0-9_]+$" },
           },
           stories: { type: "integer", minimum: 3, maximum: 18 },
+          emphasis: { type: "string", enum: ["less", "auto", "more"] },
           include_podcasts: { type: "boolean" },
           outside_bubble_slot: { const: true },
           expires_at: { type: ["string", "null"], format: "date" },
