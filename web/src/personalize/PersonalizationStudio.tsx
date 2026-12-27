@@ -13,6 +13,12 @@ import {
   type ThemeMode,
 } from "../schema/blueprint";
 import {
+  getProviderDisplayName,
+  sanitizeApiKey,
+  testAiApiKey,
+  type ApiKeyTestResult,
+} from "../engine/geminiClient";
+import {
   detectExactCityViaGeolocation,
   GEMINI_KEY_PRIVACY_NOTICE,
 } from "../onboarding/resumePdf";
@@ -325,6 +331,8 @@ export const PersonalizationStudio: React.FC<PersonalizationStudioProps> = ({
 
   // API key & Share
   const [apiKeyInput, setApiKeyInput] = useState(apiKey);
+  const [keyTestBusy, setKeyTestBusy] = useState(false);
+  const [keyTestResult, setKeyTestResult] = useState<ApiKeyTestResult | null>(null);
   const [shareOpts, setShareOpts] = useState<ShareOptions>({
     anonymizeName: true,
     includeCities: false,
@@ -1142,43 +1150,94 @@ export const PersonalizationStudio: React.FC<PersonalizationStudioProps> = ({
               </div>
             </section>
 
-            {/* Optional Gemini AI Key */}
+            {/* Optional AI Editor Key (BYOK) */}
             <section
               ref={aiCardRef}
               id="studio-ai-card"
               className={`paper-box ${focusHighlight === "ai" ? "card-highlight-pulse" : ""}`}
             >
-              <p className="kicker">Optional · Stored Locally Only</p>
+              <p className="kicker">Optional · Stored in Browser localStorage Only</p>
               <h2 className="headline" style={{ fontSize: "1.22rem" }}>
-                Gemini AI Editor Key
+                AI Editor API Key (BYOK)
               </h2>
               <p className="muted-meta" style={{ marginTop: 0, marginBottom: 10 }}>
                 {apiKey
-                  ? "✓ Active — full Economist-grade editorials, podcast distillation & spoken audio enabled."
-                  : "Works 100% key-free! Add your own Gemini key anytime for full AI-written editorials & spoken audio."}
+                  ? `✓ Active (${getProviderDisplayName(apiKey)}) — AI-rewritten headlines, why-it-matters lines & editorials enabled.`
+                  : "Works in key-free local mode! Paste your own free Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter (sk-or-…) key for AI-edited headlines & analysis."}
               </p>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                 <input
                   type="password"
-                  aria-label="Gemini API Key"
+                  aria-label="AI Editor API Key"
                   className="input-text"
                   style={{ flex: "1 1 200px" }}
-                  placeholder="Paste Gemini API key (optional)"
+                  placeholder="Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter (sk-or-…)"
                   value={apiKeyInput}
-                  onChange={(e) => setApiKeyInput(e.target.value)}
+                  onChange={(e) => {
+                    setApiKeyInput(e.target.value);
+                    setKeyTestResult(null);
+                  }}
                 />
                 <button
                   type="button"
+                  className="btn btn-sm"
+                  disabled={keyTestBusy || !sanitizeApiKey(apiKeyInput)}
+                  onClick={async () => {
+                    setKeyTestBusy(true);
+                    try {
+                      const res = await testAiApiKey(apiKeyInput);
+                      setKeyTestResult(res);
+                    } finally {
+                      setKeyTestBusy(false);
+                    }
+                  }}
+                >
+                  {keyTestBusy ? "Testing…" : "Test Key"}
+                </button>
+                <button
+                  type="button"
                   className="btn btn-sm btn-dark"
-                  onClick={() => onSaveApiKey(apiKeyInput)}
+                  onClick={async () => {
+                    const cleaned = sanitizeApiKey(apiKeyInput);
+                    setApiKeyInput(cleaned);
+                    await onSaveApiKey(cleaned);
+                  }}
                 >
                   Save Key
                 </button>
                 {apiKey && (
-                  <button type="button" className="btn btn-sm" onClick={onClearApiKey}>
-                    Clear
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={async () => {
+                      setKeyTestResult(null);
+                      await onClearApiKey();
+                    }}
+                  >
+                    Remove Key
                   </button>
                 )}
+              </div>
+              {keyTestResult && (
+                <div
+                  className={`key-test-pill ${keyTestResult.ok ? "is-ok" : "is-err"}`}
+                  role="status"
+                  style={{ marginTop: 8 }}
+                >
+                  {keyTestResult.ok ? "✓ " : "✕ "}
+                  {keyTestResult.message}
+                </div>
+              )}
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 8, fontSize: "0.76rem" }}>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" className="link-quiet">
+                  Get Free Gemini Key ↗
+                </a>
+                <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" className="link-quiet">
+                  Get Free Groq Key ↗
+                </a>
+                <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" className="link-quiet">
+                  Get OpenRouter Key ↗
+                </a>
               </div>
               <label
                 style={{

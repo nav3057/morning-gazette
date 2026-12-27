@@ -1,12 +1,96 @@
 import { GoogleGenAI } from "@google/genai";
 
 export const TEXT_FALLBACK_MODELS = [
-  "gemini-3.1-flash-lite",
   "gemini-3.1-flash-lite-preview",
+  "gemini-3.1-flash-lite",
   "gemini-2.5-flash-lite",
   "gemini-2.5-flash",
   "gemini-3-flash-preview",
 ] as const;
+
+export const GROQ_FALLBACK_MODELS = [
+  "llama-3.3-70b-versatile",
+  "llama-3.1-8b-instant",
+] as const;
+
+export const OPENROUTER_FALLBACK_MODELS = [
+  "google/gemini-2.5-flash-lite:free",
+  "google/gemini-2.5-flash:free",
+  "meta-llama/llama-3.3-70b-instruct:free",
+  "openrouter/free",
+] as const;
+
+export const LOCAL_STORAGE_API_KEY = "mg_byok_api_key";
+export const LOCAL_STORAGE_VERIFIED_MODEL = "mg_byok_verified_model";
+export const LOCAL_STORAGE_VERIFIED_PROVIDER = "mg_byok_verified_provider";
+
+/** Strip all whitespace/newlines from pasted API keys. */
+export function sanitizeApiKey(rawKey?: string | null): string {
+  return (rawKey || "").replace(/\s+/g, "").trim();
+}
+
+export function readStoredApiKey(): string {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return "";
+    return sanitizeApiKey(window.localStorage.getItem(LOCAL_STORAGE_API_KEY));
+  } catch {
+    return "";
+  }
+}
+
+export function writeStoredApiKey(rawKey: string): string {
+  const clean = sanitizeApiKey(rawKey);
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      if (clean) {
+        window.localStorage.setItem(LOCAL_STORAGE_API_KEY, clean);
+      } else {
+        window.localStorage.removeItem(LOCAL_STORAGE_API_KEY);
+        window.localStorage.removeItem(LOCAL_STORAGE_VERIFIED_MODEL);
+        window.localStorage.removeItem(LOCAL_STORAGE_VERIFIED_PROVIDER);
+      }
+    }
+  } catch {
+    // ignore storage quota/privacy restrictions
+  }
+  return clean;
+}
+
+export function clearStoredApiKey(): void {
+  writeStoredApiKey("");
+}
+
+export function readStoredVerifiedMeta(): { model: string; provider: string } {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) {
+      return { model: "", provider: "" };
+    }
+    return {
+      model: (window.localStorage.getItem(LOCAL_STORAGE_VERIFIED_MODEL) || "").trim(),
+      provider: (window.localStorage.getItem(LOCAL_STORAGE_VERIFIED_PROVIDER) || "").trim(),
+    };
+  } catch {
+    return { model: "", provider: "" };
+  }
+}
+
+export function writeStoredVerifiedMeta(model: string, provider = ""): void {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    if (model.trim()) {
+      window.localStorage.setItem(LOCAL_STORAGE_VERIFIED_MODEL, model.trim());
+    } else {
+      window.localStorage.removeItem(LOCAL_STORAGE_VERIFIED_MODEL);
+    }
+    if (provider.trim()) {
+      window.localStorage.setItem(LOCAL_STORAGE_VERIFIED_PROVIDER, provider.trim());
+    } else {
+      window.localStorage.removeItem(LOCAL_STORAGE_VERIFIED_PROVIDER);
+    }
+  } catch {
+    // ignore
+  }
+}
 
 export const TTS_FALLBACK_MODELS = [
   "gemini-3.1-flash-tts-preview",
@@ -52,18 +136,20 @@ function getOrCreateAnonymousClientId(): string {
 }
 
 export function detectAiProvider(apiKey: string): AiProviderId {
-  const k = (apiKey || "").trim();
+  const k = sanitizeApiKey(apiKey);
   if (k === HOUSE_PROXY_SENTINEL) return "house_proxy";
   if (k.startsWith("gsk_")) return "groq";
   if (k.startsWith("sk-or-")) return "openrouter";
+  // Both classic AIza... keys and newer AQ.... Google AI Studio / Vertex Express auth keys
+  if (k.startsWith("AIza") || k.startsWith("AQ.")) return "gemini";
   return "gemini";
 }
 
 export function getProviderDisplayName(apiKey: string): string {
   const p = detectAiProvider(apiKey);
   if (p === "house_proxy") return "House AI Trial (Free)";
-  if (p === "groq") return "Groq Free (Llama 3.3 70B)";
-  if (p === "openrouter") return "OpenRouter Free";
+  if (p === "groq") return "Groq";
+  if (p === "openrouter") return "OpenRouter";
   return "Google Gemini";
 }
 
@@ -96,16 +182,15 @@ async function generateOpenAiCompatJson<T = Record<string, unknown>>(
   prompt: string,
   provider: "groq" | "openrouter",
   temperature = 0.4,
-  timeoutMs = 25_000
-): Promise<T> {
+  timeoutMs = 45_000
+): Promise<{ data: T; model: string }> {
   const endpoint =
     provider === "groq"
       ? "https://api.groq.com/openai/v1/chat/completions"
       : "https://openrouter.ai/api/v1/chat/completions";
   const models =
-    provider === "groq"
-      ? ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
-      : ["google/gemini-2.5-flash:free", "meta-llama/llama-3.3-70b-instruct:free"];
+    provider === "groq" ? GROQ_FALLBACK_MODELS : OPENROUTER_FALLBACK_MODELS;
+  const cleanKey = sanitizeApiKey(apiKey);
 
   let lastError: unknown = null;
   for (const model of models) {
@@ -116,9 +201,15 @@ async function generateOpenAiCompatJson<T = Record<string, unknown>>(
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${apiKey.trim()}`,
+            Authorization: `Bearer ${cleanKey}`,
             ...(provider === "openrouter"
-              ? { "HTTP-Referer": typeof window !== "undefined" ? window.location.origin : "https://nav3057.github.io/morning-gazette/" }
+              ? {
+                  "HTTP-Referer":
+                    typeof window !== "undefined"
+                      ? window.location.origin
+                      : "https://nav3057.github.io/morning-gazette/",
+                  "X-Title": "The Morning Gazette",
+                }
               : {}),
           },
           body: JSON.stringify({
@@ -128,7 +219,8 @@ async function generateOpenAiCompatJson<T = Record<string, unknown>>(
             messages: [
               {
                 role: "system",
-                content: "You are a senior newspaper editor. Return ONLY valid JSON matching the requested schema.",
+                content:
+                  "You are a senior newspaper editor. Return ONLY valid JSON matching the requested schema.",
               },
               { role: "user", content: prompt },
             ],
@@ -138,9 +230,15 @@ async function generateOpenAiCompatJson<T = Record<string, unknown>>(
       );
       if (!resp.ok) {
         const errBody = await resp.text().catch(() => "");
-        const err = new Error(`${provider.toUpperCase()} HTTP ${resp.status}: ${errBody.slice(0, 140)}`);
+        const err = new Error(
+          `${provider.toUpperCase()} HTTP ${resp.status} (${model}): ${errBody.slice(0, 160)}`
+        ) as Error & { status?: number };
+        err.status = resp.status;
         lastError = err;
-        if (resp.status === 429 || resp.status === 404 || resp.status === 503) {
+        if (resp.status === 429 || resp.status === 404 || resp.status === 503 || resp.status === 400) {
+          if (resp.status === 400 && !/model|response_format|not found|decommissioned/i.test(errBody)) {
+            throw err;
+          }
           continue;
         }
         throw err;
@@ -149,7 +247,7 @@ async function generateOpenAiCompatJson<T = Record<string, unknown>>(
         choices?: Array<{ message?: { content?: string } }>;
       };
       const content = data.choices?.[0]?.message?.content || "";
-      return extractJsonObject<T>(content);
+      return { data: extractJsonObject<T>(content), model };
     } catch (err) {
       lastError = err;
       if (isRetryableModelError(err)) continue;
@@ -163,24 +261,27 @@ export function formatFriendlyAiError(err: unknown, apiKey?: string): string {
   const raw = err instanceof Error ? err.message : String(err || "Unknown AI error");
   const provider = getProviderDisplayName(apiKey || "");
   if (/HOUSE_LIMIT_REACHED/i.test(raw)) {
-    return "You've reached today's free House Editor trial limit (10 calls/user or 200/day). Paste your own free Gemini or Groq API key (30 sec, no credit card) to continue printing AI-edited editions.";
+    return "Today's free House Editor trial limit was reached. Paste your own free Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter (sk-or-…) key to continue AI editing.";
   }
-  if (/API_KEY_INVALID|401|403|invalid api key|incorrect api key/i.test(raw)) {
-    return `${provider} rejected this API key — double-check you copied the full key cleanly.`;
+  if (/ACCESS_TOKEN_TYPE_UNSUPPORTED/i.test(raw)) {
+    return `${provider} rejected this AQ. key — ensure it is a Google AI Studio or Vertex Express key with Generative Language API enabled.`;
+  }
+  if (/API_KEY_INVALID|401|403|invalid api key|incorrect api key|UNAUTHENTICATED|PERMISSION_DENIED/i.test(raw)) {
+    return `${provider} rejected this API key (401/403) — check that you copied the full key without extra text.`;
   }
   if (/429|RESOURCE_EXHAUSTED|rate limit|quota/i.test(raw)) {
-    return `${provider} free quota hit (429). Wait a minute or paste a free Groq key (gsk_…).`;
+    return `${provider} quota/rate limit hit (429). Wait a minute or switch to a free Groq (gsk_…) or OpenRouter (sk-or-…) key.`;
   }
   if (/404|NOT_FOUND/i.test(raw)) {
-    return `${provider} model unavailable for this key (404) — fell back cleanly to local edition.`;
+    return `${provider} model unavailable for this key (404) — fell back to local key-free edition.`;
   }
   if (/timed out|TimeoutError|AbortError/i.test(raw)) {
-    return `${provider} timed out — kept your fast local edition instead.`;
+    return `${provider} request timed out — kept your local key-free edition instead.`;
   }
-  if (/Failed to fetch|NetworkError|CORS/i.test(raw)) {
-    return `Could not reach ${provider} (network/offline) — compiled local edition instead.`;
+  if (/Failed to fetch|NetworkError|CORS|TypeError: Load failed/i.test(raw)) {
+    return `Could not reach ${provider} from the browser (network/CORS/offline) — compiled local key-free edition instead.`;
   }
-  return `${provider} error (${raw.slice(0, 110)}) — fell back to local edition.`;
+  return `${provider} error (${raw.slice(0, 120)}) — fell back to local key-free edition.`;
 }
 
 function extractJsonObject<T = Record<string, unknown>>(text: string): T {
@@ -225,24 +326,22 @@ function isRetryableModelError(err: unknown): boolean {
   ].some((code) => msg.toLowerCase().includes(code.toLowerCase()));
 }
 
-async function callGeminiRestOnce(
+async function callGeminiEndpointOnce(
+  endpointUrl: string,
   apiKey: string,
   model: string,
   prompt: string,
   temperature: number,
-  maxOutputTokens = 8192,
-  timeoutMs = 25_000
+  maxOutputTokens: number,
+  timeoutMs: number
 ): Promise<string> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent`;
   const resp = await fetchWithTimeout(
-    url,
+    endpointUrl,
     {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-goog-api-key": apiKey.trim(),
+        "x-goog-api-key": sanitizeApiKey(apiKey),
       },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -259,8 +358,13 @@ async function callGeminiRestOnce(
   if (!resp.ok) {
     let errDetail = "";
     try {
-      const errJson = (await resp.json()) as { error?: { message?: string; status?: string } };
-      errDetail = errJson?.error?.message || errJson?.error?.status || "";
+      const errJson = (await resp.json()) as {
+        error?: { message?: string; status?: string; details?: Array<{ reason?: string }> };
+      };
+      const reason = errJson?.error?.details?.find((d) => d.reason)?.reason;
+      errDetail = [reason, errJson?.error?.message || errJson?.error?.status]
+        .filter(Boolean)
+        .join(": ");
     } catch {
       errDetail = await resp.text().catch(() => "");
     }
@@ -288,20 +392,74 @@ async function callGeminiRestOnce(
   return textPart;
 }
 
-export async function generateGeminiJson<T = Record<string, unknown>>(
+async function callGeminiRestOnce(
+  apiKey: string,
+  model: string,
+  prompt: string,
+  temperature: number,
+  maxOutputTokens = 8192,
+  timeoutMs = 45_000
+): Promise<string> {
+  const cleanKey = sanitizeApiKey(apiKey);
+  const aiStudioUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent`;
+  try {
+    return await callGeminiEndpointOnce(
+      aiStudioUrl,
+      cleanKey,
+      model,
+      prompt,
+      temperature,
+      maxOutputTokens,
+      timeoutMs
+    );
+  } catch (err) {
+    const status = (err as { status?: number } | null)?.status;
+    // Newer AQ. keys issued via Vertex AI Express Mode authenticate on aiplatform.googleapis.com
+    if (cleanKey.startsWith("AQ.") && (status === 401 || status === 403)) {
+      const vertexExpressUrl = `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(
+        model
+      )}:generateContent`;
+      return await callGeminiEndpointOnce(
+        vertexExpressUrl,
+        cleanKey,
+        model,
+        prompt,
+        temperature,
+        maxOutputTokens,
+        timeoutMs
+      );
+    }
+    throw err;
+  }
+}
+
+export interface AiJsonResult<T = Record<string, unknown>> {
+  data: T;
+  provider: AiProviderId;
+  providerLabel: string;
+  model: string;
+}
+
+export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
   apiKey: string,
   prompt: string,
   options?: {
     model?: string;
     temperature?: number;
     maxOutputTokens?: number;
+    timeoutMs?: number;
   }
-): Promise<T> {
-  const trimmedKey = apiKey.trim();
+): Promise<AiJsonResult<T>> {
+  const trimmedKey = sanitizeApiKey(apiKey);
   if (!trimmedKey) {
     throw new Error("Missing API key.");
   }
   const provider = detectAiProvider(trimmedKey);
+  const providerLabel = getProviderDisplayName(trimmedKey);
+  const timeoutMs = options?.timeoutMs ?? 45_000;
+
   if (provider === "house_proxy") {
     const proxyUrl = getHouseProxyUrl();
     if (!proxyUrl) {
@@ -321,7 +479,7 @@ export async function generateGeminiJson<T = Record<string, unknown>>(
           maxOutputTokens: options?.maxOutputTokens ?? 8192,
         }),
       },
-      30_000
+      timeoutMs
     );
     if (!resp.ok) {
       const errBody = await resp.text().catch(() => "");
@@ -330,12 +488,30 @@ export async function generateGeminiJson<T = Record<string, unknown>>(
       }
       throw new Error(`House AI Proxy HTTP ${resp.status}: ${errBody.slice(0, 160)}`);
     }
-    const data = (await resp.json()) as { text?: string; json?: T };
-    if (data.json && typeof data.json === "object") return data.json;
-    return extractJsonObject<T>(data.text || "");
+    const data = (await resp.json()) as { text?: string; json?: T; model?: string };
+    const parsed =
+      data.json && typeof data.json === "object" ? data.json : extractJsonObject<T>(data.text || "");
+    return {
+      data: parsed,
+      provider,
+      providerLabel,
+      model: data.model || "house-proxy",
+    };
   }
   if (provider === "groq" || provider === "openrouter") {
-    return generateOpenAiCompatJson<T>(trimmedKey, prompt, provider, options?.temperature ?? 0.4);
+    const res = await generateOpenAiCompatJson<T>(
+      trimmedKey,
+      prompt,
+      provider,
+      options?.temperature ?? 0.4,
+      timeoutMs
+    );
+    return {
+      data: res.data,
+      provider,
+      providerLabel,
+      model: res.model,
+    };
   }
   const preferred = options?.model || TEXT_FALLBACK_MODELS[0];
   const models = [preferred, ...TEXT_FALLBACK_MODELS.filter((m) => m !== preferred)];
@@ -349,9 +525,15 @@ export async function generateGeminiJson<T = Record<string, unknown>>(
           model,
           prompt,
           options?.temperature ?? 0.4,
-          options?.maxOutputTokens ?? 8192
+          options?.maxOutputTokens ?? 8192,
+          timeoutMs
         );
-        return extractJsonObject<T>(rawText);
+        return {
+          data: extractJsonObject<T>(rawText),
+          provider,
+          providerLabel,
+          model,
+        };
       } catch (err) {
         lastError = err;
         if (err instanceof SyntaxError && attempt === 0) {
@@ -367,47 +549,70 @@ export async function generateGeminiJson<T = Record<string, unknown>>(
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
+export async function generateGeminiJson<T = Record<string, unknown>>(
+  apiKey: string,
+  prompt: string,
+  options?: {
+    model?: string;
+    temperature?: number;
+    maxOutputTokens?: number;
+  }
+): Promise<T> {
+  const res = await generateAiJsonWithMeta<T>(apiKey, prompt, options);
+  return res.data;
+}
+
 export interface ApiKeyTestResult {
   ok: boolean;
   provider: string;
+  providerId?: AiProviderId;
   model?: string;
   latencyMs: number;
   message: string;
 }
 
 /**
- * 10-token live connectivity test for Gemini, Groq, or OpenRouter keys right in the browser.
- * Tells the user immediately which exact model responded or the exact HTTP reason it failed.
+ * 10-token live connectivity test for Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter (sk-or-…) keys.
+ * Reports exact provider + model on success, or clear human-readable reason on failure.
  */
 export async function testAiApiKey(apiKey: string): Promise<ApiKeyTestResult> {
-  const trimmed = (apiKey || "").trim();
+  const trimmed = sanitizeApiKey(apiKey);
+  const provider = detectAiProvider(trimmed);
   const providerLabel = getProviderDisplayName(trimmed);
   const start = Date.now();
   if (!trimmed) {
     return {
       ok: false,
       provider: providerLabel,
+      providerId: provider,
       latencyMs: 0,
-      message: "Paste an API key first (Gemini AIza…, Groq gsk_…, or OpenRouter sk-or-…).",
+      message: "Paste an API key first (Gemini AIza… or AQ.…, Groq gsk_…, or OpenRouter sk-or-…).",
     };
   }
 
-  const provider = detectAiProvider(trimmed);
   if (provider === "groq" || provider === "openrouter") {
     try {
-      await generateOpenAiCompatJson(trimmed, 'Return ONLY JSON: {"ok": true}', provider, 0, 12_000);
+      const res = await generateOpenAiCompatJson(
+        trimmed,
+        'Return ONLY JSON: {"ok": true}',
+        provider,
+        0,
+        12_000
+      );
       const ms = Date.now() - start;
       return {
         ok: true,
         provider: providerLabel,
-        model: provider === "groq" ? "llama-3.3-70b-versatile" : "free-tier",
+        providerId: provider,
+        model: res.model,
         latencyMs: ms,
-        message: `Connected to ${providerLabel} in ${ms}ms!`,
+        message: `Connected to ${providerLabel} (${res.model}) in ${ms}ms.`,
       };
     } catch (err) {
       return {
         ok: false,
         provider: providerLabel,
+        providerId: provider,
         latencyMs: Date.now() - start,
         message: formatFriendlyAiError(err, trimmed),
       };
@@ -424,9 +629,10 @@ export async function testAiApiKey(apiKey: string): Promise<ApiKeyTestResult> {
       return {
         ok: true,
         provider: providerLabel,
+        providerId: provider,
         model,
         latencyMs: ms,
-        message: `Connected! Model "${model}" responded in ${ms}ms.`,
+        message: `Connected to ${providerLabel} (${model}) in ${ms}ms.`,
       };
     } catch (err) {
       lastErr = err;
@@ -437,12 +643,12 @@ export async function testAiApiKey(apiKey: string): Promise<ApiKeyTestResult> {
     }
   }
 
-  const rawDetail = lastErr instanceof Error ? lastErr.message : String(lastErr || "Unknown error");
   return {
     ok: false,
     provider: providerLabel,
+    providerId: provider,
     latencyMs: Date.now() - start,
-    message: `${formatFriendlyAiError(lastErr, trimmed)} [${rawDetail.slice(0, 120)}]`,
+    message: formatFriendlyAiError(lastErr, trimmed),
   };
 }
 

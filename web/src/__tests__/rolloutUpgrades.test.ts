@@ -6,7 +6,9 @@ import {
 import { inferBlueprintFromText, inferCareerTimeline } from "../onboarding/resumePdf";
 import { fuseBlueprintsCumulatively } from "../onboarding/dossierFusion";
 import { compileEditionFromPool, stage2ScoreFinalists } from "../engine/pipeline";
-import { detectAiProvider } from "../engine/geminiClient";
+import { detectAiProvider, sanitizeApiKey } from "../engine/geminiClient";
+import { getNextEditionSchedule } from "../outputs/FiniteEditionFooter";
+import { compileMorningAudioScript } from "../outputs/audioPlayer";
 import { resolveEditorialMood } from "../editor/moodEngine";
 import {
   createDefaultBlueprint,
@@ -285,10 +287,42 @@ describe("Default Podcast Pulse One-Pager Section", () => {
 });
 
 describe("Mood Engine, Free Multi-Provider Keys & Live Market Quotes", () => {
-  it("auto-detects Gemini, Groq, and OpenRouter free API key prefixes", () => {
+  it("auto-detects Gemini (AIza and AQ.), Groq, and OpenRouter API key prefixes and strips whitespace", () => {
     expect(detectAiProvider("AIzaSyFakeKey123456")).toBe("gemini");
+    expect(detectAiProvider("AQ.AbCdEf123456")).toBe("gemini");
     expect(detectAiProvider("gsk_FakeGroqKey123456")).toBe("groq");
     expect(detectAiProvider("sk-or-v1-FakeOpenRouterKey")).toBe("openrouter");
+    expect(sanitizeApiKey("  AQ.Fake\nKey\t123  ")).toBe("AQ.FakeKey123");
+  });
+
+  it("uses 2x daily schedule (6 AM / 6 PM) and grammatically clean audio greeting", () => {
+    const morning = getNextEditionSchedule(new Date("2026-12-27T09:00:00"));
+    expect(morning.currentWindow).toBe("Morning");
+    expect(morning.nextLabel).toContain("6:00 PM");
+    const evening = getNextEditionSchedule(new Date("2026-12-27T19:00:00"));
+    expect(evening.currentWindow).toBe("Evening");
+    expect(evening.nextLabel).toContain("6:00 AM");
+
+    const script = compileMorningAudioScript(
+      {
+        schema_version: 4,
+        date: "2026-12-27",
+        date_display: "Sunday, December 27, 2026",
+        title: "The Morning Gazette",
+        motto: "Calm, Finite & Personal",
+        reader_name: "Alex",
+        edition_label: "Alex's Morning Edition",
+        weather: null,
+        secondary_weather: null,
+        stock_quotes: [],
+        editors_brief: { headline: "Test", paragraphs: ["Summary paragraph."] },
+        sections: [],
+        llm_enhanced: false,
+      },
+      "executive_5m"
+    );
+    expect(script.scriptText).toContain("Here is your Morning Gazette briefing");
+    expect(script.scriptText).not.toContain("Here is your The Morning Gazette");
   });
 
   it("infers calm reflective mood on rainy Sunday and honors explicit mood & editor note", () => {

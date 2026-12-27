@@ -384,6 +384,8 @@ export interface Edition {
   sections: EditionSection[];
   llm_enhanced: boolean;
   llm_call_count?: number;
+  llm_provider?: string;
+  llm_model?: string;
   llm_error?: string;
   blueprint_hash?: string;
   pool_generated_at?: string;

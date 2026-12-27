@@ -504,7 +504,7 @@ export const QuickPersonalizeSheet: React.FC<QuickPersonalizeSheetProps> = ({
                     type="password"
                     className="text-input"
                     style={{ flex: 1, minWidth: 180 }}
-                    placeholder="Gemini (AIza…), Groq (gsk_…), or OpenRouter (sk-or-…)"
+                    placeholder="Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter (sk-or-…)"
                     value={keyDraft}
                     onChange={(e) => {
                       setKeyDraft(e.target.value);
@@ -1007,21 +1007,14 @@ export const QuickPersonalizeSheet: React.FC<QuickPersonalizeSheetProps> = ({
                       className="btn btn-dark"
                       disabled={busy}
                       onClick={() => {
-                        if (!hasEffectiveAiAccess(apiKey)) {
-                          setShowKeyBox(true);
-                          setLocalError(
-                            "Paste a free Gemini (AIza…) or Groq (gsk_…) API key above (30 sec, no credit card) — we only print AI-edited broadsheets, never raw RSS."
-                          );
-                          return;
-                        }
                         void handleConfirmDraft();
                       }}
                     >
                       {busy
-                        ? "Typesetting your AI edition…"
+                        ? "Typesetting your edition…"
                         : hasEffectiveAiAccess(apiKey)
                           ? `Print My ${pct}% AI-Edited Paper →`
-                          : "🔑 Paste Free AI Key Above to Print →"}
+                          : `Build My ${pct}% Paper (Key-Free Local Mode) →`}
                     </button>
                     <button
                       type="button"

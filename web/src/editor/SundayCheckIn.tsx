@@ -149,10 +149,12 @@ export const SundayCheckIn: React.FC<SundayCheckInProps> = ({
       </div>
 
       <p className="body-p" style={{ fontSize: "0.92rem", marginTop: 8 }}>
-        Based on your recent reading signals ({(tasteProfile.read_history || []).length} story
-        read(s), {Object.keys(tasteProfile.liked_domains).length} active domain(s),{" "}
-        {tasteProfile.muted_sources.length} muted source(s)), your editor suggests these optional
-        blueprint refinements. Nothing changes unless you click Apply.
+        {(() => {
+          const readCount = (tasteProfile.read_history || []).length;
+          const domainCount = Object.keys(tasteProfile.liked_domains).length;
+          const mutedCount = tasteProfile.muted_sources.length;
+          return `Based on your recent reading signals (${readCount} ${readCount === 1 ? "story" : "stories"} read, ${domainCount} active ${domainCount === 1 ? "domain" : "domains"}, ${mutedCount} muted ${mutedCount === 1 ? "source" : "sources"}), your editor suggests these optional blueprint refinements. Nothing changes unless you click Apply.`;
+        })()}
       </p>
 
       {errorMsg && (

@@ -19,6 +19,8 @@ import json
 import os
 import re
 import time
+import urllib.parse
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +31,115 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PERSONAS_PATH = PROJECT_ROOT / "registries" / "personas.json"
 DEFAULT_POOL_PATH = PROJECT_ROOT / "web" / "public" / "daily_pool.json"
 DEFAULT_DEMOS_DIR = PROJECT_ROOT / "web" / "public" / "demos"
+
+
+def _is_us_city(city: str) -> bool:
+    c = (city or "").strip()
+    return bool(re.search(r",\s*(?:[A-Z]{2}|USA|US)\s*$", c)) and not bool(
+        re.search(r",\s*(?:UK|CA|DE|FR|JP|IE|BR|IN|AU|CH|SG|NL|ES|IT|SE|NO|DK)\s*$", c)
+    ) or any(
+        state in c
+        for state in (
+            ", CA", ", NY", ", MA", ", TX", ", WA", ", IL", ", DC", ", PA", ", GA", ", FL", ", CO", ", AZ", ", NC", ", VA", ", OR", ", NJ",
+        )
+    )
+
+
+def _clean_headline(raw: str) -> str:
+    """Clean a headline without mid-thought ellipsis truncation."""
+    text = re.sub(r"\s+", " ", (raw or "").strip())
+    # Strip trailing publisher suffix like " - Reuters" or " | TechCrunch"
+    text = re.sub(r"\s+[|\-–—]\s+[A-Z][A-Za-z0-9 .&']{2,28}$", "", text).strip()
+    # Strip trailing unfinished ellipsis if present in raw feed
+    text = re.sub(r"\s*(\.\.\.|…)+$", "", text).strip()
+    return text or (raw or "").strip()
+
+
+def _non_repeating_hook(title: str, snippet: str, source: str) -> str:
+    """Ensure the summary hook never merely repeats the headline."""
+    clean_t = _clean_headline(title)
+    clean_s = re.sub(r"\s+", " ", (snippet or "").strip())
+    clean_s = re.sub(r"\s*(\.\.\.|…)+$", "", clean_s).strip()
+    t_norm = re.sub(r"[^a-z0-9]+", " ", clean_t.lower()).strip()
+    s_norm = re.sub(r"[^a-z0-9]+", " ", clean_s.lower()).strip()
+    if clean_s and t_norm and s_norm.startswith(t_norm[: min(len(t_norm), 32)]):
+        # Strip repeated headline prefix if followed by more text
+        rest = clean_s[len(clean_t):].lstrip(" :-–—|.,")
+        clean_s = rest if len(rest.split()) >= 6 else ""
+    if not clean_s or len(clean_s.split()) < 6:
+        return f"Full reporting and source details available from {source}." if source else "Full reporting available at the source."
+    # Take up to first 2 complete sentences within ~35 words
+    sents = re.split(r"(?<=[.!?])\s+", clean_s)
+    chosen: list[str] = []
+    words = 0
+    for s in sents:
+        w = len(s.split())
+        if chosen and words + w > 36:
+            break
+        chosen.append(s)
+        words += w
+        if len(chosen) >= 2:
+            break
+    out = " ".join(chosen).strip()
+    if out and out[-1] not in ".!?":
+        out += "."
+    return out
+
+
+def _fetch_city_weather(city: str) -> dict[str, Any]:
+    """Fetch live weather via Open-Meteo with proper °F (US) vs °C (international) units."""
+    is_us = _is_us_city(city)
+    unit_param = "fahrenheit" if is_us else "celsius"
+    unit_sym = "°F" if is_us else "°C"
+    fallback = {
+        "location": city,
+        "unit_symbol": unit_sym,
+        "current_temp": 58 if is_us else 14,
+        "feels_like": 56 if is_us else 13,
+        "high": 64 if is_us else 18,
+        "low": 46 if is_us else 9,
+        "condition": "Partly Cloudy",
+        "icon": "partly_cloudy",
+        "precip_pct": 15,
+        "forecast": [],
+    }
+    try:
+        q = urllib.parse.urlencode({"name": city.split(",")[0].strip(), "count": 1, "language": "en", "format": "json"})
+        with urllib.request.urlopen(f"https://geocoding-api.open-meteo.com/v1/search?{q}", timeout=6) as r:
+            geo = json.loads(r.read().decode("utf-8"))
+        results = geo.get("results") or []
+        if not results:
+            return fallback
+        lat, lon = results[0]["latitude"], results[0]["longitude"]
+        wq = urllib.parse.urlencode({
+            "latitude": lat,
+            "longitude": lon,
+            "current": "temperature_2m,apparent_temperature,weather_code",
+            "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+            "temperature_unit": unit_param,
+            "timezone": "auto",
+            "forecast_days": 1,
+        })
+        with urllib.request.urlopen(f"https://api.open-meteo.com/v1/forecast?{wq}", timeout=6) as r:
+            w = json.loads(r.read().decode("utf-8"))
+        cur = w.get("current") or {}
+        daily = w.get("daily") or {}
+        code = int(cur.get("weather_code") or 0)
+        cond = "Clear Skies" if code <= 1 else ("Partly Cloudy" if code <= 3 else ("Rain" if code >= 51 else "Overcast"))
+        return {
+            "location": city,
+            "unit_symbol": unit_sym,
+            "current_temp": round(float(cur.get("temperature_2m", fallback["current_temp"]))),
+            "feels_like": round(float(cur.get("apparent_temperature", cur.get("temperature_2m", fallback["feels_like"])))),
+            "high": round(float((daily.get("temperature_2m_max") or [fallback["high"]])[0])),
+            "low": round(float((daily.get("temperature_2m_min") or [fallback["low"]])[0])),
+            "condition": cond,
+            "icon": "sun" if code <= 1 else "partly_cloudy",
+            "precip_pct": int((daily.get("precipitation_probability_max") or [10])[0] or 0),
+            "forecast": [],
+        }
+    except Exception:
+        return fallback
 
 
 def _kw_match(hay: str, kw: str) -> bool:
@@ -107,19 +218,21 @@ def _select_sections_for_persona(
             )
             is_ob = idx == len(picked) and len(picked) >= 2
             snippet = (it.get("snippet") or it.get("title") or "").strip()
+            clean_title = _clean_headline(it.get("title") or "")
+            hook_text = _non_repeating_hook(clean_title, snippet, it.get("source") or "")
             articles.append(
                 {
                     "index": idx,
                     "uid": it.get("id") or f"{persona['id']}_{slug}_{idx}",
-                    "title": it.get("title") or "",
-                    "box_headline": _clip_words(it.get("title") or "", 10),
+                    "title": clean_title,
+                    "box_headline": clean_title,
                     "source": it.get("source") or "",
                     "domain": it.get("domain") or domains[0],
                     "url": it.get("url") or "",
                     "rss_summary": snippet,
-                    "short_hook": _clip_words(snippet, 20),
-                    "summary_paragraphs": [snippet],
-                    "word_count": len(snippet.split()),
+                    "short_hook": hook_text,
+                    "summary_paragraphs": [hook_text],
+                    "word_count": len(hook_text.split()),
                     "corroborating_sources": corrob[:3],
                     "tier": it.get("tier", "tier_2_trade"),
                     "full_text_allowed": bool(it.get("full_text_allowed", True)),
@@ -136,24 +249,41 @@ def _select_sections_for_persona(
                 }
             )
 
+        ed_paras: list[str] = []
+        if articles:
+            a1 = articles[0]
+            p1 = f"In {title}, {a1['source']} leads with {a1['box_headline']} [[1]]. {a1['short_hook']}"
+            if len(articles) >= 2:
+                a2 = articles[1]
+                p1 += f" Alongside that, {a2['source']} examines {a2['box_headline']} [[2]]."
+            ed_paras.append(p1)
+            if len(articles) >= 3:
+                a3 = articles[2]
+                p2 = f"Further across the beat, {a3['source']} reports on {a3['box_headline']} [[3]]."
+                if len(articles) >= 4:
+                    a4 = articles[3]
+                    p2 += f" Meanwhile, {a4['source']} highlights {a4['box_headline']} [[4]]."
+                ed_paras.append(p2)
+            ob = next((a for a in articles if a.get("is_outside_bubble") and a["index"] > 1), None)
+            if ob:
+                ed_paras.append(
+                    f"For a broader outside-your-bubble angle, {ob['source']} looks at {ob['box_headline']} [[{ob['index']}]]."
+                )
+        else:
+            ed_paras.append(f"Fresh developments across {title} will appear in the next pool update.")
+
         sections_out.append(
             {
                 "slug": slug,
                 "title": title,
-                "subtitle": " · ".join(d.replace("_", " ") for d in domains),
+                "subtitle": " · ".join(d.replace("_", " ").title() for d in domains),
                 "kind": "news",
                 "stories_limit": 6,
-                "hub_teaser": _clip_words(
-                    " · ".join(a["box_headline"] for a in articles[:2]), 22
-                )
+                "hub_teaser": " · ".join(a["box_headline"] for a in articles[:2])
                 if articles
                 else f"Fresh developments across {title}.",
                 "editorial_headline": f"Today in {title}",
-                "editorial_paragraphs": [
-                    f"Leading {title} today, {articles[0]['source']} tracks {articles[0]['box_headline']} [[1]]."
-                    if articles
-                    else f"Fresh developments across {title}."
-                ],
+                "editorial_paragraphs": ed_paras,
                 "articles": articles,
             }
         )
@@ -381,44 +511,22 @@ Return ONLY valid JSON:
         front_headline = f"{persona['title']}: Today's Morning Briefing"
         front_paras = [s["editorial_paragraphs"][0] for s in sections[:3] if s["editorial_paragraphs"]]
 
+    primary_weather = _fetch_city_weather(persona["cities"][0])
+    secondary_weather = _fetch_city_weather(persona["cities"][1]) if len(persona["cities"]) > 1 else None
+
     return {
         "schema_version": 4,
         "demo_id": persona["id"],
         "is_demo": True,
         "date": today_str,
         "date_display": date_display,
+        "pool_generated_at": pool.get("generated_at", ""),
         "title": "The Morning Gazette",
         "motto": "Calm, Finite & Personal — Daily Sample Edition",
         "reader_name": persona["readerName"],
         "edition_label": f"{persona['title']} · {' / '.join(c.split(',')[0] for c in persona['cities'])}",
-        "weather": {
-            "location": persona["cities"][0],
-            "unit_symbol": "°C",
-            "current_temp": 16,
-            "feels_like": 15,
-            "high": 20,
-            "low": 11,
-            "condition": "Clear Skies",
-            "icon": "sun",
-            "precip_pct": 10,
-            "forecast": [],
-        },
-        "secondary_weather": (
-            {
-                "location": persona["cities"][1],
-                "unit_symbol": "°C",
-                "current_temp": 22,
-                "feels_like": 22,
-                "high": 26,
-                "low": 17,
-                "condition": "Partly Cloudy",
-                "icon": "partly_cloudy",
-                "precip_pct": 15,
-                "forecast": [],
-            }
-            if len(persona["cities"]) > 1
-            else None
-        ),
+        "weather": primary_weather,
+        "secondary_weather": secondary_weather,
         "stock_quotes": stock_quotes,
         "editors_brief": {
             "headline": front_headline,
@@ -428,6 +536,7 @@ Return ONLY valid JSON:
         "sections": sections,
         "llm_enhanced": llm_enhanced,
         "llm_call_count": llm_calls,
+        **({"llm_provider": "Google Gemini", "llm_model": config.gemini_model} if llm_enhanced else {}),
     }
 
 

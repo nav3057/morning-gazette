@@ -110,7 +110,8 @@ describe("Blueprint NL Patch & Safety Gate", () => {
     expect(r5.nextBlueprint?.presentation.theme).toBe("eink_bw");
     expect(r5.nextBlueprint?.editorial.tone).toBe("blunt_bullets");
     const explicitDiff = describePatchDiff(bp, r5.nextBlueprint!);
-    expect(explicitDiff.some((d) => d.includes("eink_bw"))).toBe(true);
+    expect(explicitDiff.some((d) => d.includes("E-Ink B&W"))).toBe(true);
+    expect(explicitDiff.some((d) => d.includes("eink_bw"))).toBe(false);
   });
 
   it("rejects malformed patches, unsafe paths, prototype pollution, and out-of-bounds indices", () => {

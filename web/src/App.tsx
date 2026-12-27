@@ -50,8 +50,15 @@ import {
 } from "./onboarding/historyImport";
 import { runFreshOnOpen } from "./engine/pipeline";
 import {
+  clearStoredApiKey,
+  getProviderDisplayName,
+  readStoredApiKey,
+  readStoredVerifiedMeta,
   resolveEffectiveApiKey,
+  sanitizeApiKey,
   testAiApiKey,
+  writeStoredApiKey,
+  writeStoredVerifiedMeta,
 } from "./engine/geminiClient";
 import { BroadsheetView } from "./outputs/BroadsheetView";
 import { AskEditorBar } from "./editor/AskEditorBar";
@@ -77,10 +84,8 @@ import {
 } from "./personalize/PersonalizationStudio";
 import { decodeBlueprintFromHash } from "./personalize/sharePreset";
 
-const LOCAL_ENV_API_KEY = (
-  (import.meta as unknown as { env?: Record<string, string | undefined> }).env
-    ?.VITE_GEMINI_API_KEY || ""
-).trim();
+// BYOK API keys are strictly user-provided and stored in browser localStorage only
+// (never baked into the client bundle from build-time env vars).
 
 const FALLBACK_DEMOS: DemoOption[] = [
   {
@@ -178,7 +183,7 @@ export const App: React.FC = () => {
   const [tasteProfile, setTasteProfile] = useState<TasteProfile>(createEmptyTasteProfile);
   const [edition, setEdition] = useState<Edition | null>(null);
   const [theme, setTheme] = useState<ThemeMode>("broadsheet");
-  const [apiKey, setApiKey] = useState<string>(LOCAL_ENV_API_KEY);
+  const [apiKey, setApiKey] = useState<string>("");
   const [verifiedModel, setVerifiedModel] = useState<string>("");
   const [refineWithAi, setRefineWithAi] = useState<boolean>(true);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -243,8 +248,8 @@ export const App: React.FC = () => {
         const [
           savedBp,
           savedEditions,
-          savedKey,
-          savedVerifiedModel,
+          legacyIdbKey,
+          legacyVerifiedModel,
           savedTheme,
           savedSnaps,
           savedTaste,
@@ -259,7 +264,19 @@ export const App: React.FC = () => {
         ]);
         setSnapshots(savedSnaps);
         setTasteProfile(savedTaste);
-        const effectiveBootKey = (savedKey || LOCAL_ENV_API_KEY).trim();
+        // Primary key storage is localStorage only; migrate any legacy IndexedDB key once and clear IDB copy
+        let localKey = readStoredApiKey();
+        if (!localKey && legacyIdbKey && sanitizeApiKey(legacyIdbKey)) {
+          localKey = writeStoredApiKey(legacyIdbKey);
+          await setSetting("gemini_api_key", "");
+        }
+        const localMeta = readStoredVerifiedMeta();
+        const savedVerifiedModel = localMeta.model || legacyVerifiedModel || "";
+        if (savedVerifiedModel && !localMeta.model) {
+          writeStoredVerifiedMeta(savedVerifiedModel, localKey ? getProviderDisplayName(localKey) : "");
+          await setSetting("verified_ai_model", "");
+        }
+        const effectiveBootKey = sanitizeApiKey(localKey);
         if (effectiveBootKey) {
           setApiKey(effectiveBootKey);
         }
@@ -523,41 +540,47 @@ export const App: React.FC = () => {
   );
 
   const handleSaveApiKey = async (rawKey: string, verifiedModelHint?: string) => {
-    const trimmed = rawKey.trim();
+    const trimmed = writeStoredApiKey(rawKey);
+    // Keep IndexedDB clean so backups never hold API keys
+    await Promise.all([
+      setSetting("gemini_api_key", ""),
+      setSetting("verified_ai_model", ""),
+    ]);
     setApiKey(trimmed);
-    await setSetting("gemini_api_key", trimmed);
     if (!trimmed) {
       setVerifiedModel("");
-      await setSetting("verified_ai_model", "");
-      setStatusMsg("API key cleared from this device.");
+      writeStoredVerifiedMeta("", "");
+      setStatusMsg("API key cleared from this browser (key-free local mode active).");
       return;
     }
+    const providerLabel = getProviderDisplayName(trimmed);
     if (verifiedModelHint) {
       setVerifiedModel(verifiedModelHint);
-      await setSetting("verified_ai_model", verifiedModelHint);
-      setStatusMsg(`✓ Connected! Model "${verifiedModelHint}" verified and saved locally in IndexedDB.`);
+      writeStoredVerifiedMeta(verifiedModelHint, providerLabel);
+      setStatusMsg(`✓ Connected to ${providerLabel} (${verifiedModelHint}) — key saved in browser localStorage.`);
       return;
     }
     const testRes = await testAiApiKey(trimmed);
     if (testRes.ok && testRes.model) {
       setVerifiedModel(testRes.model);
-      await setSetting("verified_ai_model", testRes.model);
-      setStatusMsg(`✓ ${testRes.message} Saved locally in IndexedDB.`);
+      writeStoredVerifiedMeta(testRes.model, testRes.provider);
+      setStatusMsg(`✓ ${testRes.message} Saved in browser localStorage.`);
     } else {
       setVerifiedModel("");
-      await setSetting("verified_ai_model", "");
-      setStatusMsg(`Saved key locally, but live check reported: ${testRes.message}`);
+      writeStoredVerifiedMeta("", "");
+      setStatusMsg(`Saved key locally, but connection test failed: ${testRes.message}`);
     }
   };
 
   const handleClearApiKey = async () => {
-    setApiKey(LOCAL_ENV_API_KEY);
+    clearStoredApiKey();
+    setApiKey("");
     setVerifiedModel("");
     await Promise.all([
       setSetting("gemini_api_key", ""),
       setSetting("verified_ai_model", ""),
     ]);
-    setStatusMsg("API key removed from this device.");
+    setStatusMsg("API key removed — switched to key-free local mode.");
   };
 
   const handleOpenDemo = async (demo: DemoOption) => {
@@ -613,13 +636,6 @@ export const App: React.FC = () => {
     const effectiveKey = resolveEffectiveApiKey(
       apiKeyOverride !== undefined ? apiKeyOverride : apiKey
     );
-    if (!effectiveKey) {
-      setBusy(false);
-      setErrorMsg(
-        "Paste a free Gemini (AIza…) or Groq (gsk_…) API key to print your personal AI-edited edition — we never serve raw RSS. You can keep reading all 10 daily AI-edited editions anytime!"
-      );
-      return;
-    }
     try {
       if (recordSnapshot && blueprint) {
         await pushSnapshot(blueprint, "Editorial Desk update");
@@ -632,7 +648,7 @@ export const App: React.FC = () => {
         setSetting("active_theme", bp.presentation.theme),
       ]);
       const { edition: compiled } = await runFreshOnOpen(bp, {
-        apiKey: effectiveKey,
+        apiKey: effectiveKey || undefined,
         forceRebuild,
         onProgress: (msg) => {
           if (compileRunIdRef.current === runId) {
@@ -644,12 +660,16 @@ export const App: React.FC = () => {
       setEdition(compiled);
       setShowStudio(false);
       setSharedBanner(null);
+      if (compiled.llm_model) {
+        setVerifiedModel(compiled.llm_model);
+        writeStoredVerifiedMeta(compiled.llm_model, compiled.llm_provider || "");
+      }
       setStatusMsg(
         compiled.llm_enhanced
-          ? `Compiled your AI-edited edition (${compiled.mood_label || "Auto"}).`
+          ? `Compiled your AI-edited edition via ${compiled.llm_provider || "AI"}${compiled.llm_model ? ` (${compiled.llm_model})` : ""}.`
           : compiled.llm_error
             ? `${compiled.llm_error}`
-            : "AI Editor did not respond — please check your API key and retry."
+            : "Compiled in Key-Free Local Mode — paste a free Gemini, Groq, or OpenRouter key anytime for AI-rewritten headlines & editorials."
       );
     } catch (err) {
       if (compileRunIdRef.current !== runId) return;
@@ -1062,7 +1082,7 @@ export const App: React.FC = () => {
     setSnapshots([]);
     setTasteProfile(createEmptyTasteProfile());
     setEdition(null);
-    setApiKey(LOCAL_ENV_API_KEY);
+    setApiKey("");
     setSharedBanner(null);
     setShowStudio(true);
     setStudioTab("start");
@@ -1265,18 +1285,20 @@ export const App: React.FC = () => {
             setShowStudio(true);
           }}
           onSaveApiKeyInline={async (newKey) => {
-            const trimmed = newKey.trim();
+            const trimmed = sanitizeApiKey(newKey);
+            const targetBp = blueprint || activeBlueprint;
             if (!trimmed) {
               await handleSaveApiKey("");
+              await compileWithBlueprint(targetBp, true, false, "");
               return;
             }
             const check = await testAiApiKey(trimmed);
-            await handleSaveApiKey(trimmed, check.ok ? check.model : undefined);
-            const targetBp = blueprint || activeBlueprint;
-            await compileWithBlueprint(targetBp, true, false, trimmed);
-            if (check.ok && check.model) {
-              setStatusMsg(`✓ Connected! Model "${check.model}" (${check.latencyMs}ms) edited today's newspaper.`);
+            if (!check.ok) {
+              setErrorMsg(check.message);
+              return;
             }
+            await handleSaveApiKey(trimmed, check.model);
+            await compileWithBlueprint(targetBp, true, false, trimmed);
           }}
           onClearEditionCache={handleClearEditionCache}
           onHardResetCache={handleHardResetCache}

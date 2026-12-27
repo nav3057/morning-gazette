@@ -16,19 +16,13 @@ interface FiniteEditionFooterProps {
 }
 
 export function getNextEditionSchedule(now: Date = new Date()): {
-  currentWindow: "Morning" | "Afternoon" | "Evening";
+  currentWindow: "Morning" | "Evening";
   nextLabel: string;
 } {
   const hour = now.getHours();
-  if (hour < 13) {
-    return {
-      currentWindow: "Morning",
-      nextLabel: "Afternoon edition arrives at 1:00 PM.",
-    };
-  }
   if (hour < 18) {
     return {
-      currentWindow: "Afternoon",
+      currentWindow: "Morning",
       nextLabel: "Evening edition arrives at 6:00 PM.",
     };
   }
@@ -385,9 +379,30 @@ export const FiniteEditionFooter: React.FC<FiniteEditionFooterProps> = ({
             2 · Delivery, Not an App
           </div>
           <p className="finite-offer-desc">
-            Keep it on your home screen — your paper, delivered 3× a day (6 AM, 1 PM, 6 PM) and
+            Keep it on your home screen — your paper, refreshed 2× daily (6 AM &amp; 6 PM) and
             readable offline.
           </p>
+          {edition.pool_generated_at && (
+            <p className="finite-install-hint" style={{ marginTop: 4, marginBottom: 8 }}>
+              Edition built{" "}
+              {(() => {
+                const ts = Date.parse(edition.pool_generated_at);
+                if (Number.isNaN(ts)) return edition.pool_generated_at;
+                try {
+                  return new Intl.DateTimeFormat("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                    timeZoneName: "short",
+                  }).format(new Date(ts));
+                } catch {
+                  return edition.pool_generated_at;
+                }
+              })()}
+            </p>
+          )}
           <button
             type="button"
             className="btn"

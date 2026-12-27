@@ -13,10 +13,10 @@ export interface KindleDeliveryPrefs {
   timezone?: string;
 }
 
-export const DEFAULT_KINDLE_RELAY_URL =
-  ((import.meta as unknown as { env?: Record<string, string | undefined> }).env
-    ?.VITE_KINDLE_RELAY_URL || "")
-    .trim() || "http://localhost:8787";
+export const DEFAULT_KINDLE_RELAY_URL = (
+  (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+    ?.VITE_KINDLE_RELAY_URL || ""
+).trim();
 
 export const AMAZON_SEND_TO_KINDLE_URL = "https://www.amazon.com/sendtokindle";
 export const AMAZON_APPROVED_SENDERS_URL = [
@@ -177,7 +177,7 @@ export function normalizeRelayUrl(raw: string): {
 } {
   const trimmed = String(raw || "").trim().replace(/\/+$/, "");
   if (!trimmed) {
-    return { valid: false, url: "", error: "Enter a Cloud Relay URL (e.g. http://localhost:8787)." };
+    return { valid: false, url: "", error: "Enter your Cloud Relay URL (e.g. https://your-relay.workers.dev)." };
   }
   try {
     const parsed = new URL(trimmed);

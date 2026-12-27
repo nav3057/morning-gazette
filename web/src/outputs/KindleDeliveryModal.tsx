@@ -258,9 +258,10 @@ export const KindleDeliveryModal: React.FC<KindleDeliveryModalProps> = ({
     []
   );
 
-  // Auto-check relay health when switching to Tab 2
+  // Auto-check relay health only when user already has a saved relay URL & active subscription (never show an error before user input)
   useEffect(() => {
     if (!open || activeTab !== "relay") return;
+    if (!relayUrl.trim() || !subscription?.subscriber_id) return;
     void runHealthCheck(relayUrl, false).then((res) => {
       if ((res?.mock_mode || res?.provider === "gmail-cli") && subscription?.subscriber_id) {
         void refreshMockOutbox(relayUrl, subscription.subscriber_id);
@@ -910,9 +911,12 @@ export const KindleDeliveryModal: React.FC<KindleDeliveryModalProps> = ({
                   type="url"
                   aria-label="Kindle Relay URL"
                   className="input-text input-compact"
-                  placeholder="http://localhost:8787 or https://your-relay.workers.dev"
+                  placeholder="https://your-relay.workers.dev"
                   value={relayUrl}
-                  onChange={(e) => setRelayUrl(e.target.value)}
+                  onChange={(e) => {
+                    setRelayUrl(e.target.value);
+                    if (healthError) setHealthError(null);
+                  }}
                 />
                 <button
                   type="button"
@@ -923,6 +927,13 @@ export const KindleDeliveryModal: React.FC<KindleDeliveryModalProps> = ({
                   {healthBusy ? "Testing…" : "Test Connection"}
                 </button>
               </div>
+              {!relayUrl.trim() && !healthError && (
+                <p className="muted-meta" style={{ margin: "6px 0 0 0", fontSize: "0.78rem" }}>
+                  Optional: enter your self-hosted Cloudflare Worker relay URL for automatic daily
+                  Kindle delivery, or use <strong>Instant EPUB</strong> (Tab 1) with zero server
+                  setup.
+                </p>
+              )}
               {healthError && (
                 <div className="kindle-inline-err">{healthError}</div>
               )}

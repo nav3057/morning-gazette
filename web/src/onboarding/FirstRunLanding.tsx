@@ -24,7 +24,7 @@ import { EditorialBackdrop, PrintingPressBanner } from "./LandingEditorialChrome
 import { FinishedArticleShowcase } from "./FinishedArticleShowcase";
 
 type OnboardingStage = "intake" | "reveal" | "assess";
-type SecondaryInputTab = "linkedin" | "ai_prompt" | null;
+type SecondaryInputTab = "resume" | "linkedin" | "ai_prompt" | null;
 
 interface FirstRunLandingProps {
   catalog: SourcesCatalog | null;
@@ -201,6 +201,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
 
   // Compact Secondary Input Switcher state (collapsed by default on Stage 1)
   const [secondaryTab, setSecondaryTab] = useState<SecondaryInputTab>(null);
+  const [quickBioDraft, setQuickBioDraft] = useState("");
   const [promptCopied, setPromptCopied] = useState(false);
   const [aiPasteText, setAiPasteText] = useState("");
 
@@ -601,36 +602,129 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 <span className="landing-edition-tag">{shortDateline}</span>
                 <span className="landing-dateline-sep" aria-hidden="true">·</span>
                 <span className="landing-edition-tag">
-                  100% LOCAL-FIRST · 0 BYTES UPLOADED
+                  LOCAL-FIRST · NO ACCOUNT REQUIRED
                 </span>
               </div>
               <h1 className="landing-title">THE MORNING GAZETTE</h1>
               <p className="landing-subtitle">
-                A calm, finite personal newspaper built strictly in your browser — primary research
-                journals, frontier podcasts, and signal-rich journalism tailored to your craft.
+                A calm, finite personal newspaper refreshed 2× daily (6 AM &amp; 6 PM) — primary
+                research journals, frontier podcasts, and signal-rich journalism tailored to your
+                craft.
               </p>
               <div className="masthead-rule-bottom" aria-hidden="true" />
             </header>
 
-            {/* Compact 3-Step Stage Indicator */}
-            <nav className="landing-mini-steps" aria-label="Onboarding steps">
-              <span className="mini-step is-current" aria-current="step">
-                <span className="mini-step-num">01</span> Private Intake
-              </span>
-              <span className="mini-step-sep" aria-hidden="true">→</span>
-              <span className="mini-step">
-                <span className="mini-step-num">02</span> Local Discovery
-              </span>
-              <span className="mini-step-sep" aria-hidden="true">→</span>
-              <span className="mini-step">
-                <span className="mini-step-num">03</span> Calibrate &amp; Print
-              </span>
-            </nav>
+            {/* Primary Hero Actions: Sample Paper + Make Yours in 2 Sentences */}
+            <div className="paper-box" style={{ marginTop: 10, marginBottom: 12 }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 10,
+                  flexWrap: "wrap",
+                  marginBottom: 10,
+                }}
+              >
+                <div>
+                  <span className="kicker" style={{ margin: 0 }}>
+                    Zero Setup · Read Now or Personalize
+                  </span>
+                  <h2 className="headline" style={{ fontSize: "1.2rem", margin: "2px 0 0 0" }}>
+                    Make yours in 2 sentences
+                  </h2>
+                </div>
+                {demos.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-dark"
+                    disabled={busy}
+                    onClick={() => onOpenDemo(demos[0])}
+                  >
+                    Read Today&apos;s Sample Paper →
+                  </button>
+                )}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const text = quickBioDraft.trim();
+                  if (!text) return;
+                  void (async () => {
+                    setParseBusy(true);
+                    setLocalError(null);
+                    try {
+                      const bp = await onParseAiContext(text);
+                      if (bp) {
+                        setParsedBp(bp);
+                        setSourceLabel("Your 2-Sentence Profile");
+                        setStage("reveal");
+                      } else {
+                        setLocalError("Add a few more words about your role, field, or city.");
+                      }
+                    } catch (err) {
+                      setLocalError(err instanceof Error ? err.message : String(err));
+                    } finally {
+                      setParseBusy(false);
+                    }
+                  })();
+                }}
+              >
+                <textarea
+                  className="text-input"
+                  rows={2}
+                  aria-label="Describe your role, interests, and city in 2 sentences"
+                  placeholder="e.g. Semiconductor process engineer in San Jose originally from Lyon, tracking sub-2nm EUV, HBM4, and Bay Area power grids."
+                  value={quickBioDraft}
+                  onChange={(e) => setQuickBioDraft(e.target.value)}
+                  style={{ width: "100%", resize: "vertical", marginBottom: 8 }}
+                />
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
+                  <button
+                    type="submit"
+                    className="btn btn-dark"
+                    disabled={parseBusy || busy || quickBioDraft.trim().length < 10}
+                  >
+                    {parseBusy ? "Building Your Profile…" : "Build My Personal Paper →"}
+                  </button>
+                  <span className="landing-muted" style={{ fontSize: "0.76rem" }}>
+                    Profile &amp; keys stay in your browser. Optional BYOK calls go directly to your chosen AI provider.
+                  </span>
+                </div>
+              </form>
+            </div>
+
+            {/* Sample Reader Cards (Immediate Browsing) */}
+            {demos.length > 0 && (
+              <div style={{ marginBottom: 12 }}>
+                <div className="kicker" style={{ marginBottom: 6 }}>
+                  Or Open Any of Today&apos;s {demos.length} Sample Reader Editions
+                </div>
+                <div className="sample-row">
+                  {demos.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      className="sample-chip-card"
+                      disabled={busy}
+                      onClick={() => onOpenDemo(d)}
+                    >
+                      <strong>
+                        {d.readerName ? `${d.readerName} · ` : ""}
+                        {d.title}
+                      </strong>
+                      <span>{d.locationTag || d.subtitle}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Always-Visible API Key Quick Bar (Stage 1) */}
             <div
               style={{
-                marginTop: 10,
+                marginTop: 8,
                 marginBottom: 10,
                 padding: "8px 12px",
                 border: "1px solid var(--border-subtle, #d6d3cb)",
@@ -649,8 +743,8 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
               >
                 <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>
                   {apiKey
-                    ? "🔑 AI Editor Key Active — Live AI synthesis enabled for all profiles & demos"
-                    : "🔑 Add your free Gemini / Groq API Key (optional — unlocks Economist-grade Page 1 weaving)"}
+                    ? "🔑 AI Editor Key Active — Live AI synthesis enabled for your personal edition"
+                    : "🔑 Optional: Add a free Gemini (AIza… / AQ.…), Groq, or OpenRouter key for AI-edited headlines"}
                 </span>
                 <button
                   type="button"
@@ -666,7 +760,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                     <input
                       type="password"
                       className="text-input"
-                      placeholder="Paste Gemini (AIza…), Groq (gsk_…), or OpenRouter (sk-or-…) key"
+                      placeholder="Paste Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter (sk-or-…) key"
                       value={keyDraft}
                       onChange={(e) => {
                         setKeyDraft(e.target.value);
@@ -679,7 +773,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                       disabled={keyTesting || !keyDraft.trim()}
                       onClick={() => void handleSaveQuickKey()}
                     >
-                      {keyTesting ? "Testing…" : "Save & Verify Key"}
+                      {keyTesting ? "Testing…" : "Save & Test Key"}
                     </button>
                   </div>
                   {keyTestRes && (
@@ -693,45 +787,11 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                     </div>
                   )}
                   <p className="landing-muted" style={{ margin: "6px 0 0 0", fontSize: "0.76rem" }}>
-                    Stored strictly in your browser&apos;s local IndexedDB (never uploaded). Persists
-                    across reloads and profile switches.
+                    Stored strictly in your browser&apos;s localStorage and sent only to your chosen AI
+                    provider. Excluded from share links.
                   </p>
                 </div>
               )}
-            </div>
-
-            {/* Ultra-Compact Local-First Micro-Flow Pill Strip */}
-            <div className="local-flow-strip" aria-label="Local-first editorial flow">
-              <span className="local-flow-pill">Resume / AI</span>
-              <span className="local-flow-arrow" aria-hidden="true">→</span>
-              <span className="local-flow-pill is-vault">
-                <svg
-                  className="local-flow-lock"
-                  viewBox="0 0 16 16"
-                  width="12"
-                  height="12"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <rect
-                    x="3.2"
-                    y="7"
-                    width="9.6"
-                    height="6.8"
-                    rx="1.2"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                  />
-                  <path
-                    d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                  />
-                </svg>
-                Browser Vault
-              </span>
-              <span className="local-flow-arrow" aria-hidden="true">→</span>
-              <span className="local-flow-pill">5-Screen Paper · Audio · Kindle</span>
             </div>
 
             {externalNotice && (
@@ -749,101 +809,27 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
               />
             )}
 
-            {/* Primary Resume / LinkedIn PDF Dropzone */}
-            <div
-              className={`landing-dropzone is-compact ${dragActive ? "is-dragging" : ""} ${
-                parseBusy ? "is-parsing" : ""
-              }`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragActive(true);
-              }}
-              onDragLeave={() => setDragActive(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDragActive(false);
-                void handleFileSelected(e.dataTransfer.files?.[0]);
-              }}
-              onClick={() => fileInputRef.current?.click()}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  fileInputRef.current?.click();
-                }
-              }}
-            >
-              {/* Letterpress corner registration brackets */}
-              <span className="drop-corner drop-corner-tl" aria-hidden="true" />
-              <span className="drop-corner drop-corner-tr" aria-hidden="true" />
-              <span className="drop-corner drop-corner-bl" aria-hidden="true" />
-              <span className="drop-corner drop-corner-br" aria-hidden="true" />
-
-              {/* Local PDF scanner beam active while reading locally */}
-              {parseBusy && <div className="drop-scan-beam" aria-hidden="true" />}
-
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/pdf,.pdf"
-                style={{ display: "none" }}
-                onChange={(e) => {
-                  void handleFileSelected(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-              <div className="drop-top-row">
-                <div className="drop-sheet-emblem" aria-hidden="true">
-                  <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
-                    <rect
-                      x="6"
-                      y="4"
-                      width="20"
-                      height="26"
-                      rx="1.5"
-                      className="drop-sheet-back"
-                      stroke="currentColor"
-                      strokeWidth="1.2"
-                    />
-                    <path
-                      d="M10 6h12l6 6v18H10V6Z"
-                      className="drop-sheet-front"
-                      stroke="currentColor"
-                      strokeWidth="1.35"
-                    />
-                    <path
-                      d="M22 6v6h6M13.5 16h11M13.5 20h9M13.5 24h6.5"
-                      stroke="currentColor"
-                      strokeWidth="1.2"
-                    />
-                  </svg>
-                </div>
-                <span className="landing-drop-kicker">Step 1 · Instant Private Setup</span>
-              </div>
-              <h2 className="landing-drop-heading">
-                {parseBusy
-                  ? "Scanning your PDF locally…"
-                  : dragActive
-                    ? "Release to read locally in your browser"
-                    : "Drop your Resume or LinkedIn PDF"}
-              </h2>
-              <p className="landing-drop-desc">
-                Parsed 100% inside your browser via <code>pdf.js</code>. Zero bytes leave your
-                device — reveals your specialty, research depth, ecosystem, and cities in 2 seconds.
-              </p>
-              <div className="drop-action-row">
-                <span className="btn btn-dark landing-drop-cta">
-                  {parseBusy ? "Reading Locally…" : "Choose Resume / LinkedIn PDF"}
-                </span>
-                <span className="drop-privacy-note">PDF stays in browser memory</span>
-              </div>
-            </div>
-
-            {/* Compact Secondary Input Switcher */}
+            {/* Compact Secondary Input Switcher (Resume / LinkedIn / AI Prompt demoted here) */}
             <div className="intake-alt-switcher">
               <div className="intake-alt-bar">
-                <div className="intake-alt-tabs" role="tablist" aria-label="Alternative setup options">
+                <div className="intake-alt-tabs" role="tablist" aria-label="Optional richer setup options">
+                  <button
+                    type="button"
+                    role="tab"
+                    id="tab-resume-pdf"
+                    aria-selected={secondaryTab === "resume"}
+                    aria-controls="panel-resume-pdf"
+                    className={`intake-alt-tab ${secondaryTab === "resume" ? "is-active" : ""}`}
+                    onClick={() =>
+                      setSecondaryTab((prev) => (prev === "resume" ? null : "resume"))
+                    }
+                  >
+                    <span>Optional: Upload Resume / LinkedIn PDF</span>
+                    <span className="intake-alt-chev" aria-hidden="true">
+                      {secondaryTab === "resume" ? "▴" : "▾"}
+                    </span>
+                  </button>
+
                   <button
                     type="button"
                     role="tab"
@@ -859,7 +845,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                       });
                     }}
                   >
-                    <span>How to get LinkedIn PDF (10s)</span>
+                    <span>LinkedIn PDF Guide</span>
                     <span className="intake-alt-chev" aria-hidden="true">
                       {secondaryTab === "linkedin" ? "▴" : "▾"}
                     </span>
@@ -876,7 +862,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                       setSecondaryTab((prev) => (prev === "ai_prompt" ? null : "ai_prompt"))
                     }
                   >
-                    <span>No resume? Copy AI Prompt</span>
+                    <span>Paste AI Chat Context</span>
                     <span className="intake-alt-chev" aria-hidden="true">
                       {secondaryTab === "ai_prompt" ? "▴" : "▾"}
                     </span>
@@ -894,6 +880,63 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                   {promptCopied ? "✓ Copied!" : "Copy AI Prompt"}
                 </button>
               </div>
+
+              {/* Drawer 0: Optional Resume / LinkedIn PDF Dropzone */}
+              {secondaryTab === "resume" && (
+                <div
+                  id="panel-resume-pdf"
+                  role="tabpanel"
+                  aria-labelledby="tab-resume-pdf"
+                  className="intake-alt-drawer fade-in-up"
+                >
+                  <div
+                    className={`landing-dropzone is-compact ${dragActive ? "is-dragging" : ""} ${
+                      parseBusy ? "is-parsing" : ""
+                    }`}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragActive(true);
+                    }}
+                    onDragLeave={() => setDragActive(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDragActive(false);
+                      void handleFileSelected(e.dataTransfer.files?.[0]);
+                    }}
+                    onClick={() => fileInputRef.current?.click()}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      style={{ display: "none" }}
+                      onChange={(e) => {
+                        void handleFileSelected(e.target.files?.[0]);
+                        e.target.value = "";
+                      }}
+                    />
+                    <h3 className="landing-drop-heading" style={{ fontSize: "1rem", margin: "0 0 6px 0" }}>
+                      {parseBusy
+                        ? "Scanning your PDF locally…"
+                        : "Drop your Resume or LinkedIn PDF (Optional)"}
+                    </h3>
+                    <p className="landing-drop-desc" style={{ marginBottom: 8 }}>
+                      Parsed locally in your browser via <code>pdf.js</code> — your PDF is never uploaded.
+                    </p>
+                    <span className="btn btn-sm btn-dark">
+                      {parseBusy ? "Reading Locally…" : "Choose Resume / LinkedIn PDF"}
+                    </span>
+                  </div>
+                </div>
+              )}
 
               {/* Drawer 1: Animated LinkedIn 4-Step Walkthrough */}
               {secondaryTab === "linkedin" && (
@@ -1869,7 +1912,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 <input
                   type="password"
                   className="text-input"
-                  placeholder="Paste any free key: Gemini (AIza…), Groq (gsk_…), or OpenRouter (sk-or-…) — auto-detected"
+                  placeholder="Paste any free key: Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter (sk-or-…) — auto-detected"
                   value={keyDraft}
                   onChange={(e) => {
                     setKeyDraft(e.target.value);
@@ -1895,8 +1938,9 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 </div>
               )}
               <p className="landing-muted" style={{ margin: "6px 0 0 0", fontSize: "0.78rem" }}>
-                Runs directly from your browser and stays in local IndexedDB — zero servers in
-                between. Both Google AI Studio and Groq offer generous free tiers with no credit card.
+                Your profile stays in browser IndexedDB and your API key stays in browser
+                localStorage. Optional AI calls go directly to your chosen provider, and share links
+                never include keys. Both Google AI Studio and Groq offer generous free tiers with no credit card.
               </p>
             </div>
           </div>
@@ -1980,14 +2024,14 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
               <button
                 type="button"
                 className="btn btn-dark btn-lg"
-                disabled={busy || (!keyDraft.trim() && !hasEffectiveAiAccess(apiKey))}
-                onClick={() => void handlePrintEdition(true)}
+                disabled={busy}
+                onClick={() => void handlePrintEdition(Boolean(keyDraft.trim() || hasEffectiveAiAccess(apiKey)))}
               >
                 {busy
-                  ? "Typesetting Today's AI Edition…"
+                  ? "Typesetting Today's Edition…"
                   : keyDraft.trim() || hasEffectiveAiAccess(apiKey)
                     ? "Print My AI-Edited Edition →"
-                    : "Paste Free AI Key Above to Print →"}
+                    : "Print My Paper (Key-Free Local Mode) →"}
               </button>
             </div>
           </div>

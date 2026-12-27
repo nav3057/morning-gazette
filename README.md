@@ -1,6 +1,10 @@
 # The Morning Gazette
 
-**A personal daily newspaper for Kindle, desktop/mobile browsers, spoken morning audio, and printable 2-page broadsheets — available both as a self-hosted Python/Kindle edition (Layer 1) and a zero-server, local-first public PWA (Layer 2).**
+[![Build Daily Pool & Deploy Pages](https://github.com/nav3057/morning-gazette/actions/workflows/daily-pool.yml/badge.svg)](https://github.com/nav3057/morning-gazette/actions/workflows/daily-pool.yml)
+
+**Live App:** https://nav3057.github.io/morning-gazette/
+
+**A personal daily newspaper for Kindle, desktop/mobile browsers, spoken morning audio, and printable 2-page broadsheets — available both as a self-hosted Python/Kindle edition (Layer 1) and a local-first public PWA (Layer 2).**
 
 ---
 
@@ -9,7 +13,7 @@
 1. **Layer 1 — Personal Daily Edition (`src/morning_gazette/`):**
    A local Python CLI & web dashboard (`:8091`) powered by a **4-stage editorial pipeline** (`<= 4` total Gemini text calls per edition), delivering tailored **5-screen** editions (`.json`, `.epub`, custom KF8 `.mobi`), **5m / 10m Morning Audio (`.mp3`)** with a local `/podcast/<reader>.xml` RSS feed, Send-to-Kindle delivery, and an optional 2-page printable B&W broadsheet PDF.
 2. **Layer 2 — Local-First Public Web App (`web/`):**
-   A zero-backend, offline-capable Vite + React + TypeScript PWA deployed via GitHub Pages (`.github/workflows/daily-pool.yml`) over a compact daily public pool (`scripts/build_public_pool.py` → `web/public/daily_pool.json`), featuring **3 zero-key instant demos**, **100% client-side `pdf.js` Resume PDF onboarding**, `IndexedDB` persistence + JSON Export/Import, **"Ask Your Editor"** natural-language customization, **Sunday Editor's Check-In**, and **4 outputs** (5-screen Web PWA, 2-page `@media print` PDF, `JSZip` Kindle `.epub`, and optional in-browser Morning Audio).
+   An offline-capable Vite + React + TypeScript PWA deployed via GitHub Pages (`.github/workflows/daily-pool.yml`) over a compact public pool refreshed **2× daily (6:00 AM & 6:00 PM PT)** (`scripts/build_public_pool.py` → `web/public/daily_pool.json`), featuring **10 worldwide sample editions**, **2-sentence instant personalization** (plus optional client-side `pdf.js` Resume/LinkedIn PDF onboarding), **BYOK AI editing** (Google Gemini `AIza…`/`AQ.…`, Groq `gsk_…`, or OpenRouter `sk-or-…`) with clean key-free local fallback, `IndexedDB` + `localStorage` persistence, **"Ask Your Editor"** natural-language customization, **Sunday Editor's Check-In**, and **4 outputs** (5-screen Web PWA, 2-page `@media print` PDF, `JSZip` Kindle `.epub`, and optional in-browser Morning Audio).
 
 ---
 
@@ -79,24 +83,24 @@ uv run morning-gazette schedule status
 
 ### Features
 
-- **3 Zero-Key Instant Demos:** Try *Semiconductor Engineer*, *Biotech Researcher*, or *AI Founder* immediately with no API key required.
-- **100% Client-Side Resume PDF Onboarding:** Drop a Resume or LinkedIn PDF and `pdfjs-dist` extracts text strictly inside a local browser Web Worker—**zero bytes of your PDF are ever uploaded to any server**. A 1-sentence bio fallback is also supported.
-- **Local-First `IndexedDB` Storage + Backup:** Blueprints, edition cache, `seen_articles`, `taste_profile`, and patch snapshots live locally in `IndexedDB`, with **1-click JSON Export / Import** for backup or cross-device transfer.
+- **10 Worldwide Sample Editions:** Read full 4-section × 6-story (24-story) sample editions immediately with zero setup, or personalize your own in 2 sentences.
+- **2-Sentence Setup + Optional Client-Side Resume PDF:** Describe your craft, interests, and city in 2 sentences, or optionally drop a Resume/LinkedIn PDF parsed locally in your browser via `pdfjs-dist` (your PDF is never uploaded).
+- **Local-First Storage + Backup:** Blueprints, edition cache, `seen_articles`, `taste_profile`, and patch snapshots live locally in `IndexedDB` (with 1-click JSON Export/Import); optional BYOK API keys live strictly in browser `localStorage` and are excluded from backups and share links.
 - **4 Outputs in One App:**
   1. **5-Screen Web PWA** with *Broadsheet*, *Modern*, and *E-Ink B&W* themes + offline Service Worker caching (`NetworkFirst` for `daily_pool.json`).
   2. **2-Page `@media print` Broadsheet PDF** via `window.print()`.
-  3. **1-Click Kindle `.epub` Export** assembled client-side via `JSZip`.
-  4. **Optional In-Browser Morning Audio** (`audio/wav` via Gemini TTS when a user supplies a key).
+  3. **1-Click Kindle `.epub` Export** assembled client-side via `JSZip` (plus optional self-hosted Kindle Cloud Relay or Google Apps Script automation).
+  4. **In-Browser Morning Audio** (free Web Speech API device voice, or optional Gemini Studio TTS when a Gemini key is provided).
 - **"Ask Your Editor" & Sunday Editor's Check-In:**
   - Type natural-language adjustments (e.g., *"Add Tokyo weather until Jan 5"*, *"Make weekday briefs 200 words"*).
   - A deterministic safety gate validates patches against `registries/schema/blueprint.schema.json` and allowlisted domain IDs from `sources_catalog.json` (rejecting unknown URLs, malformed paths, or removal of the locked Outside Your Bubble slot), previews a **plain-English diff**, and supports **1-click Apply & Undo** via a snapshot stack in `IndexedDB`.
   - Per-story `More like this` / `Skip topic` / `Mute source` actions feed a propose-only weekly **Sunday Editor's Check-In** card.
 
-### BYOK Gemini Privacy Notice
+### Data Flow & BYOK AI Privacy Note
 
-- Layer 2 works **key-free** using the built-in deterministic local engine and 3 instant demos.
-- If you optionally enter a **Bring-Your-Own-Key (BYOK) Gemini API key**, it is stored **only in your browser's `IndexedDB`** and calls Gemini directly from your browser.
-- **Free Tier vs. Pay-As-You-Go:** Under Google AI Studio's Free Tier, prompts sent to Gemini may be logged or reviewed by Google to improve models—avoid sending sensitive personal data on a free-tier key. Enabling Pay-As-You-Go billing (~$0.25/month at `<= 4` calls/day) places usage under Google Cloud / Gemini API terms that exclude prompts from model training.
+- **Stays in your browser:** Your profile, reading history, taste weights, and uploaded PDFs (parsed locally via `pdf.js`) stay in browser storage (`IndexedDB`). Your optional BYOK API key is stored only in `localStorage` and is never included in share links or JSON backups.
+- **Goes to your chosen AI provider (optional):** Layer 2 works cleanly in **key-free local mode**. If you paste your own **Google Gemini (`AIza…` or `AQ.…`)**, **Groq (`gsk_…`)**, or **OpenRouter (`sk-or-…`)** key, prompts are sent directly from your browser to that provider's API. Under Google AI Studio's Free Tier, prompts may be used by Google to improve models; Pay-As-You-Go billing excludes prompts from model training.
+- **Optional external features:** Weather lookups call Open-Meteo with your selected city coordinates; share links encode only non-sensitive blueprint preferences in the URL hash (never API keys); optional self-hosted Kindle Cloud Relay endpoints receive only the delivery request you submit.
 
 ### Public Pool Pipeline & Running `web/` Locally
 
@@ -104,13 +108,16 @@ uv run morning-gazette schedule status
 # Build a fresh schema-validated, PII-scrubbed daily_pool.json (< 500 KB gzipped)
 uv run python scripts/build_public_pool.py --output web/public/daily_pool.json
 
+# Refresh the 10 sample persona editions
+uv run python scripts/refresh_demo_editions.py --pool web/public/daily_pool.json --out-dir web/public/demos
+
 # Run the Layer 2 PWA locally
 cd web
 npm install
 npm run dev
 ```
 
-Automated daily builds run via [`.github/workflows/daily-pool.yml`](.github/workflows/daily-pool.yml) (`0 5 * * *` UTC cron + `workflow_dispatch`), publishing `web/dist` and fresh `daily_pool.json` to GitHub Pages.
+Automated builds run **2× daily** via [`.github/workflows/daily-pool.yml`](.github/workflows/daily-pool.yml) (`0 14 * * *` and `0 2 * * *` UTC — 6:00 AM & 6:00 PM PT — plus `workflow_dispatch`), publishing `web/dist`, fresh `daily_pool.json`, and 10 refreshed sample editions to GitHub Pages.
 
 ---
 

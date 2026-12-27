@@ -92,11 +92,57 @@ interface BroadsheetViewProps {
 }
 
 const AUDIO_STYLE_LABELS: Record<AudioStyle, string> = {
-  executive_5m: "Executive 5m",
-  deep_dive_10m: "Deep Dive 10m",
-  cozy_5m: "Cozy 5m",
-  none: "Executive 5m",
+  executive_5m: "Executive",
+  deep_dive_10m: "Deep Dive",
+  cozy_5m: "Cozy",
+  none: "Executive",
 };
+
+function formatPoolFreshness(iso?: string): {
+  builtLabel: string;
+  mastheadDate: string;
+  isStale: boolean;
+  ageHours: number;
+} | null {
+  if (!iso) return null;
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return null;
+  const d = new Date(ts);
+  const ageHours = (Date.now() - ts) / 3_600_000;
+  let builtLabel: string;
+  let mastheadDate: string;
+  try {
+    builtLabel = new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+    }).format(d);
+    mastheadDate = new Intl.DateTimeFormat("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    }).format(d);
+  } catch {
+    builtLabel = d.toISOString();
+    mastheadDate = d.toISOString().slice(0, 10);
+  }
+  return { builtLabel, mastheadDate, isStale: ageHours > 12, ageHours };
+}
+
+function formatShortStoryDate(iso?: string): string {
+  if (!iso) return "";
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return iso.slice(0, 10);
+  try {
+    return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(ts));
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
 
 export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   edition,
@@ -589,7 +635,17 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
           )}
 
           {/* SCREEN 1: FRONT EDITORIAL MORNING SUMMARY */}
-          {screen.view === "front" && (
+          {screen.view === "front" && (() => {
+            const freshness = formatPoolFreshness(edition.pool_generated_at);
+            const honestDateDisplay = freshness ? freshness.mastheadDate : edition.date_display;
+            const aiBadgeLabel = edition.llm_enhanced
+              ? `✨ AI-Edited · ${edition.llm_provider || (apiKey ? getProviderDisplayName(apiKey) : "AI")}${
+                  edition.llm_model || verifiedModel ? ` (${edition.llm_model || verifiedModel})` : ""
+                }`
+              : edition.is_demo
+                ? "Sample Edition"
+                : "Local Key-Free Mode";
+            return (
             <>
               <article className="paper-box">
                 <div className="masthead">
@@ -599,13 +655,36 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   </div>
                   <h1>{edition.title.toUpperCase()}</h1>
                   <div className="masthead-sub">
-                    {edition.date_display} · {edition.edition_label}
+                    {honestDateDisplay} · {edition.edition_label}
                     {edition.is_demo ? " · Sample Edition" : ""}
+                    {" · "}
+                    <span className={edition.llm_enhanced ? "ai-model-badge" : "local-mode-badge"}>
+                      {aiBadgeLabel}
+                    </span>
                     {autoLearn && autoLearn.enabled && autoLearn.totalReads > 0
                       ? ` · 🧠 Auto-Learning (${autoLearn.totalReads} ${autoLearn.totalReads === 1 ? "read" : "reads"})`
                       : ""}
                   </div>
+                  {freshness && (
+                    <div className="masthead-built-at" style={{ fontSize: "0.74rem", color: "var(--ink-soft)", marginTop: 4 }}>
+                      Edition built {freshness.builtLabel}
+                    </div>
+                  )}
                 </div>
+
+                {freshness?.isStale && (
+                  <div
+                    className="api-upgrade-banner api-error-banner"
+                    role="status"
+                    style={{ marginBottom: 12 }}
+                  >
+                    <div>
+                      <strong>News Pool Is Stale:</strong> Last built {freshness.builtLabel} (
+                      {Math.floor(freshness.ageHours)}h ago). Stories below reflect that snapshot
+                      until the next scheduled pool refresh completes.
+                    </div>
+                  </div>
+                )}
 
                 {edition.is_demo &&
                   demos?.find((d) => d.id === (activeDemoId || edition.demo_id))?.summary && (
@@ -659,7 +738,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   <div>
                     <div className="kicker" style={{ marginBottom: 2 }}>
                       Morning Audio Briefing (~{compiledScript.estimatedMinutes} min ·{" "}
-                      {AUDIO_STYLE_LABELS[audioStyle] || "Executive 5m"})
+                      {AUDIO_STYLE_LABELS[audioStyle] || "Executive"})
                     </div>
                     {audioModel ? (
                       <span style={{ fontSize: "0.75rem", fontFamily: "var(--font-sans)" }}>
@@ -761,9 +840,11 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 {!edition.is_demo && !edition.llm_enhanced && !edition.llm_error && (onSaveApiKeyInline || onOpenAiKeySetup) && (
                   <div className="api-upgrade-banner">
                     <div>
-                      <strong>Key-Free Basic Mode:</strong> You are reading raw RSS excerpts. Add a{" "}
-                      <strong>free Gemini or Groq API key</strong> later at the Editor&apos;s Desk
-                      (stored only in your browser) for AI-rewritten editorials.
+                      <strong>Local Key-Free Mode:</strong> Compiled deterministically from the daily
+                      news pool without an AI key. Add a{" "}
+                      <strong>free Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter key</strong>{" "}
+                      at the Editor&apos;s Desk (stored only in browser localStorage) for AI-rewritten
+                      headlines &amp; analysis.
                     </div>
                     <button
                       type="button"
@@ -892,7 +973,8 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 onOpenDesk={() => setShowDeskDrawer(true)}
               />
             </>
-          )}
+            );
+          })()}
 
           {/* SCREEN 2: WEATHER + WATCHLIST + 2x3 SECTIONS HUB */}
           {screen.view === "hub" && (
@@ -1223,6 +1305,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                         {art.is_wire_only && <span className="badge">WIRE</span>}
                         <span className="kicker" style={{ margin: 0 }}>
                           {art.source}
+                          {art.published_at ? ` · ${formatShortStoryDate(art.published_at)}` : ""}
                         </span>
                       </div>
                       <h3 style={{ margin: "0 0 6px 0", fontSize: "1.04rem" }}>
@@ -1923,7 +2006,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   <input
                     type="password"
                     className="text-input"
-                    placeholder="Paste Gemini (AIza…), Groq (gsk_…), or OpenRouter (sk-or-…) free key"
+                    placeholder="Paste Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter (sk-or-…) key"
                     value={inlineKeyInput}
                     onChange={(e) => {
                       setInlineKeyInput(e.target.value);

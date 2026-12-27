@@ -14,7 +14,7 @@ import {
   type TasteProfile,
   type WeatherData,
 } from "../schema/blueprint";
-import { formatFriendlyAiError, generateGeminiJson } from "./geminiClient";
+import { formatFriendlyAiError, generateAiJsonWithMeta } from "./geminiClient";
 import { computeEffectiveTasteWeights } from "../editor/tasteProfile";
 import { resolveEditorialMood } from "../editor/moodEngine";
 import { deriveSignalsFromEcosystemLenses } from "../onboarding/ecosystemGraph";
@@ -734,10 +734,18 @@ export async function stage3ManagingEditor(
   blueprint: Blueprint,
   apiKey?: string,
   moodDirective?: string
-): Promise<{ selectedBySlug: Record<string, CandidateItem[]>; stage3UsedAi: boolean; stage3Error?: string }> {
+): Promise<{
+  selectedBySlug: Record<string, CandidateItem[]>;
+  stage3UsedAi: boolean;
+  stage3Error?: string;
+  stage3Provider?: string;
+  stage3Model?: string;
+}> {
   const result: Record<string, CandidateItem[]> = {};
   let stage3UsedAi = false;
   let stage3Error: string | undefined;
+  let stage3Provider: string | undefined;
+  let stage3Model: string | undefined;
 
   let aiPicks: Record<string, Array<{ cand_id: string; why_selected?: string; is_outside_bubble?: boolean }>> = {};
 
@@ -808,15 +816,18 @@ Return ONLY valid JSON:
 }`;
 
     try {
-      const resp = await generateGeminiJson<{
+      const respMeta = await generateAiJsonWithMeta<{
         sections?: Record<
           string,
           Array<{ cand_id: string; why_selected?: string; is_outside_bubble?: boolean }>
         >;
       }>(apiKey, prompt, { temperature: 0.3 });
+      const resp = respMeta.data;
       if (resp?.sections && typeof resp.sections === "object") {
         aiPicks = resp.sections;
         stage3UsedAi = true;
+        stage3Provider = respMeta.providerLabel;
+        stage3Model = respMeta.model;
       }
     } catch (err) {
       stage3UsedAi = false;
@@ -917,12 +928,46 @@ Return ONLY valid JSON:
     result[slug] = picked;
   }
 
-  return { selectedBySlug: result, stage3UsedAi, stage3Error };
+  return { selectedBySlug: result, stage3UsedAi, stage3Error, stage3Provider, stage3Model };
+}
+
+function cleanNonTruncatedHeadline(raw: string): string {
+  return (raw || "")
+    .replace(/\s+/g, " ")
+    .replace(/\s+[|\-–—]\s+[A-Z][A-Za-z0-9 .&']{2,28}$/, "")
+    .replace(/\s*(\.\.\.|…)+$/, "")
+    .trim();
+}
+
+function buildNonRepeatingHook(title: string, snippet: string, source: string): string {
+  const cleanTitle = cleanNonTruncatedHeadline(title);
+  let cleanSnip = (snippet || "").replace(/\s+/g, " ").replace(/\s*(\.\.\.|…)+$/, "").trim();
+  const normT = cleanTitle.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const normS = cleanSnip.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  if (cleanSnip && normT && normS.startsWith(normT.slice(0, Math.min(normT.length, 32)))) {
+    const rest = cleanSnip.slice(cleanTitle.length).replace(/^[\s:\-–—|.,]+/, "").trim();
+    cleanSnip = rest.split(/\s+/).length >= 6 ? rest : "";
+  }
+  if (!cleanSnip || cleanSnip.split(/\s+/).length < 6) {
+    return source ? `Full reporting and details available from ${source}.` : "Full reporting available at the source.";
+  }
+  const sents = cleanSnip.split(/(?<=[.!?])\s+/);
+  const picked: string[] = [];
+  let words = 0;
+  for (const s of sents) {
+    const w = s.split(/\s+/).length;
+    if (picked.length > 0 && words + w > 34) break;
+    picked.push(s);
+    words += w;
+    if (picked.length >= 2) break;
+  }
+  const out = picked.join(" ").trim();
+  return /[.!?]$/.test(out) ? out : `${out}.`;
 }
 
 function candidateToEditionArticle(cand: CandidateItem, sectionSlug: string, index: number): EditionArticle {
-  let boxHeadline = clipWords(cand.title, 10);
-  let shortHook = clipWords(cand.snippet || cand.title, 22);
+  let boxHeadline = cleanNonTruncatedHeadline(cand.title) || cand.title;
+  let shortHook = buildNonRepeatingHook(boxHeadline, cand.snippet || "", cand.source || "");
   let summaryParagraphs: string[];
 
   if (cand.content_type === "podcast_brief" && cand.podcast_brief) {
@@ -1535,14 +1580,17 @@ export async function compileEditionFromPool(
   if (apiKey) {
     options?.onProgress?.("AI Managing Editor selecting today's stories…");
   }
-  const { selectedBySlug, stage3UsedAi, stage3Error } = await stage3ManagingEditor(
-    finalistsBySlug,
-    blueprint,
-    apiKey || undefined,
-    moodCtx.promptDirective
-  );
+  const { selectedBySlug, stage3UsedAi, stage3Error, stage3Provider, stage3Model } =
+    await stage3ManagingEditor(
+      finalistsBySlug,
+      blueprint,
+      apiKey || undefined,
+      moodCtx.promptDirective
+    );
   let llmCalls = stage3UsedAi ? 1 : 0;
   let firstLlmError: string | undefined = stage3Error;
+  let llmProvider: string | undefined = stage3Provider;
+  let llmModel: string | undefined = stage3Model;
 
   const editionSections: EditionSection[] = sectionsToBuild.map((sec) => {
     const chosen = selectedBySlug[sec.slug] || [];
@@ -1772,7 +1820,7 @@ Return ONLY valid JSON:
 
       try {
         llmCalls += 1;
-        const resp = await generateGeminiJson<{
+        const respMeta = await generateAiJsonWithMeta<{
           sections?: Record<
             string,
             {
@@ -1796,6 +1844,9 @@ Return ONLY valid JSON:
             }
           >;
         }>(apiKey, prompt);
+        const resp = respMeta.data;
+        llmProvider = respMeta.providerLabel;
+        llmModel = respMeta.model;
 
         const secMap = resp.sections || {};
         const missingSections: EditionSection[] = [];
@@ -2036,10 +2087,13 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
 
     try {
       llmCalls += 1;
-      const frontResp = await generateGeminiJson<{ headline?: string; paragraphs?: string[] }>(
+      const frontMeta = await generateAiJsonWithMeta<{ headline?: string; paragraphs?: string[] }>(
         apiKey,
         frontPrompt
       );
+      const frontResp = frontMeta.data;
+      llmProvider = frontMeta.providerLabel;
+      llmModel = frontMeta.model;
       if (frontResp.headline) frontHeadline = frontResp.headline.trim();
       if (Array.isArray(frontResp.paragraphs) && frontResp.paragraphs.length > 0) {
         frontParagraphs = frontResp.paragraphs.map((p) => String(p).trim()).filter(Boolean);
@@ -2095,6 +2149,8 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
     sections: editionSections,
     llm_enhanced: stage3UsedAi || stage4Enhanced,
     llm_call_count: llmCalls,
+    ...(llmProvider ? { llm_provider: llmProvider } : {}),
+    ...(llmModel ? { llm_model: llmModel } : {}),
     ...(firstLlmError && !(stage3UsedAi || stage4Enhanced) ? { llm_error: firstLlmError } : {}),
     pool_generated_at: pool.generated_at,
     mood_label: moodCtx.label,

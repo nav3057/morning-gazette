@@ -20,10 +20,11 @@ export function compileMorningAudioScript(
   style: Exclude<AudioStyle, "none"> = "executive_5m"
 ): { scriptText: string; turns: SpeechTurnInput[]; estimatedMinutes: number } {
   const turns: SpeechTurnInput[] = [];
+  const cleanTitle = (edition.title || "Morning Gazette").replace(/^the\s+/i, "");
   const greeting =
     style === "cozy_5m"
       ? `Good morning, ${edition.reader_name}. Settle in with your coffee for ${edition.title}, ${edition.date_display}.`
-      : `Good morning, ${edition.reader_name}. Here is your ${edition.title} briefing for ${edition.date_display}.`;
+      : `Good morning, ${edition.reader_name}. Here is your ${cleanTitle} briefing for ${edition.date_display}.`;
 
   const weatherLine = edition.weather
     ? `In ${edition.weather.location}, it is ${edition.weather.current_temp} degrees with ${edition.weather.condition.toLowerCase()}, heading to a high of ${edition.weather.high}.`

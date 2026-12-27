@@ -649,8 +649,30 @@ export function describePatchDiff(
   }
 
   // Editorial diff
+  const TONE_LABELS: Record<string, string> = {
+    economist_sharp: "Economist Sharp",
+    blunt_bullets: "Blunt Bullets",
+    cozy_warm: "Cozy Warm",
+    academic_rigorous: "Academic Rigorous",
+  };
+  const THEME_LABELS: Record<string, string> = {
+    broadsheet: "Broadsheet",
+    modern: "Modern",
+    eink_bw: "E-Ink B&W",
+  };
+  const AUDIO_LABELS: Record<string, string> = {
+    executive_5m: "Executive",
+    deep_dive_10m: "Deep Dive",
+    cozy_5m: "Cozy",
+    none: "Off",
+  };
+  const humanizeSlug = (s: string) =>
+    s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
   if (before.editorial.tone !== after.editorial.tone) {
-    diffs.push(`~ Editorial tone: ${before.editorial.tone} → ${after.editorial.tone}`);
+    diffs.push(
+      `~ Editorial tone: ${TONE_LABELS[before.editorial.tone] || humanizeSlug(before.editorial.tone)} → ${TONE_LABELS[after.editorial.tone] || humanizeSlug(after.editorial.tone)}`
+    );
   }
   if (before.editorial.weekday_brief_words !== after.editorial.weekday_brief_words) {
     diffs.push(
@@ -701,10 +723,14 @@ export function describePatchDiff(
 
   // Presentation diff
   if (before.presentation.theme !== after.presentation.theme) {
-    diffs.push(`~ Theme: ${before.presentation.theme} → ${after.presentation.theme}`);
+    diffs.push(
+      `~ Theme: ${THEME_LABELS[before.presentation.theme] || humanizeSlug(before.presentation.theme)} → ${THEME_LABELS[after.presentation.theme] || humanizeSlug(after.presentation.theme)}`
+    );
   }
   if (before.presentation.audio_style !== after.presentation.audio_style) {
-    diffs.push(`~ Audio briefing style: ${before.presentation.audio_style} → ${after.presentation.audio_style}`);
+    diffs.push(
+      `~ Audio briefing style: ${AUDIO_LABELS[before.presentation.audio_style] || humanizeSlug(before.presentation.audio_style)} → ${AUDIO_LABELS[after.presentation.audio_style] || humanizeSlug(after.presentation.audio_style)}`
+    );
   }
 
   if (diffs.length === 0 && operations && operations.length > 0) {
