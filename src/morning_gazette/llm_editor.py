@@ -296,8 +296,9 @@ Context:
 {json.dumps(sec_inputs, ensure_ascii=False)}
 
 Write an intense, rich, gripping, high-density FRONT PAGE EDITORIAL SUMMARY (255-300 words across 3 cohesive paragraphs) synthesizing the most consequential developments across ALL sections today ({sec_names}) — so reading Page 1 alone gives {config.reader_name} a commanding executive grasp of the entire morning.
+VOICE & POV RULE: Write as a seasoned editorial board that shares the reader's exact intellectual background, dual-geography sensibility, and industry depth — strictly in authoritative THIRD-PERSON journalism (like The Economist). NEVER write in first person ("I", "my roots", "my career") and NEVER break the fourth wall with meta-talk ("given your roots in…"); simply weave the regions, industries, and policy threads together naturally.
 Do NOT list weather or stock tickers mechanically (those are on Page 2); weave only the sharpest market/industry signal into the narrative.
-IMPORTANT FOR TRUST: Whenever you reference a specific news development, cite the exact source article inline using double-bracket ref tokens from the provided `articles` lists, e.g. [[semiconductors:1]] or [[tech_ai:2]]. Cite 5-9 key articles naturally across the 3 paragraphs.
+IMPORTANT FOR TRUST: Whenever you reference a specific news development, cite the exact source article inline using STRICT double-bracket ref tokens from the provided `articles` lists, e.g. [[semiconductors:1]] or [[tech_ai:2]] — NEVER use curly braces like `science_chem {{1}}` or single brackets. Cite 5-9 key articles naturally across the 3 paragraphs.
 
 Return ONLY valid JSON:
 {{

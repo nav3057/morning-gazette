@@ -18,8 +18,40 @@ from typing import Any
 
 # Matches [[...]] containing one or more comma-separated refs like "1" or "semiconductors:2"
 _CITE_BLOCK_RE = re.compile(r"\[\[([^\[\]]+)\]\]")
-_REF_ITEM_RE = re.compile(r"^(?:([a-z0-9_]+)\s*:\s*)?(\d+)$", re.IGNORECASE)
+_REF_ITEM_RE = re.compile(r"^(?:([a-z0-9_]+)\s*[:\s]\s*)?(\d+)$", re.IGNORECASE)
 _XML_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+
+
+def _normalize_malformed_citations(text: str, known_slugs: set[str]) -> str:
+    """Normalize malformed LLM citation variants (e.g. `science_chem {1}`, `[tech_ai:3]`, `{slug:1}`) into `[[slug:index]]`."""
+    if not text or not known_slugs:
+        return text
+    slug_alt = "|".join(sorted((re.escape(s) for s in known_slugs if s), key=len, reverse=True))
+    if not slug_alt:
+        return text
+
+    # 1. `science_chem {1}` or `science_chem {1, 2}` -> `[[science_chem:1, science_chem:2]]`
+    def _repl_slug_braces(m: re.Match[str]) -> str:
+        slug = m.group(1)
+        nums = [n.strip() for n in m.group(2).split(",") if n.strip().isdigit()]
+        if not nums:
+            return m.group(0)
+        return "[[" + ", ".join(f"{slug}:{n}" for n in nums) + "]]"
+
+    text = re.sub(
+        rf"\b({slug_alt})\s*\{{\s*(\d+(?:\s*,\s*\d+)*)\s*\}}",
+        _repl_slug_braces,
+        text,
+        flags=re.IGNORECASE,
+    )
+    # 2. `{science_chem:1}`, `{{science_chem:1}}`, `[science_chem:1]`, `(science_chem:1)` -> `[[science_chem:1]]`
+    text = re.sub(
+        rf"(?<!\[)(?:\{{\{{|\{{|\[|\()\s*({slug_alt})\s*[:\s]\s*(\d+)\s*(?:\}}\}}|\}}|\]|\))(?!\])",
+        r"[[\1:\2]]",
+        text,
+        flags=re.IGNORECASE,
+    )
+    return text
 
 
 def _esc(val: Any) -> str:
@@ -108,6 +140,9 @@ def render_cited_paragraphs(
         return cite_num_by_key[key]
 
     def _render_single_paragraph(raw_text: str) -> str:
+        raw_text = _normalize_malformed_citations(
+            raw_text, {slug for slug, _ in lookup.keys()}
+        )
         out: list[str] = []
         pos = 0
         for m in _CITE_BLOCK_RE.finditer(raw_text):
