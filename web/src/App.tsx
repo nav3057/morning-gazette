@@ -72,7 +72,13 @@ import {
   type DemoOption,
   type StudioTab,
 } from "./personalize/PersonalizationStudio";
+import { DEMO_BLUEPRINTS } from "./personalize/demoBlueprints";
 import { decodeBlueprintFromHash } from "./personalize/sharePreset";
+
+const LOCAL_ENV_API_KEY = (
+  (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+    ?.VITE_GEMINI_API_KEY || ""
+).trim();
 
 const FALLBACK_DEMOS: DemoOption[] = [
   {
@@ -170,7 +176,7 @@ export const App: React.FC = () => {
   const [tasteProfile, setTasteProfile] = useState<TasteProfile>(createEmptyTasteProfile);
   const [edition, setEdition] = useState<Edition | null>(null);
   const [theme, setTheme] = useState<ThemeMode>("broadsheet");
-  const [apiKey, setApiKey] = useState<string>("");
+  const [apiKey, setApiKey] = useState<string>(LOCAL_ENV_API_KEY);
   const [verifiedModel, setVerifiedModel] = useState<string>("");
   const [refineWithAi, setRefineWithAi] = useState<boolean>(true);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -251,8 +257,9 @@ export const App: React.FC = () => {
         ]);
         setSnapshots(savedSnaps);
         setTasteProfile(savedTaste);
-        if (savedKey) {
-          setApiKey(savedKey);
+        const effectiveBootKey = (savedKey || LOCAL_ENV_API_KEY).trim();
+        if (effectiveBootKey) {
+          setApiKey(effectiveBootKey);
         }
         if (savedVerifiedModel) {
           setVerifiedModel(savedVerifiedModel);
@@ -314,7 +321,7 @@ export const App: React.FC = () => {
             setBootProgress("Opening shared newspaper template…");
             try {
               const { edition: sharedEd } = await runFreshOnOpen(sharedBp, {
-                apiKey: savedKey || undefined,
+                apiKey: effectiveBootKey || undefined,
                 forceRebuild: true,
                 onProgress: (msg) => {
                   if (compileRunIdRef.current === runId) {
@@ -383,7 +390,7 @@ export const App: React.FC = () => {
           void (async () => {
             try {
               const { edition: fresh, fromCache, poolError } = await runFreshOnOpen(savedBp, {
-                apiKey: savedKey || undefined,
+                apiKey: effectiveBootKey || undefined,
                 onProgress: (msg) => {
                   if (compileRunIdRef.current !== runId) return;
                   setBootProgress(msg);
@@ -542,7 +549,7 @@ export const App: React.FC = () => {
   };
 
   const handleClearApiKey = async () => {
-    setApiKey("");
+    setApiKey(LOCAL_ENV_API_KEY);
     setVerifiedModel("");
     await Promise.all([
       setSetting("gemini_api_key", ""),
@@ -551,26 +558,81 @@ export const App: React.FC = () => {
     setStatusMsg("API key removed from this device.");
   };
 
-  const handleOpenDemo = async (demo: DemoOption) => {
+  const handleOpenDemo = async (demo: DemoOption, keyOverride?: string) => {
     const demoIdx = demos.findIndex((d) => d.id === demo.id);
     if (demoIdx >= 0) setActiveDemoIndex(demoIdx);
-    const cached = demoCacheRef.current[demo.id];
+    const effectiveKey = (keyOverride !== undefined ? keyOverride : apiKey).trim();
+    const cacheKey = effectiveKey ? `${demo.id}__ai` : demo.id;
+    const cached = demoCacheRef.current[cacheKey];
     if (cached) {
       setEdition(cached);
       setShowStudio(false);
-      setStatusMsg(null);
+      setStatusMsg(
+        cached.llm_enhanced && effectiveKey
+          ? `✨ Viewing live AI-woven 6-layer edition for ${demo.readerName || demo.title}.`
+          : null
+      );
       return;
     }
+
+    const richBp = DEMO_BLUEPRINTS[demo.id];
     setBusy(true);
     setErrorMsg(null);
     setStatusMsg(null);
     try {
-      const resp = await fetch(demo.file);
-      if (!resp.ok) throw new Error(`Failed to load demo (${resp.status})`);
-      const demoEdition = (await resp.json()) as Edition;
-      demoCacheRef.current[demo.id] = demoEdition;
-      setEdition(demoEdition);
-      setShowStudio(false);
+      // Load instant static demo first so switching feels immediate
+      let staticEd: Edition | null = demoCacheRef.current[demo.id] || null;
+      if (!staticEd) {
+        const resp = await fetch(demo.file);
+        if (resp.ok) {
+          staticEd = (await resp.json()) as Edition;
+          demoCacheRef.current[demo.id] = staticEd;
+        }
+      }
+      if (staticEd) {
+        setEdition(staticEd);
+        setShowStudio(false);
+      }
+
+      // If an API key is active, compile a LIVE 6-layer AI-woven edition from today's daily_pool.json!
+      if (effectiveKey && richBp) {
+        const runId = ++compileRunIdRef.current;
+        setBgRefreshing(true);
+        setStatusMsg(
+          `✨ ${demo.readerName || demo.title}: AI Editor weaving today's 24-hour personal Page 1…`
+        );
+        try {
+          const { edition: liveEd } = await runFreshOnOpen(richBp, {
+            apiKey: effectiveKey,
+            forceRebuild: true,
+            onProgress: (msg) => {
+              if (compileRunIdRef.current === runId) {
+                setStatusMsg(`✨ ${demo.readerName || demo.title}: ${msg}`);
+              }
+            },
+          });
+          if (compileRunIdRef.current === runId) {
+            liveEd.is_demo = true;
+            liveEd.demo_id = demo.id;
+            if (liveEd.llm_enhanced) {
+              demoCacheRef.current[cacheKey] = liveEd;
+            }
+            setEdition(liveEd);
+            setShowStudio(false);
+            setStatusMsg(
+              liveEd.llm_enhanced
+                ? `✨ Live AI-woven 6-layer edition ready for ${demo.readerName || demo.title} (${liveEd.llm_call_count} calls).`
+                : liveEd.llm_error
+                  ? `Key issue on ${demo.title}: ${liveEd.llm_error}`
+                  : null
+            );
+          }
+        } finally {
+          if (compileRunIdRef.current === runId) {
+            setBgRefreshing(false);
+          }
+        }
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
@@ -1056,7 +1118,7 @@ export const App: React.FC = () => {
     setSnapshots([]);
     setTasteProfile(createEmptyTasteProfile());
     setEdition(null);
-    setApiKey("");
+    setApiKey(LOCAL_ENV_API_KEY);
     setSharedBanner(null);
     setShowStudio(true);
     setStudioTab("start");
@@ -1332,10 +1394,12 @@ export const App: React.FC = () => {
           catalog={catalog}
           currentBlueprint={blueprint}
           isPersonalized={Boolean(blueprint && !edition.is_demo)}
+          apiKey={apiKey}
           busy={busy}
           onParsePdf={handleFirstRunParsePdf}
           onParseAiContext={handleFirstRunParseAiContext}
           onApplyBlueprint={(bp) => compileWithBlueprint(bp, true, Boolean(blueprint))}
+          onSaveApiKey={handleSaveApiKey}
           onForgetMe={handleResetLocal}
         />
       </div>

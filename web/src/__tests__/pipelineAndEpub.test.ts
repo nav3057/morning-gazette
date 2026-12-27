@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { generateGeminiAudio } from "../engine/geminiClient";
 import { compileEditionFromPool, runFreshOnOpen } from "../engine/pipeline";
 import { buildBlueprintFromResumeOrBio, inferBlueprintFromText } from "../onboarding/resumePdf";
+import { DEMO_BLUEPRINTS } from "../personalize/demoBlueprints";
+import { evaluateContextGaps } from "../onboarding/aiContextPrompt";
 import { buildEpubUint8Array } from "../outputs/epubExport";
 import {
   createDefaultBlueprint,
@@ -354,6 +356,13 @@ describe("Browser Pipeline, IndexedDB State, EPUB 3 Export, Demos & Resume Mappe
       demos: Array<{ id: string; file: string }>;
     };
     expect(idxData.demos).toHaveLength(4);
+
+    for (const [id, bp] of Object.entries(DEMO_BLUEPRINTS)) {
+      const check = validateBlueprint(bp);
+      expect(check.valid, `DEMO_BLUEPRINTS[${id}] failed: ${check.errors.join(", ")}`).toBe(true);
+      const gaps = evaluateContextGaps(bp);
+      expect(gaps.score).toBe(6);
+    }
 
     for (const entry of idxData.demos) {
       const demoFile = path.join(WEB_PUBLIC_DEMOS, `${entry.id}.json`);

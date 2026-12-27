@@ -24,11 +24,14 @@ Return ONLY a JSON object with these fields:
   "graduation_year": 2018,
   "career_stage": "student_new_grad | early_career | mid_career_specialist | senior_leader | research_academic",
   "education_level": "phd | md | jd | mba | ms | bs | student | other",
+  "undergrad_field": "My undergrad / foundational major (especially if different from my current industry, e.g. Chemical Engineering, Physics, Economics)",
   "research_depth": 0-100,
   "cities": ["Current City, ST", "Optional Hometown/Roots City, Country"],
+  "roots_country": "Optional heritage/second country whose politics & economy I follow closely (e.g. India, UK, Japan, or empty)",
   "companies_and_orgs": ["Current/past employers, labs, or key companies I track"],
   "watchlist": ["UP TO 8 STOCK TICKERS, e.g. NVDA, ASML, LLY"],
   "politics_vs_business": "politics_heavy | balanced | business_heavy",
+  "personal_favorites": ["3-6 non-work favorites, hobbies, sports, or cultural threads I love (e.g. Cricket, US-India policy, Personal finance, Space, History)"],
   "mood_preference": "auto | sharp_brief | deep_curious | calm_reflective | contrarian_bold",
   "editor_note": "1-sentence summary of what I am focused on, learning, or excited about right now",
   "topics_to_boost": ["6-10 specific technical, industry, or intellectual themes I care about"],
@@ -62,6 +65,9 @@ Do NOT repeat my resume! Instead, based on what you know about me from our conve
 
 Return ONLY a JSON object:
 {
+  "undergrad_field": "My undergrad/foundational degree if not obvious from my current job (or empty)",
+  "roots_country": "Another country/region whose politics & economy I follow closely besides where I live (e.g. India, UK, Japan, or empty)",
+  "personal_favorites": ["3-6 non-work favorites, hobbies, sports, or cultural threads I enjoy (e.g. Cricket, US-India policy, History, Space, Personal finance)"],
   "politics_vs_business": "politics_heavy | balanced | business_heavy",
   "mood_preference": "auto | sharp_brief | deep_curious | calm_reflective | contrarian_bold",
   "editor_note": "1-sentence summary of what I am thinking about, learning, or prioritizing right now",
@@ -154,8 +160,11 @@ interface ParsedAiContextJson {
   graduation_year?: number;
   career_stage?: string;
   education_level?: string;
+  undergrad_field?: string;
   research_depth?: number;
   cities?: string[];
+  roots_country?: string;
+  personal_favorites?: string[];
   companies_and_orgs?: string[];
   watchlist?: string[];
   politics_vs_business?: string;
@@ -295,6 +304,18 @@ export function parseAiContextResponse(
     const edu = String(parsedJson.education_level).toLowerCase() as Blueprint["profile"]["education_level"];
     if (edu && edu !== "other") next.profile.education_level = edu;
   }
+  if (parsedJson.undergrad_field && String(parsedJson.undergrad_field).trim()) {
+    next.profile.undergrad_field = String(parsedJson.undergrad_field).trim().slice(0, 80);
+  }
+  if (parsedJson.roots_country && String(parsedJson.roots_country).trim()) {
+    next.profile.roots_country = String(parsedJson.roots_country).trim().slice(0, 60);
+  }
+  const favs = sanitizeStringArray(parsedJson.personal_favorites, 10, 60);
+  if (favs.length > 0) {
+    next.profile.personal_favorites = Array.from(
+      new Set([...favs, ...(next.profile.personal_favorites || [])])
+    ).slice(0, 10);
+  }
   if (typeof parsedJson.research_depth === "number" && Number.isFinite(parsedJson.research_depth)) {
     next.profile.research_depth = Math.max(0, Math.min(100, Math.round(parsedJson.research_depth)));
   }
@@ -356,5 +377,52 @@ export function parseAiContextResponse(
     blueprint: check.valid ? next : base.blueprint,
     matchedDomains: base.matchedDomains,
     parsedStructuredJson: true,
+  };
+}
+
+export interface ContextGapReport {
+  score: number;
+  total: number;
+  missingEmployer: boolean;
+  missingUndergrad: boolean;
+  missingDualGeo: boolean;
+  missingPersonalFavorites: boolean;
+  missingResearchCalibration: boolean;
+  missingMacroLean: boolean;
+}
+
+/**
+ * Evaluates how completely a Blueprint captures the 6 personal-journey layers
+ * (career craft, undergrad/intellectual bridge, research ratio, dual geography,
+ * politics/business lens, and non-work personal favorites) so onboarding can ask
+ * only pointed follow-up questions for missing threads.
+ */
+export function evaluateContextGaps(bp: Blueprint): ContextGapReport {
+  const missingEmployer = !bp.profile.current_employer?.trim();
+  const missingUndergrad = !bp.profile.undergrad_field?.trim();
+  const missingDualGeo = !bp.profile.roots_country?.trim() && bp.profile.cities.length < 2;
+  const missingPersonalFavorites = (bp.profile.personal_favorites?.length ?? 0) === 0;
+  const missingResearchCalibration =
+    !bp.profile.education_level || bp.profile.education_level === "other";
+  const missingMacroLean = !bp.editorial.politics_vs_business;
+
+  const missingCount = [
+    missingEmployer,
+    missingUndergrad,
+    missingDualGeo,
+    missingPersonalFavorites,
+    missingResearchCalibration,
+    missingMacroLean,
+  ].filter(Boolean).length;
+
+  return {
+    score: 6 - missingCount,
+    total: 6,
+    missingEmployer,
+    missingUndergrad,
+    missingDualGeo,
+    missingPersonalFavorites,
+    missingResearchCalibration,
+    missingMacroLean,
   };
 }

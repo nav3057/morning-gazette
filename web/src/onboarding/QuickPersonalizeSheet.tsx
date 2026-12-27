@@ -4,8 +4,19 @@ import {
   type EducationLevel,
   type SourcesCatalog,
 } from "../schema/blueprint";
-import { AI_CONTEXT_PROMPT } from "./aiContextPrompt";
+import { AI_CONTEXT_PROMPT, evaluateContextGaps } from "./aiContextPrompt";
 import { buildBlueprintFromResumeOrBio } from "./resumePdf";
+import { testAiApiKey, type ApiKeyTestResult } from "../engine/geminiClient";
+
+const QUICK_ROOTS_CHIPS = ["India", "France", "Switzerland", "UK", "East Asia", "Canada"];
+const QUICK_FAV_CHIPS = [
+  "US–India Policy & Business",
+  "Cricket",
+  "Personal Finance & Macro",
+  "Space & Science",
+  "History & Essays",
+  "Longevity & Health",
+];
 
 export type QuickPersonalizeTab = "ai_prompt" | "resume" | "describe";
 
@@ -15,10 +26,12 @@ interface QuickPersonalizeSheetProps {
   catalog: SourcesCatalog | null;
   currentBlueprint?: Blueprint | null;
   isPersonalized: boolean;
+  apiKey?: string;
   busy: boolean;
   onParsePdf: (file: File) => Promise<Blueprint | null>;
   onParseAiContext: (rawText: string) => Promise<Blueprint | null>;
   onApplyBlueprint: (bp: Blueprint) => Promise<void>;
+  onSaveApiKey?: (key: string, verifiedModel?: string) => Promise<void>;
   onForgetMe?: () => Promise<void>;
 }
 
@@ -45,10 +58,12 @@ export const QuickPersonalizeSheet: React.FC<QuickPersonalizeSheetProps> = ({
   catalog,
   currentBlueprint,
   isPersonalized,
+  apiKey,
   busy,
   onParsePdf,
   onParseAiContext,
   onApplyBlueprint,
+  onSaveApiKey,
   onForgetMe,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -60,6 +75,44 @@ export const QuickPersonalizeSheet: React.FC<QuickPersonalizeSheetProps> = ({
   const [localError, setLocalError] = useState<string | null>(null);
   const [pdfNotice, setPdfNotice] = useState<string | null>(null);
   const [draftBp, setDraftBp] = useState<Blueprint | null>(null);
+  const [showKeyBox, setShowKeyBox] = useState(false);
+  const [keyDraft, setKeyDraft] = useState(apiKey || "");
+  const [keyBusy, setKeyBusy] = useState(false);
+  const [keyRes, setKeyRes] = useState<ApiKeyTestResult | null>(null);
+  const [customFav, setCustomFav] = useState("");
+
+  useEffect(() => {
+    setKeyDraft(apiKey || "");
+  }, [apiKey]);
+
+  const handleSaveSheetKey = async () => {
+    if (!onSaveApiKey || !keyDraft.trim()) return;
+    setKeyBusy(true);
+    setKeyRes(null);
+    try {
+      const res = await testAiApiKey(keyDraft.trim());
+      setKeyRes(res);
+      await onSaveApiKey(keyDraft.trim(), res.ok ? res.model : undefined);
+      if (res.ok) setShowKeyBox(false);
+    } finally {
+      setKeyBusy(false);
+    }
+  };
+
+  const toggleDraftFavorite = (fav: string) => {
+    const clean = fav.trim().slice(0, 60);
+    if (!clean) return;
+    setDraftBp((prev) => {
+      if (!prev) return prev;
+      const next = structuredClone(prev);
+      const cur = next.profile.personal_favorites || [];
+      const exists = cur.some((x) => x.toLowerCase() === clean.toLowerCase());
+      next.profile.personal_favorites = exists
+        ? cur.filter((x) => x.toLowerCase() !== clean.toLowerCase())
+        : [...cur, clean].slice(0, 10);
+      return next;
+    });
+  };
 
   // Tab 3: Describe Yourself structured fields
   const [descName, setDescName] = useState("");
@@ -408,6 +461,75 @@ export const QuickPersonalizeSheet: React.FC<QuickPersonalizeSheetProps> = ({
           </div>
         </div>
 
+        {onSaveApiKey && (
+          <div
+            style={{
+              margin: "0 0 12px 0",
+              padding: "8px 10px",
+              border: "1px solid var(--border-subtle, #d6d3cb)",
+              borderRadius: 6,
+              background: apiKey ? "rgba(22, 163, 74, 0.06)" : "rgba(0,0,0,0.02)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 8,
+                flexWrap: "wrap",
+              }}
+            >
+              <span style={{ fontSize: "0.8rem", fontWeight: 600 }}>
+                {apiKey
+                  ? "🔑 AI Editor Key Active (Live AI weaving enabled)"
+                  : "🔑 Paste free Gemini / Groq API Key for live AI weaving"}
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setShowKeyBox((v) => !v)}
+              >
+                {showKeyBox ? "Hide" : apiKey ? "Change Key" : "Paste Key"}
+              </button>
+            </div>
+            {showKeyBox && (
+              <div style={{ marginTop: 8 }}>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <input
+                    type="password"
+                    className="text-input"
+                    style={{ flex: 1, minWidth: 180 }}
+                    placeholder="Gemini (AIza…), Groq (gsk_…), or OpenRouter (sk-or-…)"
+                    value={keyDraft}
+                    onChange={(e) => {
+                      setKeyDraft(e.target.value);
+                      setKeyRes(null);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-dark"
+                    disabled={keyBusy || !keyDraft.trim()}
+                    onClick={() => void handleSaveSheetKey()}
+                  >
+                    {keyBusy ? "Testing…" : "Save Key"}
+                  </button>
+                </div>
+                {keyRes && (
+                  <div
+                    className={`key-test-pill ${keyRes.ok ? "is-ok" : "is-err"}`}
+                    style={{ marginTop: 6 }}
+                  >
+                    {keyRes.ok ? "✓ " : "✕ "}
+                    {keyRes.message}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* TAB 2: RESUME / LINKEDIN PDF (SECOND PREFERENCE) */}
         <div
           role="tabpanel"
@@ -613,25 +735,279 @@ export const QuickPersonalizeSheet: React.FC<QuickPersonalizeSheetProps> = ({
                 </span>
               ))}
             </div>
-            {draftBp && (
-              <div className="quick-sheet-actions" style={{ marginTop: 12 }}>
-                <button
-                  type="button"
-                  className="btn btn-dark"
-                  disabled={busy}
-                  onClick={() => void handleConfirmDraft()}
-                >
-                  {busy ? "Printing your edition…" : "Looks Good — Print My Paper →"}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={() => setDraftBp(null)}
-                >
-                  Clear
-                </button>
-              </div>
-            )}
+            {draftBp && (() => {
+              const gaps = evaluateContextGaps(draftBp);
+              const pct = Math.round((gaps.score / gaps.total) * 100);
+              const tierInfo =
+                gaps.score >= 5
+                  ? {
+                      level: "Level 3 · Personal Broadsheet ✨",
+                      hint: "All threads woven — Edition #1 will read like a 24-hour story from your exact perspective.",
+                      barColor: "#15803d",
+                    }
+                  : gaps.score >= 3
+                    ? {
+                        level: "Level 2 · Sharp Desk Brief",
+                        hint: "Unlock the missing threads below (+17% each) so Page 1 connects your whole world.",
+                        barColor: "#b45309",
+                      }
+                    : {
+                        level: "Level 1 · Generic Trade Wire",
+                        hint: "Sparse context — tap 2–3 quick unlocks below so your first edition hooks you!",
+                        barColor: "#b91c1c",
+                      };
+
+              const threadBadges: Array<{ label: string; unlocked: boolean }> = [
+                { label: "Craft", unlocked: !gaps.missingEmployer },
+                { label: "Undergrad Bridge", unlocked: !gaps.missingUndergrad },
+                { label: "Research Depth", unlocked: !gaps.missingResearchCalibration },
+                { label: "Two-World Geo", unlocked: !gaps.missingDualGeo },
+                { label: "Policy/Biz Lens", unlocked: !gaps.missingMacroLean },
+                { label: "Favorites", unlocked: !gaps.missingPersonalFavorites },
+              ];
+
+              const needsFollowUp =
+                gaps.missingUndergrad || gaps.missingDualGeo || gaps.missingPersonalFavorites;
+              return (
+                <>
+                  <div
+                    style={{
+                      marginTop: 12,
+                      padding: "12px 14px",
+                      border: `1.5px solid ${gaps.score >= 5 ? "#15803d" : "var(--border-subtle, #bdb8ae)"}`,
+                      borderRadius: 8,
+                      background:
+                        gaps.score >= 5 ? "rgba(21, 128, 61, 0.05)" : "rgba(0, 0, 0, 0.015)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "baseline",
+                        gap: 8,
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <span className="kicker" style={{ margin: 0 }}>
+                        {tierInfo.level}
+                      </span>
+                      <strong style={{ fontSize: "0.86rem", color: tierInfo.barColor }}>
+                        {pct}% Richness ({gaps.score}/{gaps.total} threads)
+                      </strong>
+                    </div>
+
+                    {/* Animated Richness Progress Bar */}
+                    <div
+                      aria-label={`Edition richness ${pct}%`}
+                      style={{
+                        height: 8,
+                        width: "100%",
+                        background: "rgba(0,0,0,0.08)",
+                        borderRadius: 999,
+                        overflow: "hidden",
+                        margin: "8px 0 8px 0",
+                      }}
+                    >
+                      <div
+                        style={{
+                          height: "100%",
+                          width: `${Math.max(10, pct)}%`,
+                          background: tierInfo.barColor,
+                          borderRadius: 999,
+                          transition: "width 280ms ease, background 280ms ease",
+                        }}
+                      />
+                    </div>
+
+                    <p style={{ margin: "0 0 8px 0", fontSize: "0.79rem", opacity: 0.85 }}>
+                      {tierInfo.hint}
+                    </p>
+
+                    {/* 6 Unlockable Thread Badges */}
+                    <div className="quick-sheet-chips" style={{ marginBottom: needsFollowUp ? 10 : 0 }}>
+                      {threadBadges.map((tb) => (
+                        <span
+                          key={tb.label}
+                          className="badge"
+                          style={{
+                            opacity: tb.unlocked ? 1 : 0.58,
+                            borderStyle: tb.unlocked ? "solid" : "dashed",
+                            fontWeight: tb.unlocked ? 700 : 500,
+                          }}
+                        >
+                          {tb.unlocked ? "★ " : "○ "}
+                          {tb.label}
+                        </span>
+                      ))}
+                    </div>
+
+                    {needsFollowUp && (
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 10,
+                          paddingTop: 8,
+                          borderTop: "1px dashed var(--border-subtle, #ccc7bd)",
+                        }}
+                      >
+                        {gaps.missingUndergrad && (
+                          <div>
+                            <label className="quick-sheet-label">
+                              🎯 Unlock +17% · What was your undergrad / foundational field?
+                            </label>
+                            <div className="quick-sheet-chips" style={{ margin: "4px 0 6px 0" }}>
+                              {[
+                                "Chemical Engineering",
+                                "Computer Science",
+                                "Physics",
+                                "Electrical Eng",
+                                "Economics",
+                                "Bioengineering",
+                              ].map((deg) => (
+                                <button
+                                  key={deg}
+                                  type="button"
+                                  className="btn btn-sm"
+                                  onClick={() =>
+                                    setDraftBp((prev) => {
+                                      if (!prev) return prev;
+                                      const next = structuredClone(prev);
+                                      next.profile.undergrad_field = deg;
+                                      return next;
+                                    })
+                                  }
+                                >
+                                  + {deg}
+                                </button>
+                              ))}
+                            </div>
+                            <input
+                              type="text"
+                              className="text-input"
+                              placeholder="Or type your undergrad major…"
+                              value={draftBp.profile.undergrad_field || ""}
+                              onChange={(e) =>
+                                setDraftBp((prev) => {
+                                  if (!prev) return prev;
+                                  const next = structuredClone(prev);
+                                  const v = e.target.value.slice(0, 80);
+                                  if (v.trim()) next.profile.undergrad_field = v;
+                                  else delete next.profile.undergrad_field;
+                                  return next;
+                                })
+                              }
+                            />
+                          </div>
+                        )}
+                        {gaps.missingDualGeo && (
+                          <div>
+                            <label className="quick-sheet-label">
+                              🎯 Unlock +17% · Second country/region whose politics &amp; business you follow?
+                            </label>
+                            <div className="quick-sheet-chips" style={{ marginTop: 4 }}>
+                              {QUICK_ROOTS_CHIPS.map((reg) => {
+                                const active =
+                                  (draftBp.profile.roots_country || "").toLowerCase() ===
+                                  reg.toLowerCase();
+                                return (
+                                  <button
+                                    key={reg}
+                                    type="button"
+                                    className={`btn btn-sm ${active ? "btn-dark" : ""}`}
+                                    onClick={() =>
+                                      setDraftBp((prev) => {
+                                        if (!prev) return prev;
+                                        const next = structuredClone(prev);
+                                        next.profile.roots_country = active ? undefined : reg;
+                                        return next;
+                                      })
+                                    }
+                                  >
+                                    🌏 {reg}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                        {gaps.missingPersonalFavorites && (
+                          <div>
+                            <label className="quick-sheet-label">
+                              🎯 Unlock +17% · Pick 2–3 personal favorites outside work
+                            </label>
+                            <div className="quick-sheet-chips" style={{ marginTop: 4 }}>
+                              {QUICK_FAV_CHIPS.map((fav) => {
+                                const active = (draftBp.profile.personal_favorites || []).some(
+                                  (x) => x.toLowerCase() === fav.toLowerCase()
+                                );
+                                return (
+                                  <button
+                                    key={fav}
+                                    type="button"
+                                    className={`btn btn-sm ${active ? "btn-dark" : ""}`}
+                                    onClick={() => toggleDraftFavorite(fav)}
+                                  >
+                                    {active ? "★ " : "+ "}
+                                    {fav}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                              <input
+                                type="text"
+                                className="text-input"
+                                placeholder="Or type any favorite (e.g., Marathi news, F1, coffee)…"
+                                value={customFav}
+                                onChange={(e) => setCustomFav(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    toggleDraftFavorite(customFav);
+                                    setCustomFav("");
+                                  }
+                                }}
+                              />
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={() => {
+                                  toggleDraftFavorite(customFav);
+                                  setCustomFav("");
+                                }}
+                              >
+                                Unlock
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="quick-sheet-actions" style={{ marginTop: 12 }}>
+                    <button
+                      type="button"
+                      className="btn btn-dark"
+                      disabled={busy}
+                      onClick={() => void handleConfirmDraft()}
+                    >
+                      {busy
+                        ? "Printing your edition…"
+                        : `Print My ${pct}% Personal Paper →`}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => setDraftBp(null)}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </>
+              );
+            })()}
           </section>
         )}
       </div>

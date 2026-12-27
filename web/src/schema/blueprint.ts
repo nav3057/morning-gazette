@@ -95,8 +95,10 @@ export interface BlueprintProfile {
   alma_mater?: string[];
   past_institutions?: string[];
   education_level?: EducationLevel;
+  undergrad_field?: string;
   research_depth?: number;
   roots_country?: string;
+  personal_favorites?: string[];
   current_employer?: string;
   current_tenure_years?: number;
   graduation_year?: number;
@@ -449,6 +451,11 @@ export const BLUEPRINT_JSON_SCHEMA = {
           type: "string",
           enum: ["phd", "md", "jd", "mba", "ms", "bs", "student", "other"],
         },
+        undergrad_field: {
+          type: "string",
+          minLength: 1,
+          maxLength: 80,
+        },
         research_depth: {
           type: "integer",
           minimum: 0,
@@ -458,6 +465,11 @@ export const BLUEPRINT_JSON_SCHEMA = {
           type: "string",
           minLength: 1,
           maxLength: 60,
+        },
+        personal_favorites: {
+          type: "array",
+          maxItems: 10,
+          items: { type: "string", minLength: 1, maxLength: 60 },
         },
         current_employer: {
           type: "string",

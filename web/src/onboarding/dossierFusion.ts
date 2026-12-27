@@ -173,6 +173,12 @@ export function fuseBlueprintsCumulatively(
     incoming.profile.research_depth ?? 40
   );
   const rootsCountry = incoming.profile.roots_country || existing.profile.roots_country;
+  const undergradField = incoming.profile.undergrad_field || existing.profile.undergrad_field;
+  const mergedFavorites = mergeUniqueStrings(
+    incoming.profile.personal_favorites,
+    existing.profile.personal_favorites,
+    10
+  );
 
   // Preserve Local Pulse if either side enabled it
   const hasLocal =
@@ -248,8 +254,10 @@ export function fuseBlueprintsCumulatively(
       ...(mergedAlma.length > 0 ? { alma_mater: mergedAlma } : {}),
       ...(mergedInsts.length > 0 ? { past_institutions: mergedInsts } : {}),
       ...(educationLevel !== "other" ? { education_level: educationLevel } : {}),
+      ...(undergradField ? { undergrad_field: undergradField } : {}),
       research_depth: researchDepth,
       ...(rootsCountry ? { roots_country: rootsCountry } : {}),
+      ...(mergedFavorites.length > 0 ? { personal_favorites: mergedFavorites } : {}),
       ...(incoming.profile.current_employer || existing.profile.current_employer
         ? {
             current_employer: preferNew

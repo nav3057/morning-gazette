@@ -13,6 +13,7 @@ import { fuseBlueprintsCumulatively } from "./dossierFusion";
 import {
   AI_CONTEXT_PROMPT,
   buildResumeFollowUpAiPrompt,
+  evaluateContextGaps,
   parseAiContextResponse,
 } from "./aiContextPrompt";
 import { EditorialBackdrop, PrintingPressBanner } from "./LandingEditorialChrome";
@@ -56,6 +57,26 @@ const BIAS_OPTIONS: Array<{
     label: "Heavy on Business",
     desc: "Prioritize earnings, M&A, capex, startups, markets & macro over political noise.",
   },
+];
+
+const ROOTS_REGION_CHIPS = [
+  "India",
+  "UK / Europe",
+  "East Asia",
+  "Canada",
+  "Latin America",
+  "Middle East",
+];
+
+const PERSONAL_FAVORITE_CHIPS = [
+  "US–India Policy & Economy",
+  "Cricket & Sports",
+  "Personal Finance & Macro",
+  "Space & Astronomy",
+  "History & Philosophy",
+  "Longevity & Health",
+  "Geopolitics & Trade",
+  "Climate & Energy Grid",
 ];
 
 const RESEARCH_PRESETS = [
@@ -192,10 +213,12 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
 
   // Quick Assessment controls
   const [keyDraft, setKeyDraft] = useState(apiKey);
+  const [showQuickKeyBar, setShowQuickKeyBar] = useState(false);
   const [keyTesting, setKeyTesting] = useState(false);
   const [keyTestRes, setKeyTestRes] = useState<ApiKeyTestResult | null>(null);
   const [newVoiceInput, setNewVoiceInput] = useState("");
   const [newPodInput, setNewPodInput] = useState("");
+  const [newFavInput, setNewFavInput] = useState("");
   const [addTopicDomain, setAddTopicDomain] = useState("");
   const lastAutoTestedKeyRef = useRef<string>("");
 
@@ -461,6 +484,37 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
     setNewPodInput("");
   };
 
+  const togglePersonalFavorite = (label: string) => {
+    const clean = label.trim().slice(0, 60);
+    if (!clean) return;
+    updateDraft((bp) => {
+      const cur = bp.profile.personal_favorites || [];
+      const exists = cur.some((x) => x.toLowerCase() === clean.toLowerCase());
+      bp.profile.personal_favorites = exists
+        ? cur.filter((x) => x.toLowerCase() !== clean.toLowerCase())
+        : [...cur, clean].slice(0, 10);
+      return bp;
+    });
+  };
+
+  const addCustomFavorite = () => {
+    if (!newFavInput.trim()) return;
+    togglePersonalFavorite(newFavInput);
+    setNewFavInput("");
+  };
+
+  const handleSaveQuickKey = async () => {
+    const trimmed = keyDraft.trim();
+    if (!trimmed) return;
+    const res = await runLiveKeyCheck(trimmed);
+    await onSaveApiKey(trimmed, res?.ok ? res.model : undefined);
+    if (res?.ok) {
+      setShowQuickKeyBar(false);
+    }
+  };
+
+  const contextGaps = parsedBp ? evaluateContextGaps(parsedBp) : null;
+
   return (
     <div
       ref={wrapRef}
@@ -568,6 +622,79 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 <span className="mini-step-num">03</span> Calibrate &amp; Print
               </span>
             </nav>
+
+            {/* Always-Visible API Key Quick Bar (Stage 1) */}
+            <div
+              style={{
+                marginTop: 10,
+                marginBottom: 10,
+                padding: "8px 12px",
+                border: "1px solid var(--border-subtle, #d6d3cb)",
+                borderRadius: 6,
+                background: apiKey ? "rgba(22, 163, 74, 0.06)" : "rgba(0,0,0,0.02)",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 8,
+                  flexWrap: "wrap",
+                }}
+              >
+                <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>
+                  {apiKey
+                    ? "🔑 AI Editor Key Active — Live AI synthesis enabled for all profiles & demos"
+                    : "🔑 Add your free Gemini / Groq API Key (optional — unlocks Economist-grade Page 1 weaving)"}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setShowQuickKeyBar((v) => !v)}
+                >
+                  {showQuickKeyBar ? "Hide Key" : apiKey ? "Change Key" : "Paste API Key"}
+                </button>
+              </div>
+              {showQuickKeyBar && (
+                <div style={{ marginTop: 8 }}>
+                  <div className="inline-add-row">
+                    <input
+                      type="password"
+                      className="text-input"
+                      placeholder="Paste Gemini (AIza…), Groq (gsk_…), or OpenRouter (sk-or-…) key"
+                      value={keyDraft}
+                      onChange={(e) => {
+                        setKeyDraft(e.target.value);
+                        setKeyTestRes(null);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-dark"
+                      disabled={keyTesting || !keyDraft.trim()}
+                      onClick={() => void handleSaveQuickKey()}
+                    >
+                      {keyTesting ? "Testing…" : "Save & Verify Key"}
+                    </button>
+                  </div>
+                  {keyTestRes && (
+                    <div
+                      className={`key-test-pill ${keyTestRes.ok ? "is-ok" : "is-err"}`}
+                      role="status"
+                      style={{ marginTop: 6 }}
+                    >
+                      {keyTestRes.ok ? "✓ " : "✕ "}
+                      {keyTestRes.message}
+                    </div>
+                  )}
+                  <p className="landing-muted" style={{ margin: "6px 0 0 0", fontSize: "0.76rem" }}>
+                    Stored strictly in your browser&apos;s local IndexedDB (never uploaded). Persists
+                    across reloads and profile switches.
+                  </p>
+                </div>
+              )}
+            </div>
 
             {/* Ultra-Compact Local-First Micro-Flow Pill Strip */}
             <div className="local-flow-strip" aria-label="Local-first editorial flow">
@@ -1313,6 +1440,142 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                       </button>
                     );
                   })}
+                </div>
+              </div>
+            </div>
+
+            {/* 1B. Pointed Personal-Journey Questions (Closes the Context Gap for Edition #1) */}
+            <div className="assess-card">
+              <div className="assess-row-between" style={{ marginBottom: 8 }}>
+                <div>
+                  <div className="kicker" style={{ marginBottom: 2 }}>
+                    1B · Connect Your Personal Journey{" "}
+                    {contextGaps
+                      ? `(${contextGaps.score}/${contextGaps.total} threads connected)`
+                      : ""}
+                  </div>
+                  <p className="landing-muted" style={{ margin: 0 }}>
+                    Resumes only show your job title. Fill any missing thread below so Page 1 weaves
+                    your background, two-world geography, and personal favorites into one 24-hour story.
+                  </p>
+                </div>
+              </div>
+
+              <div className="assess-two-col">
+                <label className="field-lbl">
+                  <span>
+                    Undergrad / Foundational Degree{" "}
+                    {contextGaps?.missingUndergrad ? "(Recommended — bridges fields)" : "✓"}
+                  </span>
+                  <input
+                    className="text-input"
+                    placeholder="e.g. Chemical Engineering, Physics, Economics, CS…"
+                    value={parsedBp.profile.undergrad_field || ""}
+                    onChange={(e) =>
+                      updateDraft((bp) => {
+                        const v = e.target.value.slice(0, 80);
+                        if (v.trim()) bp.profile.undergrad_field = v;
+                        else delete bp.profile.undergrad_field;
+                        return bp;
+                      })
+                    }
+                  />
+                </label>
+
+                <label className="field-lbl">
+                  <span>
+                    Second Region / Roots Corridor{" "}
+                    {contextGaps?.missingDualGeo ? "(e.g. India, UK, East Asia)" : "✓"}
+                  </span>
+                  <input
+                    className="text-input"
+                    placeholder="Country/region whose politics & economy you follow…"
+                    value={parsedBp.profile.roots_country || ""}
+                    onChange={(e) =>
+                      updateDraft((bp) => {
+                        const v = e.target.value.slice(0, 60);
+                        if (v.trim()) bp.profile.roots_country = v;
+                        else delete bp.profile.roots_country;
+                        return bp;
+                      })
+                    }
+                  />
+                </label>
+              </div>
+
+              <div className="chip-row" style={{ marginTop: 8 }}>
+                {ROOTS_REGION_CHIPS.map((region) => {
+                  const active =
+                    (parsedBp.profile.roots_country || "").toLowerCase() === region.toLowerCase();
+                  return (
+                    <button
+                      key={region}
+                      type="button"
+                      className={`tag-pill ${active ? "tag-pill-dark" : ""}`}
+                      onClick={() =>
+                        updateDraft((bp) => {
+                          bp.profile.roots_country = active ? undefined : region;
+                          return bp;
+                        })
+                      }
+                    >
+                      🌏 {region}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div style={{ marginTop: 12 }}>
+                <div className="kicker" style={{ marginBottom: 6 }}>
+                  Personal Favorites Outside Work{" "}
+                  {contextGaps?.missingPersonalFavorites ? "(Pick 2–3 to make it feel personal)" : "✓"}
+                </div>
+                <div className="chip-row">
+                  {PERSONAL_FAVORITE_CHIPS.map((fav) => {
+                    const active = (parsedBp.profile.personal_favorites || []).some(
+                      (x) => x.toLowerCase() === fav.toLowerCase()
+                    );
+                    return (
+                      <button
+                        key={fav}
+                        type="button"
+                        className={`tag-pill ${active ? "tag-pill-dark" : ""}`}
+                        onClick={() => togglePersonalFavorite(fav)}
+                      >
+                        {active ? "✓ " : "+ "}
+                        {fav}
+                      </button>
+                    );
+                  })}
+                  {(parsedBp.profile.personal_favorites || [])
+                    .filter(
+                      (f) =>
+                        !PERSONAL_FAVORITE_CHIPS.some(
+                          (c) => c.toLowerCase() === f.toLowerCase()
+                        )
+                    )
+                    .map((custom) => (
+                      <button
+                        key={custom}
+                        type="button"
+                        className="tag-pill tag-pill-dark"
+                        onClick={() => togglePersonalFavorite(custom)}
+                      >
+                        ✓ {custom} ×
+                      </button>
+                    ))}
+                </div>
+                <div className="inline-add-row" style={{ marginTop: 8 }}>
+                  <input
+                    className="text-input"
+                    placeholder="Add any personal obsession (e.g. Marathi news, F1, coffee, architecture)…"
+                    value={newFavInput}
+                    onChange={(e) => setNewFavInput(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addCustomFavorite())}
+                  />
+                  <button type="button" className="btn btn-sm" onClick={addCustomFavorite}>
+                    Add
+                  </button>
                 </div>
               </div>
             </div>

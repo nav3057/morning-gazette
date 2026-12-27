@@ -312,12 +312,32 @@ def _render_page1_front(edition: dict[str, Any]) -> str:
         paras, edition, mode="epub", current_slug=None
     )
 
+    persona_card = edition.get("persona_context_card")
+    persona_card_html = ""
+    if isinstance(persona_card, dict):
+        p_lines = []
+        if persona_card.get("title"):
+            p_lines.append(f"<p><strong>Persona:</strong> {_esc(persona_card['title'])}</p>")
+        if persona_card.get("context_tier"):
+            p_lines.append(
+                f"<p><strong>Minimum Context Landing:</strong> {_esc(persona_card['context_tier'])}</p>"
+            )
+        if persona_card.get("supplied"):
+            p_lines.append(f"<p><strong>Supplied Threads:</strong> {_esc(persona_card['supplied'])}</p>")
+        if persona_card.get("missing"):
+            p_lines.append(f"<p><strong>Missing Threads:</strong> {_esc(persona_card['missing'])}</p>")
+        if persona_card.get("mix"):
+            p_lines.append(f"<p><strong>Research / Industry Mix:</strong> {_esc(persona_card['mix'])}</p>")
+        if p_lines:
+            persona_card_html = f'<div class="info-strip">{"".join(p_lines)}</div>'
+
     body = f"""
 <div id="front">
   <div class="masthead">
     <p class="m-title">{_esc(edition.get('title', 'THE MORNING GAZETTE'))}</p>
     <p class="m-date">{_esc(edition.get('date_display', edition.get('date', '')))} &#183; {_esc(edition.get('edition_label', 'Morning Edition'))}</p>
   </div>
+  {persona_card_html}
   <p class="kicker">Editorial Morning Summary</p>
   <p class="headline">{_esc(brief.get('headline', 'Today at a Glance'))}</p>
   {para_html}
