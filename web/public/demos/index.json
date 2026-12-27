@@ -5,36 +5,90 @@
       "title": "Semiconductor Engineer",
       "readerName": "Alex Laurent",
       "locationTag": "Applied Materials · San Jose / Lyon",
-      "summary": "PhD process engineer at Applied Materials in San Jose, originally from Lyon, France. Tracking sub-2nm molybdenum deposition, High-NA EUV resist chemistry, HBM4 hybrid bonding, Bay Area grid power, and European industrial precision.",
-      "subtitle": "Applied Materials etch/deposition, HBM4 packaging, San Jose power & Lyon/European optics",
+      "summary": "PhD process engineer in San Jose, originally from Lyon, France. Tracking sub-2nm molybdenum deposition, High-NA EUV resist chemistry, HBM4 packaging, Bay Area grid power, and European industrial policy.",
+      "subtitle": "Sub-2nm fab physics, HBM4 packaging, US–Europe trade & nuclear grid",
       "file": "./demos/semiconductor-engineer.json"
-    },
-    {
-      "id": "biotech-researcher",
-      "title": "Biotech Researcher",
-      "readerName": "Dr. Maya Lin",
-      "locationTag": "Translational Biology · Boston / Basel",
-      "summary": "Translational biologist in Boston with roots in Basel, Switzerland. Tracking non-cutting epigenetic editors, closed-loop wet-lab robotics, flow electrochemistry, and cryo-EM physics.",
-      "subtitle": "Epigenetic editing, wet-lab robotics, bioRxiv preprints & translational chemistry",
-      "file": "./demos/biotech-researcher.json"
-    },
-    {
-      "id": "ai-founder",
-      "title": "AI Infra Founder",
-      "readerName": "Arjun Mehta",
-      "locationTag": "Seed AI Startup · San Francisco",
-      "summary": "Seed-stage AI infrastructure founder in San Francisco. Obsessed with test-time verifier loops, disaggregated prefill-decode latency, inference SaaS gross margins, and operations research.",
-      "subtitle": "Inference economics, open-weight models, systems infra & venture capital",
-      "file": "./demos/ai-founder.json"
     },
     {
       "id": "fintech-pm",
       "title": "Fintech Payments PM",
       "readerName": "Priya Deshmukh",
       "locationTag": "Payments & Treasury · NYC / Mumbai",
-      "summary": "Payments and treasury PM at a New York fintech, originally from Mumbai. Tracking real-time B2B settlement rails, UPI cross-border corridors, interchange regulation, and Fed liquidity.",
-      "subtitle": "Real-time settlement rails, UPI corridors, card networks & Fed liquidity",
+      "summary": "Payments and treasury PM in New York, originally from Mumbai. Tracking real-time B2B settlement rails, UPI cross-border corridors, Fed & RBI liquidity, urban transit, and cricket.",
+      "subtitle": "Real-time settlement rails, US–India policy, Fed/RBI liquidity & cricket",
       "file": "./demos/fintech-pm.json"
+    },
+    {
+      "id": "biotech-researcher",
+      "title": "Biotech Scientist",
+      "readerName": "Dr. Maya Lin",
+      "locationTag": "Translational Biology · Boston / Basel",
+      "summary": "Principal scientist in Boston with roots in Basel, Switzerland. Tracking epigenetic editing, wet-lab robotics, peer-reviewed clinical journals, FDA/European pharma policy, and longevity.",
+      "subtitle": "Epigenetic editing, clinical journals, FDA/EU policy & longevity",
+      "file": "./demos/biotech-researcher.json"
+    },
+    {
+      "id": "enterprise-sales-ae",
+      "title": "Enterprise Sales AE",
+      "readerName": "Marcus Okafor",
+      "locationTag": "B2B Cloud Sales · London / Lagos",
+      "summary": "Enterprise SaaS account executive in London, originally from Lagos, Nigeria. Tracking cloud IT budgets, enterprise AI deals, M&A, UK–Africa trade corridors, cybersecurity, and global sports.",
+      "subtitle": "Enterprise IT spend, M&A, UK–Africa trade, cybersecurity & sports",
+      "file": "./demos/enterprise-sales-ae.json"
+    },
+    {
+      "id": "grad-student-ai",
+      "title": "Grad Student (AI & Climate)",
+      "readerName": "Sofia Alvarez",
+      "locationTag": "MSc Researcher · Toronto / Mexico City",
+      "summary": "Master's student in Toronto from Mexico City studying machine learning for climate grids. Tracking foundational ML papers, clean energy, early-career tech hiring, North American trade, and urban transit.",
+      "subtitle": "ML papers, climate modeling, North American policy & urban transit",
+      "file": "./demos/grad-student-ai.json"
+    },
+    {
+      "id": "wind-turbine-technician",
+      "title": "Wind & Grid Technician",
+      "readerName": "Liam O'Connor",
+      "locationTag": "Offshore Wind · Dublin / Sydney",
+      "summary": "Lead wind turbine and high-voltage grid technician in Dublin with family in Sydney, Australia. Tracking offshore wind rollouts, grid storage hardware, industrial safety, EU–Australia energy policy, and sports.",
+      "subtitle": "Offshore wind, grid hardware, clean materials, energy policy & sports",
+      "file": "./demos/wind-turbine-technician.json"
+    },
+    {
+      "id": "high-school-teacher",
+      "title": "High School STEM Teacher",
+      "readerName": "Hana Tanaka",
+      "locationTag": "STEM & History Educator · Tokyo / Seattle",
+      "summary": "High school physics and modern history teacher in Tokyo who studied in Seattle. Tracking AI in classrooms, university trends, space & science breakthroughs, Japan–US affairs, and longform books.",
+      "subtitle": "Education, AI in classrooms, space & science, Japan–US news & books",
+      "file": "./demos/high-school-teacher.json"
+    },
+    {
+      "id": "cardiology-doctor",
+      "title": "Cardiology Doctor",
+      "readerName": "Dr. Ananya Rao",
+      "locationTag": "Cardiology & Clinical AI · Boston / Hyderabad",
+      "summary": "Cardiology fellow and clinical AI researcher in Boston, originally from Hyderabad, India. Tracking peer-reviewed medical trials, longevity science, clinical AI diagnostics, US–India health policy, and books.",
+      "subtitle": "Clinical trials, longevity, medical AI, US–India health policy & books",
+      "file": "./demos/cardiology-doctor.json"
+    },
+    {
+      "id": "robotics-engineer",
+      "title": "Robotics Engineer",
+      "readerName": "Kenji Sato",
+      "locationTag": "Autonomous Systems · Munich / Osaka",
+      "summary": "Robotics systems engineer in Munich, originally from Osaka, Japan. Tracking humanoids, edge silicon, industrial actuators, EU–Japan manufacturing supply chains, aerospace, and high-speed rail.",
+      "subtitle": "Humanoids, edge silicon, EU–Japan manufacturing, aerospace & rail",
+      "file": "./demos/robotics-engineer.json"
+    },
+    {
+      "id": "climate-policy-analyst",
+      "title": "Urban & Climate Analyst",
+      "readerName": "Mateo Silva",
+      "locationTag": "Climate & Cities · São Paulo / Madrid",
+      "summary": "Urban policy and clean-energy analyst in São Paulo with ties to Madrid, Spain. Tracking Latin America–Europe trade, city housing and rail transit, clean energy finance, and economic history.",
+      "subtitle": "LatAm–Europe policy, urban transit, clean energy finance & history",
+      "file": "./demos/climate-policy-analyst.json"
     }
   ]
 }

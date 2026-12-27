@@ -2,238 +2,817 @@
   "schema_version": 4,
   "demo_id": "biotech-researcher",
   "is_demo": true,
-  "date": "2026-12-25",
-  "date_display": "Friday, December 25, 2026",
+  "date": "2026-12-26",
+  "date_display": "Saturday, December 26, 2026",
   "title": "The Morning Gazette",
-  "motto": "Calm, Finite & Personal — Zero-Key Demo",
-  "reader_name": "Dr. Maya Lin (Translational Biology)",
-  "edition_label": "Biotech Researcher Demo Edition",
+  "motto": "Calm, Finite & Personal — Daily Sample Edition",
+  "reader_name": "Dr. Maya Lin",
+  "edition_label": "Biotech Scientist · Boston / Basel",
   "weather": {
     "location": "Boston, MA",
-    "unit_symbol": "°F",
-    "current_temp": 34,
-    "feels_like": 28,
-    "high": 39,
-    "low": 25,
-    "condition": "Mainly Clear",
+    "unit_symbol": "°C",
+    "current_temp": 16,
+    "feels_like": 15,
+    "high": 20,
+    "low": 11,
+    "condition": "Clear Skies",
     "icon": "sun",
-    "precip_pct": 5,
+    "precip_pct": 10,
     "forecast": []
   },
   "secondary_weather": {
     "location": "Basel, CH",
-    "unit_symbol": "°F",
-    "current_temp": 38,
-    "feels_like": 35,
-    "high": 42,
-    "low": 31,
-    "condition": "Overcast",
-    "icon": "cloud",
-    "precip_pct": 20,
+    "unit_symbol": "°C",
+    "current_temp": 22,
+    "feels_like": 22,
+    "high": 26,
+    "low": 17,
+    "condition": "Partly Cloudy",
+    "icon": "partly_cloudy",
+    "precip_pct": 15,
     "forecast": []
   },
   "stock_quotes": [
-    { "symbol": "LLY", "label": "Eli Lilly", "price": "$812.50", "change_pct": "+1.2%", "is_up": true },
-    { "symbol": "NVO", "label": "Novo Nordisk", "price": "$108.40", "change_pct": "+0.6%", "is_up": true },
-    { "symbol": "ILMN", "label": "Illumina", "price": "$142.90", "change_pct": "+1.8%", "is_up": true }
+    {
+      "symbol": "LLY",
+      "label": "LLY",
+      "price": "$1,350",
+      "change_pct": "+1.55%",
+      "is_up": true
+    },
+    {
+      "symbol": "VRTX",
+      "label": "VRTX",
+      "price": "$525.41",
+      "change_pct": "+0.59%",
+      "is_up": true
+    },
+    {
+      "symbol": "^GSPC",
+      "label": "^GSPC",
+      "price": "7,431",
+      "change_pct": "+0.71%",
+      "is_up": true
+    }
   ],
   "editors_brief": {
-    "headline": "Programmable Epigenetic Silencing & Wet-Lab Robotics Accelerate Target Validation",
+    "headline": "The Convergence of Molecular Precision and Global Regulatory Friction",
+    "body": "The biotechnology landscape enters 2027 under the shadow of intensifying regulatory scrutiny and biological complexity. As the industry pivots toward GPX4-independent ferroptosis suppression, the promise of novel therapeutic targets remains tethered to the harsh realities of market conduct [[biotech_medicine:1]]. Recent antitrust interventions against anticompetitive pay-to-delay strategies underscore a systemic tension between patent protection and equitable patient access [[biotech_medicine:4]]. For researchers navigating these clinical frontiers, the pressure to reconcile high-throughput diagnostic innovation with stringent WHO-aligned screening criteria has never been greater, forcing a recalibration of how translational biology translates into tangible, ethically sound patient outcomes. Technological acceleration is simultaneously reshaping the laboratory, with generative frameworks like IDPFold2 redefining the modeling of intrinsically disordered proteins [[science_chem:1]]. This computational leap, paired with the integration of RUA-R1 robotics, suggests a future where simulator diversity drives unprecedented generalization in automated research environments [[tech_ai:1]]. Yet, these advancements exist within a fragile geopolitical framework. The extension of the US-China trade truce provides a vital, if temporary, buffer for the rare earth elements essential to this hardware-intensive progress [[world_markets:1]], while the push for sustainable, ingestible power sources signals a shift toward minimizing the physical footprint of long-term therapeutic interventions [[science_chem:2]]. From the clinical corridors of Boston to the pharmaceutical hubs of Basel, the focus remains on bridging the gap between epigenetic markers and cognitive health [[science_chem:3]]. As longevity science matures, the reliance on machine learning to decode biological aging is becoming as standard as the push for transparent financial reporting in the securities markets [[world_markets:6]]. Whether it is the pursuit of prophylactic gastric cancer vaccines [[biotech_medicine:3]] or the refinement of event-based robotic navigation [[tech_ai:2]], the unifying thread is a relentless demand for precision in an increasingly volatile global ecosystem.",
     "paragraphs": [
-      "Durable gene silencing without double-strand DNA breaks has crossed an important efficacy milestone: lipid-nanoparticle epigenetic editors achieved 12-month durable PCSK9 repression in non-human primates [[biotech_medicine:1]]. Meanwhile, Nature Podcast unpacks why closed-loop robotic assay platforms are shifting structural biology from single-target screens to combinatorial perturbation maps [[biotech_medicine:2]].",
-      "In translational chemistry, flow-electrochemistry reactors are replacing precious-metal catalysts in late-stage API synthesis [[science_chem:1]]. Outside the life sciences, a deep look at semiconductor extreme-ultraviolet resist metrology highlights unexpected cross-pollination with cryo-EM electron-dose damage modeling [[biotech_medicine:3]]."
+      "The biotechnology landscape enters 2027 under the shadow of intensifying regulatory scrutiny and biological complexity. As the industry pivots toward GPX4-independent ferroptosis suppression, the promise of novel therapeutic targets remains tethered to the harsh realities of market conduct [[biotech_medicine:1]]. Recent antitrust interventions against anticompetitive pay-to-delay strategies underscore a systemic tension between patent protection and equitable patient access [[biotech_medicine:4]]. For researchers navigating these clinical frontiers, the pressure to reconcile high-throughput diagnostic innovation with stringent WHO-aligned screening criteria has never been greater, forcing a recalibration of how translational biology translates into tangible, ethically sound patient outcomes.",
+      "Technological acceleration is simultaneously reshaping the laboratory, with generative frameworks like IDPFold2 redefining the modeling of intrinsically disordered proteins [[science_chem:1]]. This computational leap, paired with the integration of RUA-R1 robotics, suggests a future where simulator diversity drives unprecedented generalization in automated research environments [[tech_ai:1]]. Yet, these advancements exist within a fragile geopolitical framework. The extension of the US-China trade truce provides a vital, if temporary, buffer for the rare earth elements essential to this hardware-intensive progress [[world_markets:1]], while the push for sustainable, ingestible power sources signals a shift toward minimizing the physical footprint of long-term therapeutic interventions [[science_chem:2]].",
+      "From the clinical corridors of Boston to the pharmaceutical hubs of Basel, the focus remains on bridging the gap between epigenetic markers and cognitive health [[science_chem:3]]. As longevity science matures, the reliance on machine learning to decode biological aging is becoming as standard as the push for transparent financial reporting in the securities markets [[world_markets:6]]. Whether it is the pursuit of prophylactic gastric cancer vaccines [[biotech_medicine:3]] or the refinement of event-based robotic navigation [[tech_ai:2]], the unifying thread is a relentless demand for precision in an increasingly volatile global ecosystem."
     ]
   },
   "sections": [
     {
       "slug": "biotech_medicine",
       "title": "Biotech & Clinical Frontier",
-      "subtitle": "biotech_medicine · bioRxiv, PubMed & translational trials",
-      "hub_teaser": "Non-cutting epigenetic editors, closed-loop protein design, and cryo-EM dose parallels.",
-      "editorial_headline": "Hit-and-Run Epigenetic Editing Moves Toward Human Durability",
-      "editorial_paragraphs": [
-        "Transient delivery of engineered zinc-finger methyltransferases via LNPs suppressed hepatic PCSK9 for a full year without altering genomic sequence [[1]].",
-        "On Nature Podcast, researchers detail how automated cell-free protein synthesis loops cut iteration times from weeks to overnight cycles [[2]]. Outside the biology bubble, EUV lithography radiation studies reveal shared electron-scattering physics with cryo-EM vitrified samples [[3]]."
-      ],
+      "subtitle": "biotech medicine",
       "kind": "news",
       "stories_limit": 6,
+      "hub_teaser": "New ferroptosis pathways, multi-marker tuberculosis diagnostics, and antitrust scrutiny reshape the clinical landscape for global pharmaceutical stakeholders.",
+      "editorial_headline": "Navigating Regulatory and Biological Frontiers",
+      "editorial_paragraphs": [
+        "Recent breakthroughs in ferroptosis suppression reveal that glutathione utilizes FSP1 to generate reduced ubiquinone, offering a GPX4-independent defense mechanism [[1]]. This discovery expands the therapeutic potential for targeting glutathione metabolism in degenerative diseases. Simultaneously, the clinical pursuit of tuberculosis prevention faces hurdles; single-biomarker tests currently fail to meet WHO criteria, necessitating the integration of Xpert MTB Host Response and C-reactive protein to achieve the sensitivity required for effective, targeted patient screening [[2]].",
+        "The industry remains under significant regulatory pressure, as evidenced by the Italian Competition Authority’s findings against major firms for anticompetitive pay-to-delay agreements involving ophthalmological biologics [[4]]. Such market distortions highlight the ongoing tension between patent protection and patient access. Meanwhile, 10x Genomics is accelerating clinical research through strategic institutional partnerships, aiming to bridge the gap between high-throughput sequencing and patient-centric outcomes, a move that parallels the broader industry shift toward collaborative, data-driven diagnostic development [[5]].",
+        "As research into gastric cancer vaccines progresses by targeting Helicobacter pylori proteins [[3]], the sector must balance innovation with ethical market conduct. While CRISPRi-seq advancements provide new avenues to sensitize pneumococcal bacteria to existing antibiotics [[6]], the path forward requires both scientific rigor and a commitment to competitive fairness. The integration of multi-marker diagnostics and novel prophylactic vaccines remains essential for addressing global health burdens in an increasingly complex regulatory environment."
+      ],
       "articles": [
         {
           "index": 1,
-          "uid": "biotech_medicine-1",
-          "title": "LNP-Delivered Epigenetic Silencer Sustains 12-Month Target Repression",
-          "box_headline": "Epigenetic Editor Holds 12-Month Silencing",
-          "source": "bioRxiv Frontier",
+          "uid": "b89aa0050dca",
+          "title": "A non-canonical function of glutathione to suppress ferroptosis via FSP1.",
+          "box_headline": "Glutathione’s Novel Role in Ferroptosis Suppression",
+          "source": "PubMed (Cell)",
           "domain": "biotech_medicine",
-          "url": "https://www.biorxiv.org/",
-          "rss_summary": "Transient mRNA epigenetic editors silence PCSK9 without DNA cleavage across 52 weeks.",
-          "short_hook": "Zero-cut methyltransferase LNPs keep target gene repressed for 52 weeks in primate liver.",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/42838049/",
+          "rss_summary": "It is well established that glutathione (GSH) is mainly utilized by glutathione peroxidase 4 (GPX4) to diminish peroxidized phospholipids and defend against ferroptosis. However, we found that GSH robustly protects a variety of GPX4 knockout (KO) cells from ferroptosis, thus indicating that there is an alternative pathway for GSH to suppress ferroptosis. By carrying out genome-wide CRISPR-Cas9 screening, we identified that ferroptosis suppressor protein 1 (FSP1) is the key factor mediating the GPX4-independent protective effect of GSH. Mechanistically, FSP1 uses GSH to generate reduced ubiquinone, which scavenges oxidized lipids and suppresses ferroptosis. Inhibition of FSP1 abolishes this GSH-dependent ferroptosis protection both in vitro and in vivo. Distinct from NAD(P)H-mediated ubiquinone reduction, GSH-stimulated generation of reduced ubiquinone via FSP1 is independent of flavin adenine dinucleotide (FAD). Together, our work clarifies a new mechanism of GSH-mediated ferroptosis suppression, thus highlighting the potential that targeting GSH metabolism should be beneficial for ferroptosis-related diseases whether or not it is related to GPX4.",
+          "short_hook": "FSP1-mediated ubiquinone reduction offers a new therapeutic target for diseases independent of traditional GPX4 pathways.",
           "summary_paragraphs": [
-            "A single transient LNP infusion encoding fused KRAB and DNMT3A domains induced stable promoter methylation with no detectable off-target genomic rearrangements.",
-            "Reversibility was verified ex vivo using targeted demethylation triggers, opening safety advantages over permanent nuclease edits."
+            "Glutathione (GSH) has long been recognized primarily for its role with glutathione peroxidase 4 (GPX4) in mitigating lipid peroxidation. However, recent genome-wide CRISPR-Cas9 screening has identified ferroptosis suppressor protein 1 (FSP1) as a critical mediator of a secondary, GPX4-independent protective pathway.",
+            "Mechanistically, FSP1 utilizes GSH to generate reduced ubiquinone, which effectively scavenges oxidized lipids. Unlike NAD(P)H-mediated processes, this FSP1-driven mechanism functions independently of flavin adenine dinucleotide (FAD), providing a distinct biochemical route for cellular defense.",
+            "These findings suggest that targeting GSH metabolism may prove beneficial for a broader range of ferroptosis-related conditions, regardless of GPX4 status. This expands the scope for therapeutic intervention in clinical settings where traditional antioxidant pathways are compromised."
           ],
-          "word_count": 41,
-          "corroborating_sources": [
-            { "source": "PubMed", "title": "Epigenome Editing Preclinical Benchmarks", "url": "https://pubmed.ncbi.nlm.nih.gov/" }
-          ],
+          "word_count": 112,
+          "corroborating_sources": [],
           "tier": "tier_1_primary",
           "full_text_allowed": true,
           "is_wire_only": false,
           "content_type": "paper",
-          "published_at": "2026-12-25T03:00:00Z",
-          "why_selected": "Multi-source primary preprint matching epigenetic therapeutics",
+          "published_at": "2026-01-01T00:00:00Z",
+          "why_selected": "Matched Biotech Scientist beat (PubMed (Cell))",
           "is_outside_bubble": false,
           "podcast_brief": null
         },
         {
           "index": 2,
-          "uid": "biotech_medicine-2",
-          "title": "Nature Podcast: Self-Driving Assay Loops in De Novo Binder Design",
-          "box_headline": "Podcast: Self-Driving Protein Assay Loops",
-          "source": "Nature Podcast",
+          "uid": "3892b97e0ecc",
+          "title": "Accuracy and clinical utility of near-point-of-care blood tests for predicting incident tuberculosis in exposed contacts in high-burden settings",
+          "box_headline": "Optimizing Tuberculosis Risk Prediction Strategies",
+          "source": "Nature Medicine",
           "domain": "biotech_medicine",
-          "url": "https://www.nature.com/nature/articles?type=nature-podcast",
-          "rss_summary": "How microfluidic SPR and cell-free expression shrink generative protein design cycles to 18 hours.",
-          "short_hook": "Cell-free microfluidics now validate 400 generative protein binders overnight with affinity curves.",
+          "url": "https://www.nature.com/articles/s41591-026-04766-z.pdf",
+          "rss_summary": "Tuberculosis (TB) preventive treatment is a global priority. Identifying which exposed individuals are most likely to develop the disease remains challenging. Blood-based biomarkers could enable more targeted prevention, yet their predictive performance under programmatic conditions has been insufficiently established. Here we show the accuracy and clinical utility of three blood-based near-point-of-care tests among household contacts of people with bacteriologically confirmed tuberculosis in a prospective, multi-country cohort (ClinicalTrials.gov identifier: NCT04825327 ) observational study. Among 3,031 contacts without TB at enrollment, 66 developed incident TB during the 12-month follow-up. At the minimum World Health Organization (WHO) specificity threshold of 75% for prediction within 6 months, sensitivity was 61% (95% confidence interval 48-74) for Xpert MTB Host Response, 37% (25-51) for hemoglobin. C-reactive protein achieved 52% (38-65) at 71% specificity (69-72). No individual test met the WHO target product profile (TPP) criteria. However, combining the Xpert MTB Host Response and C-reactive protein in parallel increased sensitivity to 76% (62-87), with 59% specificity (58-61), yielding the greatest clinical benefit. This work suggests that single biomarkers are insufficient for TB risk prediction and supports the development of multi-marker and personalized risk prediction strategies for targeted TB prevention. ClinicalTrials.gov identifier: NCT04825327.",
+          "short_hook": "Multi-marker blood tests outperform single biomarkers, supporting a transition toward personalized prevention in high-burden settings.",
           "summary_paragraphs": [
-            "Automated cell-free expression paired with multiplexed SPR measures binding kinetics overnight.",
-            "Negative binding failures train diffusion models faster than positive crystal hits."
+            "Identifying individuals at high risk for incident tuberculosis remains a global health priority. A prospective multi-country study evaluated three near-point-of-care blood tests, finding that no single biomarker met the World Health Organization’s target product profile for clinical utility.",
+            "Data from 3,031 contacts demonstrated that while individual tests lacked sufficient predictive power, a parallel combination of the Xpert MTB Host Response and C-reactive protein significantly improved sensitivity to 76%.",
+            "This evidence underscores the necessity of multi-marker strategies. Moving forward, personalized risk prediction models will be essential to improve the efficacy of preventive treatments and optimize resource allocation in TB-endemic regions."
           ],
-          "word_count": 26,
+          "word_count": 99,
           "corroborating_sources": [],
           "tier": "tier_1_primary",
           "full_text_allowed": true,
           "is_wire_only": false,
-          "content_type": "podcast_brief",
-          "published_at": "2026-12-24T17:00:00Z",
-          "why_selected": "Frontier podcast brief on generative protein screening",
+          "content_type": "paper",
+          "published_at": "2026-12-11T00:00:00Z",
+          "why_selected": "Matched Biotech Scientist beat (Nature Medicine)",
           "is_outside_bubble": false,
-          "podcast_brief": {
-            "episode_title": "Self-Driving Labs for Protein Binders",
-            "podcast_name": "Nature Podcast",
-            "guest": "Dr. Aris Thorne (Institute for Protein Design)",
-            "credibility": "Computational biochemist leading automated binder screens",
-            "takeaways": [
-              "Cell-free transcription-translation removes E. coli transformation bottlenecks for 96-well kinetic assays.",
-              "Publishing failed decoys doubles downstream binder hit rates in diffusion fine-tuning.",
-              "Thermal melt curves remain the strongest predictor of developability."
-            ],
-            "verbatim_quote": "The wet lab isn't a bottleneck to AI anymore—it's the highest-bandwidth teacher the model has.",
-            "timestamp_label": "Jump to 14:20 — Cell-Free Kinetic Loops",
-            "jump_url": "https://www.nature.com/nature/articles?type=nature-podcast"
-          }
+          "podcast_brief": null
         },
         {
           "index": 3,
-          "uid": "biotech_medicine-3",
-          "title": "What Semiconductor EUV Shot Noise Teaches Cryo-EM Structural Biologists",
-          "box_headline": "Outside Bubble: EUV Shot Noise & Cryo-EM",
-          "source": "IEEE Spectrum",
-          "domain": "semiconductors",
-          "url": "https://spectrum.ieee.org/",
-          "rss_summary": "Low-dose electron scattering models in chip metrology mirror vitrified protein radiation limits.",
-          "short_hook": "Chipmakers and cryo-EM labs face the exact same secondary-electron blur physics under low-dose beams.",
+          "uid": "4c504f797841",
+          "title": "New vaccine tested in mice may prevent stomach cancer",
+          "box_headline": "Advancing Prophylactic Gastric Cancer Vaccines",
+          "source": "STAT News",
+          "domain": "biotech_medicine",
+          "url": "https://www.statnews.com/2026/12/23/thomas-boren-h-pylori-stomach-cancer-vaccine-qa/?utm_campaign=rss",
+          "rss_summary": "Angus reports on the basic research, clinical science, and drug development that may transform survival and quality of life for patients, as well as developments affecting the cancer community. You can reach Angus on Signal at angus.08. An international team of scientists may be on the path to developing a vaccine for gastric cancer by targeting a key protein from Helicobacter pylori bacteria. These bacteria are the leading risk factor for gastric cancer, and about half the world’s population carries an infection. For a significant proportion, the bacteria can lead to ulcers, chronic gastritis, or cancer. But for most people, H. pylori remains a chronic but quiet infection, never causing so much as an upset stomach. Thomas Borén, a biochemist at Umeå University in Sweden, became interested in why some people remain protected. “Five to six billion people carry Helicobacter. We were fascinated that so many are healthy,” he said. “What’s actually keeping people healthy? Do we have some kind of defense against Helicobacter, and it’s successful in most people and might be less efficient than others?” In Science Translational Medicine, Borén and his colleagues published two studies focusing on the immune system’s natural protection against H. pylori, and whether that protection could be boosted through a vaccine. First, they discovered that the body produces antibodies that block a protein called BabA. This is what the bacteria use to grab onto the stomach lining, the first step in producing ulcers…",
+          "short_hook": "Researchers are leveraging natural immune responses to Helicobacter pylori to develop potential vaccines against gastric cancer.",
           "summary_paragraphs": [
-            "Both 13.5nm EUV resists and vitrified protein complexes lose spatial resolution when secondary electrons cascade several nanometers beyond the primary impact site.",
-            "Cross-field denoising algorithms developed for wafer inspection are boosting signal-to-noise in low-dose cryo-EM tomograms."
+            "Helicobacter pylori infection is a primary risk factor for gastric cancer, yet most carriers remain asymptomatic. Scientists are now investigating why certain individuals possess natural defenses against the pathogen, aiming to replicate this protection through vaccination.",
+            "Recent studies published in Science Translational Medicine indicate that the human immune system produces specific antibodies capable of blocking key bacterial proteins. Researchers are evaluating whether these natural protective mechanisms can be safely boosted.",
+            "By targeting the protein-binding mechanisms of H. pylori, this international research effort seeks to transform the management of chronic infections and potentially reduce the global incidence of gastric malignancies."
           ],
-          "word_count": 38,
+          "word_count": 99,
           "corroborating_sources": [],
           "tier": "tier_1_primary",
           "full_text_allowed": true,
           "is_wire_only": false,
           "content_type": "article",
-          "published_at": "2026-12-23T14:00:00Z",
-          "why_selected": "Outside your bubble: semiconductor radiation physics aiding cryo-EM",
-          "is_outside_bubble": true,
+          "published_at": "2026-12-23T19:00:00Z",
+          "why_selected": "Matched Biotech Scientist beat (STAT News)",
+          "is_outside_bubble": false,
           "podcast_brief": null
         },
         {
           "index": 4,
-          "uid": "biotech_medicine-4",
-          "title": "Major Pharma Consortia Expand GLP-1 Oral Peptide Manufacturing Lines",
-          "box_headline": "Wire: Oral Peptide Capacity Expansion",
-          "source": "WSJ Health Wire",
+          "uid": "874865ca1a97",
+          "title": "STAT+: Italian regulator finds Novartis, Genentech, Samsung, and Biogen violated antitrust rules",
+          "box_headline": "Antitrust Action Targets Market Manipulation",
+          "source": "STAT News",
           "domain": "biotech_medicine",
-          "url": "https://www.wsj.com/",
-          "rss_summary": "Large-cap drugmakers commit multi-billion capex to solid-phase peptide synthesis plants.",
-          "short_hook": "Paywall wire: Major pharma firms expand solid-phase peptide synthesis lines for oral metabolic drugs.",
+          "url": "https://www.statnews.com/pharmalot/2026/12/23/italian-regulator-finds-novartis-genentech-samsung-biogen-violated-antitrust-rules/?utm_campaign=rss",
+          "rss_summary": "The Italian Competition Authority found that four drugmakers reached illegal agreements to divide the U.S. and European markets for eye medications used to treat age-related macular degeneration and other ailments. Specifically, the companies — Samsung, Biogen, Novartis, and Genentech — relied on complicated pay-to-delay agreements to share the geographic markets for drugs containing ranibizumab, the active ingredient in Lucentis and Susvimo, as well as several biosimilar versions of the brand-name treatments. In general, a pay-to-delay deal refers to the settlement of patent litigation in which a brand-name drugmaker compensates a generic rival to delay launching a lower-cost version for an agreed period of time. Critics of such arrangements argue payers are hurt by these deals since they extend a market monopoly for higher-cost brand-name drugs. From the lab to the medicine chest, these are the must-read drug industry updates of the day",
+          "short_hook": "Italian regulators penalize four major drugmakers for illegal agreements that stifled competition in ophthalmology markets.",
           "summary_paragraphs": [
-            "Wall Street Journal reports that leading metabolic drugmakers are committing multi-billion-dollar investments to expand solid-phase peptide synthesis capacity for oral formulations."
+            "The Italian Competition Authority has sanctioned Novartis, Genentech, Samsung, and Biogen for orchestrating illegal pay-to-delay agreements. These arrangements were designed to partition U.S. and European markets for ranibizumab-based therapies.",
+            "Such settlements, which compensate generic rivals to delay the launch of lower-cost biosimilars, are criticized for extending monopolies and inflating costs for payers. The ruling underscores a growing regulatory intolerance for practices that impede market access.",
+            "This enforcement action serves as a reminder of the scrutiny facing pharmaceutical giants regarding patent litigation settlements and their impact on the sustainability of healthcare systems."
           ],
-          "word_count": 23,
+          "word_count": 91,
           "corroborating_sources": [],
           "tier": "tier_1_primary",
-          "full_text_allowed": false,
-          "is_wire_only": true,
+          "full_text_allowed": true,
+          "is_wire_only": false,
           "content_type": "article",
-          "published_at": "2026-12-25T00:30:00Z",
-          "why_selected": "Industry capex wire matching LLY/NVO watchlist",
+          "published_at": "2026-12-23T15:28:21Z",
+          "why_selected": "Matched Biotech Scientist beat (STAT News)",
           "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "71b7e4d3e74f",
+          "title": "10x Genomics Doubles Down on Clinical Collaborations",
+          "box_headline": "10x Genomics Expands Clinical Research Footprint",
+          "source": "GEN Biotech",
+          "domain": "biotech_medicine",
+          "url": "https://www.genengnews.com/topics/omics/10x-genomics-doubles-down-on-clinical-collaborations/",
+          "rss_summary": "The partnership with UCSD—San Diego’s only National Cancer Institute (NCI)-designated Comprehensive Cancer Center—is the eighth clinical research collaboration launched by 10x with top-tier institutions in the United States, Europe, or Asia announced in 2026. The post 10x Genomics Doubles Down on Clinical Collaborations appeared first on GEN - Genetic Engineering and Biotechnology News .",
+          "short_hook": "Strategic collaborations with top-tier cancer centers aim to accelerate the translation of genomic data into clinical practice.",
+          "summary_paragraphs": [
+            "10x Genomics has intensified its focus on clinical collaboration, announcing its eighth major partnership of 2026 with the University of California, San Diego. This initiative integrates the firm’s high-throughput technologies into a National Cancer Institute-designated center.",
+            "These alliances are designed to facilitate the rapid application of spatial and single-cell analysis in clinical research environments. By embedding their platforms within leading institutions, 10x Genomics aims to refine diagnostic and therapeutic pathways.",
+            "This strategy reflects a broader industry trend where technology providers increasingly partner with clinical centers to validate the utility of their platforms in complex, real-world patient cohorts."
+          ],
+          "word_count": 97,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-20T21:25:06Z",
+          "why_selected": "Matched Biotech Scientist beat (GEN Biotech)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "0f520551b713",
+          "title": "Pneumococcal Gene Discoveries Reveal New Ways to Increase Antibiotic Sensitivity and Effectiveness",
+          "box_headline": "Pneumococcal Sensitivity and Genetic Vulnerability",
+          "source": "GEN Biotech",
+          "domain": "biotech_medicine",
+          "url": "https://www.genengnews.com/topics/infectious-diseases/pneumococcal-gene-discoveries-reveal-new-ways-to-increase-antibiotic-sensitivity-and-effectiveness/",
+          "rss_summary": "Using CRISPRi-seq technology, researchers studied how different variants of pneumococcus respond to antibiotics, revealing shared weak spots that could guide the development of treatments to make these bacteria more sensitive to existing drugs. The post Pneumococcal Gene Discoveries Reveal New Ways to Increase Antibiotic Sensitivity and Effectiveness appeared first on GEN - Genetic Engineering and Biotechnology News .",
+          "short_hook": "CRISPRi-seq technology reveals shared bacterial weak spots, offering new targets for enhancing antibiotic effectiveness.",
+          "summary_paragraphs": [
+            "Researchers have utilized CRISPRi-seq technology to map the genetic vulnerabilities of various pneumococcus strains. The study identifies specific shared weak spots that dictate how these bacteria respond to antibiotic treatments.",
+            "By understanding these genetic responses, scientists aim to develop adjunctive therapies that can render resistant bacteria more susceptible to existing drug regimens.",
+            "This approach provides a promising framework for addressing antibiotic resistance, focusing on modifying bacterial sensitivity rather than relying solely on the development of novel, standalone antimicrobial agents."
+          ],
+          "word_count": 79,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-16T20:47:03Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
           "podcast_brief": null
         }
       ]
     },
     {
       "slug": "science_chem",
-      "title": "Chemistry & Materials",
-      "subtitle": "science_chem · catalysis & process",
-      "hub_teaser": "Flow electrochemistry replaces palladium in complex C-N cross-couplings.",
-      "editorial_headline": "Electrosynthesis Trims Precious-Metal Footprints in Drug Scale-Up",
-      "editorial_paragraphs": [
-        "Continuous-flow electrochemical reactors eliminate stoichiometric oxidants and palladium scavengers in kilogram-scale medicinal chemistry routes [[1]].",
-        "Beyond the bench, a materials history piece explains how ocean-cable gutta-percha polymers launched modern polymer science [[2]]."
-      ],
+      "title": "Chemistry, Longevity & Neuro",
+      "subtitle": "science chem · longevity neuro",
       "kind": "news",
       "stories_limit": 6,
+      "hub_teaser": "Generative AI models for protein dynamics and innovative ingestible power sources highlight the intersection of chemistry and medicine.",
+      "editorial_headline": "Dynamic Proteins and Ingestible Power",
+      "editorial_paragraphs": [
+        "The structural biology landscape is shifting toward the prediction of conformational ensembles rather than static structures. The introduction of IDPFold2, a generative framework utilizing mixture-of-experts architecture, allows for the accurate modeling of multidomain proteins and intrinsically disordered regions [[1]]. This capability is vital for deciphering complex binding modes in macromolecular assemblies, providing a robust tool for exploring the dynamic proteome and enhancing our understanding of protein-mediated signaling networks in both health and disease states.",
+        "Innovation in medical device technology has taken a novel turn with the development of 'battery noodles' (B-noodles), an ingestible power source designed to provide sustainable energy for gastrointestinal devices [[2]]. By decoupling device lifetime from implantation size, this paradigm offers a path toward incision-free therapy. Concurrently, advancements in longevity science continue to correlate epigenetic age acceleration with cognitive decline, while specific genetic factors like APOE2 are being identified as protective mechanisms against Alzheimer’s disease [[3]], [[5]].",
+        "The integration of machine learning into clinical chemistry clocks remains a powerful, albeit inscrutable, tool for tracking biological aging [[4]]. As these models become more sophisticated, the challenge lies in bridging the gap between algorithmic prediction and mechanistic understanding. Whether through structural protein prediction or the engineering of ingestible power, the field is increasingly defined by its ability to manipulate and monitor biological systems at unprecedented levels of resolution [[6]]."
+      ],
       "articles": [
         {
           "index": 1,
-          "uid": "science_chem-1",
-          "title": "Flow Electrochemistry Scales Palladium-Free C–N Coupling to 10 kg/Day",
-          "box_headline": "Flow Electrochemistry Drops Palladium",
-          "source": "ACS C&EN",
+          "uid": "9249fade03cf",
+          "title": "Conformational ensemble prediction for multidomain proteins and complexes.",
+          "box_headline": "Predicting Protein Conformational Ensembles",
+          "source": "PubMed (Nature)",
           "domain": "science_chem",
-          "url": "https://cen.acs.org/",
-          "rss_summary": "Paired electrolysis in modular flow cells achieves 91% yield without noble-metal catalysts.",
-          "short_hook": "Modular flow electrolysis delivers 91% C–N coupling yields while cutting heavy-metal purification steps.",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/43199585/",
+          "rss_summary": "Proteins execute cellular functions through a structural continuum ranging from stable, folded domains to highly dynamic intrinsically disordered regions (IDRs)1,2. Conformational ensembles represent the set of three-dimensional structures that a protein adopts under a specific set of conditions, and underlie essential processes from catalysis to complex signalling networks. Although deep learning has revolutionized structure prediction, capturing the distinct conformational diversity of folded and disordered regions-especially within multidomain proteins and large assemblies-remains a fundamental challenge3,4. Here we introduce IDPFold2, a generative framework that models the protein conformational heterogeneity by integrating a mixture-of-experts architecture into the flow-matching framework. By routing residues from different regions to specialized expert networks, IDPFold2 accurately predicts conformational ensembles for folded domains, IDRs and multidomain proteins. IDPFold2 outperforms state-of-the-art methods in capturing key functional states and fitting the experimental observations across local and global scales. Furthermore, we describe an extension of IDPFold2 to protein assemblies, deciphering the complex binding modes of IDRs within large macromolecular complexes, providing a generalizable tool for exploring the dynamic proteome.",
+          "short_hook": "IDPFold2 integrates generative AI to model protein dynamics, capturing functional states in multidomain and disordered regions.",
           "summary_paragraphs": [
-            "Process chemists demonstrated a continuous paired-electrolysis reactor capable of 10 kg/day throughput on pharmaceutical intermediates.",
-            "Eliminating palladium removes costly residual-metal scavenging columns from GMP downstream processing."
+            "Proteins function through a continuum of structures, yet current deep learning often struggles to capture the diversity of intrinsically disordered regions and large assemblies. IDPFold2 addresses this by employing a mixture-of-experts architecture within a flow-matching framework.",
+            "By routing residues to specialized networks, the model accurately predicts conformational ensembles for complex proteins. This method outperforms existing state-of-the-art techniques in fitting experimental data across both local and global scales.",
+            "This generative approach provides a generalizable tool for deciphering the dynamic proteome, offering new insights into the binding modes of macromolecular complexes and the functional states of proteins."
           ],
-          "word_count": 30,
-          "corroborating_sources": [],
-          "tier": "tier_2_trade",
+          "word_count": 95,
+          "corroborating_sources": [
+            {
+              "source": "Nature",
+              "title": "Conformational ensemble prediction for multidomain proteins and complexes",
+              "url": "https://www.nature.com/articles/s41586-026-11440-4.pdf",
+              "summary": "Proteins execute cellular functions through a structural continuum ranging from stable, folded domains to highly dynamic intrinsically disordered regions (IDRs)1,2. Conformational ensembles represent the set of three-dimensional structures that a protein adopts under a specific set of conditions, and underlie essential processes from…"
+            }
+          ],
+          "tier": "tier_1_primary",
           "full_text_allowed": true,
           "is_wire_only": false,
-          "content_type": "article",
-          "published_at": "2026-12-24T14:00:00Z",
-          "why_selected": "Direct translational process chemistry relevance",
+          "content_type": "paper",
+          "published_at": "2026-01-01T00:00:00Z",
+          "why_selected": "Matched Biotech Scientist beat (PubMed (Nature))",
           "is_outside_bubble": false,
           "podcast_brief": null
         },
         {
           "index": 2,
-          "uid": "science_chem-2",
-          "title": "How Victorian Submarine Cables Sparked Industrial Polymer Science",
-          "box_headline": "Outside Bubble: Victorian Polymer Cables",
-          "source": "Chemistry World",
+          "uid": "8b70465c9fca",
+          "title": "Eating battery noodles for in-body power.",
+          "box_headline": "Ingestible Power for Biomedical Devices",
+          "source": "PubMed (Science (New York, N.Y.))",
           "domain": "science_chem",
-          "url": "https://www.chemistryworld.com/",
-          "rss_summary": "Natural gutta-percha insulation forced early chemists to measure dielectric aging under deep-sea pressure.",
-          "short_hook": "1850s telegraph engineers unknowingly pioneered polymer stability testing beneath the Atlantic.",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/43204701/",
+          "rss_summary": "Advancement of in-body biomedical devices toward sustainable operation and miniaturization has been hindered by bulky preintegrated batteries, necessitating invasive implantation and replacement with life-threatening complication risks. In this study, we report an \"eat-to-power\" paradigm by incorporating battery noodles (B-noodles) into daily diet. After ingestion, B-noodles magnetically target designated devices, maintain a reliable connection, and supply power stably under gastrointestinal rigors. A single B-noodle provides >11 milliwatt- hours per day-up to 18 times the clinical requirements-within miniaturized dimensions, then detaches and degrades after depletion. This relay-style approach decouples device lifetime from dimensions confined by single implantation, promising to reduce system volume by up to 90%, and enables transgastrointestinal implantation. It supports effective therapy across six gastrointestinal scenarios and gastrointestinal-adjacent vital organs, holding promise for an incision-free, sustainable power supply paradigm for next-generation devices.",
+          "short_hook": "Battery noodles provide a sustainable, incision-free power source, potentially reducing the need for bulky, invasive implants.",
           "summary_paragraphs": [
-            "Before synthetic polyethylene existed, undersea telegraph lines depended on natural gutta-percha latex harvested in Southeast Asia.",
-            "Solving saltwater oxidation forced the first quantitative polymer degradation standards."
+            "The miniaturization of biomedical devices has historically been limited by the size of integrated batteries. A new 'eat-to-power' paradigm utilizes ingestible B-noodles to supply reliable energy within the gastrointestinal tract.",
+            "These noodles magnetically target devices and provide over 11 milliwatt-hours per day, decoupling device lifetime from physical dimensions. The system is designed to degrade after depletion, allowing for significant reductions in device volume.",
+            "This relay-style power supply supports effective therapy across various gastrointestinal scenarios, promising a future for sustainable, incision-free medical device operation."
           ],
-          "word_count": 29,
+          "word_count": 83,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "paper",
+          "published_at": "2026-01-01T00:00:00Z",
+          "why_selected": "Matched Biotech Scientist beat (PubMed (Science (New York, N.Y.)))",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "fbc5456beed8",
+          "title": "Epigenetic Age Acceleration Predicts Faster Cognitive Decline and Neurodegeneration",
+          "box_headline": "Epigenetic Clocks and Cognitive Decline",
+          "source": "Fight Aging!",
+          "domain": "longevity_neuro",
+          "url": "https://www.fightaging.org/archives/2026/12/epigenetic-age-acceleration-predicts-faster-cognitive-decline-and-neurodegeneration/",
+          "rss_summary": "An epigenetic clock is derived from epigenetic data of a large study population of various chronological ages. Typically this data is made up of the methylation status of hundreds of defined CpG sites on the genome: for each CpG site, what proportion of cells have a methyl group attached to that site. Typically this assessment is conducted on immune cells from a blood sample. The presence or absence of epigenetic decorations like methyl groups shapes the surrounding structure of nuclear DNA. Nuclear DNA structure controls whether or not specific genes are exposed to transcription machinery and RNA transcripts manufactured. The pattern of RNA manufacture and translation of RNA to proteins in turn controls cell behavior. By now well established machine learning techniques can be used […]",
+          "short_hook": "Machine learning-derived epigenetic clocks serve as powerful predictors for neurodegeneration and faster cognitive aging.",
+          "summary_paragraphs": [
+            "Epigenetic clocks, derived from the methylation status of CpG sites, provide a quantitative assessment of biological age. These clocks reflect the structural state of nuclear DNA, which governs gene expression and protein translation.",
+            "Research indicates that accelerated epigenetic aging is a robust predictor of faster cognitive decline and neurodegeneration. By analyzing immune cells, these clocks offer a window into the systemic processes that shape cell behavior.",
+            "While the underlying mechanisms remain complex, the application of machine learning to epigenetic data has established a clear link between biological clock acceleration and the onset of age-related neurological pathologies."
+          ],
+          "word_count": 96,
           "corroborating_sources": [],
           "tier": "tier_2_trade",
           "full_text_allowed": true,
           "is_wire_only": false,
           "content_type": "article",
-          "published_at": "2026-12-23T18:00:00Z",
-          "why_selected": "Outside your bubble: historical materials science lens",
+          "published_at": "2026-12-23T19:06:24Z",
+          "why_selected": "Matched Biotech Scientist beat (Fight Aging!)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "7507ea6d3a04",
+          "title": "Age Acceleration in Clinical Chemistry Clocks Correlates with Low Muscle Mass",
+          "box_headline": "Clinical Chemistry Clocks and Muscle Mass",
+          "source": "Fight Aging!",
+          "domain": "longevity_neuro",
+          "url": "https://www.fightaging.org/archives/2026/12/age-acceleration-in-clinical-chemistry-clocks-correlates-with-low-muscle-mass/",
+          "rss_summary": "Aging clocks can be constructed from any sufficiently complex set of biological data that changes with age, given a large enough set of that data covering people across the full human life span. Machine learning tools can build algorithms from that data that will output a predicted age; in other words machine learning can identify trends in values that are reflective of aging. The result doesn't tell us anything about causation or underlying mechanisms, and indeed the majority of clocks, those based on epigenetic, proteomic, and other omics data are quite inscrutable. There are next to no established connections between (a) specific data values selected by machine learning approaches to be components of the clock algorithm and (b) what is known of the mechanisms of […]",
+          "short_hook": "Biological aging algorithms derived from clinical chemistry data reveal correlations with muscle mass, despite mechanistic opacity.",
+          "summary_paragraphs": [
+            "Aging clocks can be constructed from any complex biological dataset that changes over the human lifespan. Machine learning algorithms are now identifying trends in clinical chemistry that reflect the biological aging process.",
+            "Recent analyses show that age acceleration measured by these clocks correlates with lower muscle mass. However, these algorithms remain largely inscrutable, as there are few established connections between specific data components and known aging mechanisms.",
+            "While these tools effectively output a predicted age, the field continues to grapple with the challenge of interpreting the biological significance of the markers selected by machine learning models."
+          ],
+          "word_count": 96,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-25T19:26:03Z",
+          "why_selected": "Matched Biotech Scientist beat (Fight Aging!)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "a96fcdaac597",
+          "title": "Longevity Gene APOE2 Protects Against Alzheimer’s",
+          "box_headline": "APOE2 as a Longevity and Neuro-Protective Factor",
+          "source": "Neuroscience News",
+          "domain": "longevity_neuro",
+          "url": "https://neurosciencenews.com/apoe2-neuroprotection-alzheimers-32512/",
+          "rss_summary": "People carrying two copies of APOE2 have a dramatically lower risk of Alzheimer's disease, and scientists now have a clearer molecular explanation. Their study reveals that APOE2 elevates the translation factor EIF4A1, rebalancing which proteins neurons build to trim excess synapses and quiet Alzheimer's-linked pathways.",
+          "short_hook": "The APOE2 variant reduces Alzheimer’s risk by modulating translation factors and synapse maintenance.",
+          "summary_paragraphs": [
+            "Carriers of two copies of the APOE2 gene exhibit a significantly lower risk of developing Alzheimer’s disease. Recent molecular studies have clarified the mechanism behind this protective effect.",
+            "APOE2 appears to elevate the translation factor EIF4A1, which rebalances the protein synthesis profile in neurons. This adjustment helps neurons trim excess synapses and quiet pathways associated with Alzheimer’s pathology.",
+            "These findings provide a clearer understanding of how specific genetic variants can promote longevity and brain health, offering potential targets for future therapeutic interventions."
+          ],
+          "word_count": 82,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-21T19:34:22Z",
+          "why_selected": "Matched Biotech Scientist beat (Neuroscience News)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "8c35746abe13",
+          "title": "A Protein-Folding Expert Would Like a Word With Mathematicians",
+          "box_headline": "The Future of Structural Biology Interpretability",
+          "source": "Quanta Magazine",
+          "domain": "science_chem",
+          "url": "https://www.quantamagazine.org/a-protein-folding-expert-would-like-a-word-with-mathematicians-20261214/",
+          "rss_summary": "Mohammed AlQuraishi lived through the AI apocalypse in structural biology. He shares his thoughts on interpretability, the frontier, and what it means to do science in this new world. The post A Protein-Folding Expert Would Like a Word With Mathematicians first appeared on Quanta Magazine",
+          "short_hook": "Experts call for deeper integration between AI-driven structural predictions and mathematical interpretability in scientific research.",
+          "summary_paragraphs": [
+            "The field of structural biology is navigating an 'AI apocalypse' as generative models redefine protein folding predictions. Experts like Mohammed AlQuraishi emphasize the need for greater interpretability in these black-box systems.",
+            "As AI models become the standard for scientific discovery, the challenge lies in ensuring that these tools remain grounded in rigorous scientific logic. The focus is shifting toward understanding the 'why' behind AI-generated predictions.",
+            "This dialogue between protein-folding experts and mathematicians is essential for maintaining the integrity of science in an era where AI-driven insights are rapidly outpacing traditional experimental methodologies."
+          ],
+          "word_count": 92,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-14T14:50:19Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "tech_ai",
+      "title": "AI for Biology & Lab Robotics",
+      "subtitle": "tech ai · robotics hardware",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "Generalist robot agents scale across diverse simulators, while new benchmarks refine spatial understanding and long-term robotic memory.",
+      "editorial_headline": "Standardizing Generalization in Robotic Manipulation Agents",
+      "editorial_paragraphs": [
+        "The evolution of robot-use agents has reached a critical inflection point with the introduction of RUA-R1, which leverages online reinforcement learning across 13,890 diverse scenarios [[1]]. By training across seven simulators and five physics engines, researchers have successfully demonstrated that simulator diversity significantly enhances sample efficiency and generalization capabilities. This approach marks a departure from uniform, fixed-domain training, suggesting that broader task coverage is essential for sustaining performance gains across unseen physical perturbations and robot embodiments [[1]].",
+        "Complementing these advances in manipulation, the Seasoned Place benchmark addresses the necessity for robots to maintain long-term spatial histories within familiar environments [[2]]. By linking object states to specific human activities, this framework provides a robust method for evaluating event inference and temporal regularity. Integrating such event-based context into large language models has shown a marked improvement in predictive accuracy, highlighting the growing importance of activity-aware navigation in real-world robotic deployments [[2]].",
+        "While 2026 saw a shift toward realistic, targeted robotics applications, the industry remains wary of ungrounded hype [[3]]. As researchers prepare for upcoming conferences like ICRA and IROS, the focus is increasingly on hard questions regarding hardware scalability and privacy [[3]], [[4]]. Meanwhile, regulatory hurdles, such as the Dutch ban on Meta’s smart glasses, underscore the mounting tension between consumer-facing innovation and stringent European data protection standards [[5]]."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "979dc8874151",
+          "title": "RUA-R1: Scaling Reinforcement Learning across Heterogeneous Simulators for Robot-Use Agents",
+          "box_headline": "Scaling Reinforcement Learning Across Heterogeneous Simulators",
+          "source": "arXiv Robotics",
+          "domain": "robotics_hardware",
+          "url": "https://arxiv.org/abs/2612.41437v1",
+          "rss_summary": "Recent advances in robot-use agents (RUAs) show that vision-language models can learn manipulation via online reinforcement learning (RL) without costly teacher demonstrations. Yet scaling tasks within a single simulator still shares one physical model; training across simulators introduces variations in appearance, dynamics, and embodiment that complicate exploration and training, but can improve generalization. We introduce RUA-R1, a generalist RUA trained from Qwen3.8-27B via online RL alone across 13,890 scenarios spanning seven simulators, five physics engines, and ten robot embodiments. To support learning at this scale, RUA-Harness enables cross-embodiment exploration through 3D geometric perception, action chunking, and a shared coordinate frame; RUA-Infra balances asynchronous rollouts despite a 20x episode-duration skew; and DAGPO (Decoupled Asynchronous Group Policy Optimization) pairs asynchronous optimization with a progressive frontier curriculum. Our central finding is that simulator diversity changes how physical generalization scales with experience. At a fixed update budget, training on more simulators improves sample efficiency and transfer. As interaction scales, uniform training in fixed domains plateaus, whereas pairing broader simulator and task coverage with frontier sampling sustains gains across unseen perturbations, simulators, and embodiments. Across LIBERO, LIBERO-PRO, RoboLab-120, and RoboTwin 2.0, RUA-R1 reaches 80.0% average success (+60.1 percentage points over Qwen3.8-27B), achieving 89.0% on LIBERO and 88.3% on zero-shot LIBERO-PRO while preserving general multimodal, math, and coding capabilities. RUA-R1 transfers zero-shot to four single- and dual-arm physical robot platforms, matching GPT-6 Astra in paired trials with up to a 3.1x end-to-end speedup.",
+          "short_hook": "RUA-R1 achieves 80% success by training across diverse simulators, proving that simulator variety improves physical generalization and efficiency.",
+          "summary_paragraphs": [
+            "The RUA-R1 model represents a significant leap in generalist robot-use agents, utilizing Qwen3.8-27B to navigate complex manipulation tasks without the need for expensive human demonstrations. By employing DAGPO and RUA-Harness, the system effectively manages asynchronous rollouts across 13,890 scenarios, ensuring that disparate physics engines and robot embodiments contribute to a unified learning framework.",
+            "Central to this research is the finding that simulator diversity directly dictates the scaling of physical generalization. At a fixed update budget, training on a wider array of simulators yields superior transferability compared to traditional uniform training methods. This methodology allows RUA-R1 to achieve an 89.0% success rate on LIBERO tasks while maintaining its foundational multimodal and coding capabilities.",
+            "The model demonstrates robust zero-shot transferability across multiple robot embodiments, signaling a shift toward more resilient, general-purpose robotics. By balancing asynchronous optimization with progressive frontier sampling, RUA-R1 establishes a new standard for sample efficiency in robotic learning, paving the way for agents that can adapt to unseen environments with minimal retraining."
+          ],
+          "word_count": 163,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "paper",
+          "published_at": "2026-12-24T18:58:11Z",
+          "why_selected": "Matched Biotech Scientist beat (arXiv Robotics)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "8d3ca3c990de",
+          "title": "Seasoned Place: Benchmarking Spatial Understanding for Seasoned Robots",
+          "box_headline": "Benchmarking Spatial Understanding for Seasoned Robots",
+          "source": "arXiv Robotics",
+          "domain": "robotics_hardware",
+          "url": "https://arxiv.org/abs/2612.41439v1",
+          "rss_summary": "Robots that repeatedly operate in one place should become seasoned, learning how users' activities change object arrangements. Studying this ability requires long histories linking object states to the activities behind their changes. We introduce Seasoned Place, a real-world benchmark spanning two rooms, 180 chronologically ordered sessions, and 362 object instances. It provides RGB-D, LiDAR, and IMU observations, persistent instance identities, per-session 6DoF poses and complete meshes, and event annotations explaining object changes. Five tasks evaluate both the construction of place histories and their use for mapping, prediction, and event inference. Experiments show that time supports prediction within familiar routines, while events become important when timestamp-event correspondence is disrupted. Under this condition, adding events to an LLM baseline using history and time raises receptacle accuracy on changed objects from 39.5% to 79.9%. These findings establish the importance of evaluating temporal regularities and activity context separately when developing seasoned robots.",
+          "short_hook": "Seasoned Place introduces a new benchmark to evaluate how robots utilize temporal histories and activity context for navigation.",
+          "summary_paragraphs": [
+            "The Seasoned Place benchmark provides a comprehensive real-world dataset designed to test a robot's ability to operate within familiar environments over extended periods. Spanning 180 sessions and 362 object instances, it captures the critical link between human activities and the resulting changes in object arrangements, offering a vital resource for developing robots that can effectively navigate and predict states in dynamic spaces.",
+            "Experiments conducted within this framework reveal that time-based routines are sufficient for prediction under normal conditions, but event-based reasoning becomes essential when those routines are disrupted. By incorporating event annotations into LLM-based navigation, researchers observed a dramatic increase in receptacle accuracy, demonstrating that explicit event awareness is a necessary component for robust, long-term robotic autonomy in human-centric environments.",
+            "This research underscores the importance of decoupling temporal regularities from activity context when benchmarking robotic performance. As robots transition from static tasks to long-term household or industrial assistance, the ability to maintain and interpret a persistent place history will be a defining factor in their success, ensuring they remain reliable participants in evolving physical environments."
+          ],
+          "word_count": 175,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "paper",
+          "published_at": "2026-12-24T18:58:21Z",
+          "why_selected": "Matched Biotech Scientist beat (arXiv Robotics)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "aae58b319126",
+          "title": "The Top 5 Robotics Stories of 2026",
+          "box_headline": "The Top 5 Robotics Stories of 2026",
+          "source": "IEEE Spectrum Robotics",
+          "domain": "robotics_hardware",
+          "url": "https://spectrum.ieee.org/top-robots-stories-2026",
+          "rss_summary": "For better or worse (pretty sure it’s better, actually), 2026 was a somewhat less absolutely bonkers year for robotics compared to recent years. Don’t get me wrong—there’s still an uncomfortable amount of money being bet on robots solving all sorts of problems that arguably robots don’t need to be (and aren’t particularly suitable for) solving, but we’re also starting to see a reaction to all of the ungrounded hype of 2024 and 2025. And there has been a huge amount of progress. Things are a little bit slower, though, and perhaps even a little bit saner, with less of “humanoids will do everything any day now” and more of realistic, targeted applications. Which, after all, is what robots are best at. Still. I promise. So what about 2027? My hope is that the hard questions will get harder, and we’ll be doing our best to keep asking them, and pushing robotics companies for actual answers. We won’t be neglecting our research coverage, either: We’ll be at ICRA in Seoul in May and IROS in Florence, Italy in September and bringing you everything that’s new in robotics in between. Look for more robotics news on IEEE Spectrum ’s social media, as well as a total redesign and relaunch of our robotics newsletter early next year. And I can’t say it enough: Thanks for reading. We’re a team of actual humans who work super hard to source, write, edit, and publish the…",
+          "short_hook": "2026 marked a transition toward saner, targeted robotics applications, moving away from the ungrounded hype of previous years.",
+          "summary_paragraphs": [
+            "The robotics landscape in 2026 has matured, characterized by a deliberate move away from the speculative fervor that defined 2024 and 2025. While capital remains abundant, the industry is increasingly prioritizing realistic, targeted applications over the broad, often unachievable promises of universal humanoid utility. This shift reflects a growing consensus that robots are most effective when solving specific, well-defined problems.",
+            "Progress throughout the year has been steady and grounded, emphasizing the necessity of asking harder questions about the role of automation in society. As the field looks toward 2027, the focus remains on rigorous research coverage and the push for transparency from robotics companies. Upcoming events like ICRA in Seoul and IROS in Florence will serve as key venues for evaluating these advancements.",
+            "The community is also preparing for a total redesign of major industry newsletters, signaling a broader effort to modernize how robotics news is disseminated and analyzed. By focusing on sustainable progress and critical inquiry, the sector is positioning itself to address the complexities of real-world deployment with greater clarity and purpose in the coming year."
+          ],
+          "word_count": 178,
+          "corroborating_sources": [
+            {
+              "source": "IEEE Spectrum",
+              "title": "The Top 6 Tech Policy Stories of 2026",
+              "url": "https://spectrum.ieee.org/top-tech-policy-news-2026",
+              "summary": "IEEE Spectrum has always examined technology’s place in society. We challenge the makers of technology to explain how what they do benefits humanity. We also challenge the makers of technology policy to explain how they are ensuring that their rules make the most of emerging technology and address its harms.…"
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-23T15:00:02Z",
+          "why_selected": "Matched Biotech Scientist beat (IEEE Spectrum Robotics)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "28b38471513f",
+          "title": "Video Friday: Happy Robot Holidays 2026!",
+          "box_headline": "Video Friday: Happy Robot Holidays 2026!",
+          "source": "IEEE Spectrum Robotics",
+          "domain": "robotics_hardware",
+          "url": "https://spectrum.ieee.org/video-friday-christmas-robot-2026",
+          "rss_summary": "Video Friday is your weekly selection of awesome robotics videos, collected by your friends at IEEE Spectrum robotics. We also post a weekly calendar of upcoming robotics events for the next few months. Please send us your events for inclusion. ICRA 2027 : 24–28 May 2027, SEOUL RSS 2027 : 6–11 July 2027, ATHENS Enjoy today’s videos! Our robot dog Spot had big expectations for Christmas. Then he found only a tiny gift under the tree. Luckily, his humanoid colleague stepped in with a bigger present and some comforting pats. But Spot still wasn’t impressed. So we called in the heavy machinery: our autonomous wheel loader delivered exactly what Spot wanted. Lots of presents. Our robots learned an important lesson this year: when a gift is too small, scale up the hardware! [ Fraunhofer IOSB ] Thanks, Janko! It’s Christmas time at the FZI Forschungszentrum Informatik! And again, our robots almost forgot to prepare... But their newly gained skills in manipulation and urban applications make the Christmas preparations a breeze. They are ready to deliver packages around the city in no time. [ FZI ] Thanks, Georg! Merry Christmas and Happy New Year from the Robotic Systems Lab at ETH Zurich! [ ETHZ RSL ] Happy Holidays from the GRASP Lab! [ UPenn ] How will the robots save Christmas for a lonely Go1? Join the Ingenuity Labs robots in their journey to the North Pole to find Santa Claus!…",
+          "short_hook": "Robotic labs celebrate the season with demonstrations of manipulation skills and autonomous delivery, highlighting progress in urban applications.",
+          "summary_paragraphs": [
+            "The final Video Friday of 2026 showcases a festive array of robotic capabilities, from autonomous wheel loaders delivering gifts to humanoid systems assisting in holiday preparations. These demonstrations, contributed by institutions such as Fraunhofer IOSB and ETH Zurich, highlight the practical application of manipulation skills and urban navigation in real-world scenarios.",
+            "Beyond the holiday cheer, these videos serve as a testament to the ongoing development of autonomous systems capable of handling complex, unstructured tasks. Whether it is package delivery or collaborative gift-giving, the focus remains on the integration of hardware and software to solve immediate, tangible challenges in human-populated environments.",
+            "Looking ahead, the community is already planning for major 2027 events, including ICRA in Seoul and RSS in Athens. These gatherings will continue to foster collaboration and showcase the latest breakthroughs in robotics, ensuring that the momentum gained throughout 2026 carries into a new year of innovation and discovery."
+          ],
+          "word_count": 149,
+          "corroborating_sources": [
+            {
+              "source": "Robohub",
+              "title": "Happy holidays robot videos",
+              "url": "https://robohub.org/happy-holidays-robot-videos/",
+              "summary": "Thank you to everyone who sent in, or suggested, robot videos to celebrate the holidays. From a mini gingerbread to a dancing humanoid, share in the spirit of the season. Enjoy! From ForSight Robotics with bonus behind the scenes footage From the Bristol Robotics Laboratory From Positronic Robotics Five robot…"
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-25T17:00:02Z",
+          "why_selected": "Matched Biotech Scientist beat (IEEE Spectrum Robotics)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "d61a5893148d",
+          "title": "Meta ordered to stop selling smart glasses in the Netherlands",
+          "box_headline": "Meta Smart Glasses Banned in Netherlands",
+          "source": "The Verge",
+          "domain": "tech_ai",
+          "url": "https://www.theverge.com/tech/1062676/meta-glasses-ban-sales-court-netherlands",
+          "rss_summary": "A Dutch court today ordered Meta to halt sales of its smart glasses across the country. The judge found that Meta failed to implement safeguards that would protect the privacy of other people, and that it violates Europe's GDPR regulations while processing footage from the cameras. In addition to immediately stopping sales of the glasses […]",
+          "short_hook": "A Dutch court halted Meta smart glasses sales, citing GDPR violations regarding the privacy of bystanders captured on camera.",
+          "summary_paragraphs": [
+            "A Dutch court has ordered an immediate halt to the sale of Meta's smart glasses within the Netherlands, citing significant privacy concerns. The ruling centers on the device's camera functionality, with the judge determining that Meta failed to implement adequate safeguards to protect the privacy of individuals captured in public footage, thereby violating European GDPR regulations.",
+            "This legal setback highlights the increasing regulatory scrutiny facing wearable technology that integrates recording capabilities. As companies push for deeper integration of AI and vision-based hardware, the conflict between innovative product features and the fundamental right to privacy in public spaces continues to intensify across European markets.",
+            "The decision serves as a warning for tech firms operating within the EU, emphasizing that compliance with data protection laws is not merely a technical hurdle but a prerequisite for market access. Meta must now address these privacy deficiencies to align with European standards, or risk further restrictions on its hardware portfolio."
+          ],
+          "word_count": 155,
+          "corroborating_sources": [
+            {
+              "source": "BBC Business",
+              "title": "Sale of Meta smart glasses banned in Netherlands",
+              "url": "https://www.bbc.co.uk/news/articles/cqdrrd642v36o?at_medium=RSS&at_campaign=rss",
+              "summary": "Meta said it would appeal, saying the decision was based on \"an incorrect assessment\" of its products and privacy protections."
+            }
+          ],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T12:34:55Z",
+          "why_selected": "Matched Biotech Scientist beat (The Verge)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "d5efa4b27bca",
+          "title": "Every Business in America Wants to Know: Are You a Superuser?",
+          "box_headline": "The Rise of the Superuser Economy",
+          "source": "WSJ Tech",
+          "domain": "tech_ai",
+          "url": "https://www.wsj.com/tech/personal-tech/super-users-tech-and-media-walmart-spotify-amc-ca288617?mod=rss_Technology",
+          "rss_summary": "Companies now count on their biggest fans to generate an outsize portion of revenue through premium subscriptions and perks.",
+          "short_hook": "Businesses are increasingly focusing on 'superusers' to drive revenue through tailored premium subscriptions and exclusive perks.",
+          "summary_paragraphs": [
+            "American businesses are shifting their revenue strategies to capitalize on their most dedicated customers, known as 'superusers.' By identifying these high-engagement individuals, companies aim to secure a larger portion of their total revenue through targeted premium subscriptions and specialized perks, moving away from broad-market acquisition toward deep-loyalty monetization.",
+            "This trend reflects a broader economic pivot toward maximizing the lifetime value of existing customer bases. By leveraging data to understand user behavior, firms can create exclusive ecosystems that incentivize high-frequency interaction, effectively turning fan loyalty into a predictable and significant financial asset.",
+            "As this strategy becomes more prevalent, the definition of a 'superuser' is being standardized across industries. Companies that successfully implement these models are finding that focused attention on their most active users provides a buffer against market volatility and strengthens long-term brand sustainability."
+          ],
+          "word_count": 134,
+          "corroborating_sources": [
+            {
+              "source": "WSJ Business",
+              "title": "Every Business in America Wants to Know: Are You a Superuser?",
+              "url": "https://www.wsj.com/tech/personal-tech/super-users-tech-and-media-walmart-spotify-amc-ca288617?mod=pls_whats_news_us_business_f",
+              "summary": "Companies now count on their biggest fans to generate an outsize portion of revenue through premium subscriptions and perks."
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-25T17:00:00Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "world_markets",
+      "title": "Policy, Pharma & Markets",
+      "subtitle": "world markets · law policy · finance investing",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "US-China trade truce extended, while EFF secures privacy wins and SEC proposes streamlined reporting for securities loans.",
+      "editorial_headline": "Navigating Global Policy and Financial Transparency",
+      "editorial_paragraphs": [
+        "The six-month extension of the trade truce between the United States and China offers a temporary reprieve for global supply chains, particularly regarding rare earth elements essential for advanced manufacturing [[1]]. This diplomatic stabilization is critical for industries ranging from electric vehicles to defense, providing a predictable environment for long-term planning. Simultaneously, the EFF continues to champion digital privacy, securing significant victories against illegal data sharing and surveillance practices while successfully lobbying against restrictive web-scraping legislation [[2]], [[3]].",
+        "In the financial sector, the SEC has proposed amendments to streamline the reporting of securities loans and short positions, aiming to reduce administrative burdens on market participants [[6]]. These regulatory adjustments are designed to improve market transparency without stifling efficiency. Meanwhile, the Supreme Court remains a focal point of intense legal debate, with ongoing disputes over immigration protections and legislative proposals to limit judicial service, reflecting the broader political volatility currently impacting the federal judiciary [[4]], [[5]].",
+        "As the year concludes, the intersection of trade policy, civil liberties, and financial regulation remains complex. While the US-China truce provides a necessary economic foundation, the ongoing advocacy by groups like the EFF highlights the persistent need for robust privacy protections in an era of rapid AI integration. Outside the immediate bubble, businesses are increasingly focused on identifying and monetizing their most loyal customer segments to ensure growth [[6]]."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "25ca556b5ff5",
+          "title": "U.S. and China agree to extend their trade truce for 6 months",
+          "box_headline": "US-China Trade Truce Extended",
+          "source": "NPR Business",
+          "domain": "world_markets",
+          "url": "https://www.npr.org/2026/12/24/nx-s1-6091110/u-s-china-extend-trade-truce",
+          "rss_summary": "The world's two largest economies agreed to keep tariff rates low and ease export restrictions, such as on China's rare earth elements that are essential to the manufacturing of products ranging from electric vehicles to fighter jets and missiles.",
+          "short_hook": "The two largest economies have extended their trade truce by six months to maintain stable export conditions.",
+          "summary_paragraphs": [
+            "The United States and China have reached an agreement to extend their current trade truce for an additional six months, ensuring that tariff rates remain low and export restrictions are eased. This decision is vital for the global economy, as it stabilizes the supply chain for rare earth elements, which are foundational to the production of electric vehicles, fighter jets, and various high-tech defense systems.",
+            "By maintaining this status quo, both nations aim to foster a more predictable environment for ongoing trade negotiations. The extension, which lasts until July 10, prevents immediate disruptions that could have otherwise exacerbated inflationary pressures and supply shortages in critical manufacturing sectors across the globe.",
+            "This diplomatic move underscores the interdependence of the world's two largest economies. As talks continue, the focus remains on balancing national security concerns with the necessity of maintaining open channels for the raw materials that drive modern technological innovation and industrial capacity."
+          ],
+          "word_count": 152,
+          "corroborating_sources": [
+            {
+              "source": "BBC Business",
+              "title": "US and China agree to extend trade truce by six months",
+              "url": "https://www.bbc.co.uk/news/articles/cwr55m6j35r9o?at_medium=RSS&at_campaign=rss",
+              "summary": "The move comes as Trump considers tighter US chip restrictions, a move criticised by Beijing."
+            },
+            {
+              "source": "Nikkei Asia",
+              "title": "US and China extend trade truce by 6 months to July 10",
+              "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNc0Rhb2Z4TloxVk56UUtGSG1Ialk0VDdLMmcyUWdzMkF6TE83dEZ0RDhIVGMwUFJNT2NWUVpEYlZpblBlampBQzlQTS1TSTZycHI4R1hKUkJ2c3RVRUQySEdMYzNKMnBVWW1BSE1qcl9xejhELWhuZjRab2Z6bmVrZFR6QzNJMXI0S0x3eHdWMTlobTdYYjY2VUJ4ZTFWamVZVE5BT0V6QkhHeGRPMm1FZkNJMTJKcWNSRlJWLWFqZGY2RndKakRQWA?oc=5"
+            },
+            {
+              "source": "Supply Chain Dive",
+              "title": "US, China extend trade truce by six months as talks continue",
+              "url": "https://www.supplychaindive.com/news/us-china-extend-trade-truce-by-six-months-as-talks-continue/886770/",
+              "summary": "The two countries will extend the current trade truce to July 10, 2027, U.S. Treasury Secretary Scott Bessent said in a social media post."
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T06:33:05Z",
+          "why_selected": "Matched Biotech Scientist beat (NPR Business)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "d2048f108509",
+          "title": "In This Challenge, We All Win",
+          "box_headline": "EFF Year-End Challenge",
+          "source": "EFF Deeplinks",
+          "domain": "law_policy",
+          "url": "https://www.eff.org/deeplinks/2026/12/challenge-we-all-win",
+          "rss_summary": "We are at an inflection point of extraordinary technological possibility and peril— exactly what EFF was purpose-built to tackle. All we need is you on our side. Donate TODAY Join THE MOVEMENT FOR PRIVACY & FREE EXPRESSION Donate to EFF by December 31 and you’ll help unlock Year-End Challenge grants from EFF’s Board of Directors. As the number of members grows, EFF gets a series of challenge grants that grow larger after each milestone. Your participation brings us closer to the final goal of 4,000 year-end supporters and a potential grant of $20,000! Stand up and be counted when you join EFF. Supporters like you allow EFF to intervene with singular expertise and deliver major wins where they matter most for your privacy and free expression. This year alone, the EFF team: Filed lawsuits and backed communities across the country to turn concerns about Flock surveillance into organized political power Asked the Ninth Circuit to rule that reverse location warrants are unconstitutional. Secured a major privacy victory by holding the government to account for illegal data sharing with DOGE . Protected the right to speak, report, and record, whether you're a journalist writing truthfully about a surveillance tech CEO or a bystander filming immigration agents . EFF members refuse to stand idle while governments and companies try to dictate our future. And now, EFF is putting you in control of how you interact with AI with our new AI summary-blocking…",
+          "short_hook": "The EFF is leveraging year-end donations to fuel its ongoing fight for digital privacy and free expression.",
+          "summary_paragraphs": [
+            "The Electronic Frontier Foundation (EFF) has launched its year-end fundraising campaign, aiming to secure 4,000 supporters to unlock significant challenge grants. These funds are essential for the organization’s ability to intervene in critical legal battles, including those involving surveillance technology and the constitutional protection of digital data.",
+            "Throughout 2026, the EFF has been instrumental in challenging reverse location warrants and holding government agencies accountable for illegal data sharing. Their work serves as a vital safeguard for journalists, researchers, and citizens who rely on a secure and open internet to exercise their fundamental rights to privacy and free speech.",
+            "Participation in the year-end challenge not only supports the EFF’s immediate legal efforts but also strengthens the broader movement for digital rights. As governments and corporations increasingly attempt to dictate the terms of online interaction, the EFF’s role as a defender of the open web becomes ever more essential."
+          ],
+          "word_count": 147,
+          "corroborating_sources": [
+            {
+              "source": "The Guardian",
+              "title": "Gukesh vows to win world chess title ‘all over again’ as Sindarov challenge looms",
+              "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNN2x0bGZHeVdNM2VEeTJpNFZwM3VXYWl5YlBHQWNvTzYyMDE5UmFUbWxJS2dheGQ3Q3NFdzhkOG1zR0ZsS0JzbmZxS1JCTldPdmxIclJ2LXpNXzlzY003UlkzWnc2SDZTSzl0aEJkaklFay1FaGxQLWVud1dyWklZYXRVdnZ5MWpRQnIxX1pkZ1VVb05mNkpCc1FaSGxQN2pIOEEyT25MUDlCUQ?oc=5"
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-22T08:06:07Z",
+          "why_selected": "Matched Biotech Scientist beat (EFF Deeplinks)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "f0e5ae5bd416",
+          "title": "Victory! New York Governor Vetoes Threat to the Open Web",
+          "box_headline": "New York Vetoes Stealth Crawler Bill",
+          "source": "EFF Deeplinks",
+          "domain": "law_policy",
+          "url": "https://www.eff.org/deeplinks/2026/12/victory-ny-gov-hochul-vetoes-threat-open-web",
+          "rss_summary": "New York’s Stealth Crawler Protection Act , a bill that would have made it impossible for automated tools to gather information from the public web without disclosing the identity and purpose of the people behind the tools, has been vetoed by Governor Kathy Hochul. We applaud this decision and what it means for the open web. As EFF and 17 other civil rights organizations wrote in a letter to Governor Hochul, this bill “threatens digital privacy, compromises the foundational architecture of the internet, and will ultimately stifle the very independent journalism it seeks to protect.” The bill targets automated tools that gather publicly available information from the internet called “stealth crawlers.” Many people associate stealth crawlers with AI, but all kinds of publicly beneficial work relies on these tools. Researchers, journalists, cybersecurity professionals, and even privacy advocates like EFF all depend on anonymous crawlers for work that serves the public. So do many, many others. This bill would have put all of that important work at risk. Bills like New York’s sweep far beyond AI , and do not meaningfully address the technological or potential harms of AI-related web scraping. These policies would chill beneficial crawling by allowing publishers to veto lawful public access, giving them the power to block not just bad actors, but also security professionals, researchers, dissidents, or anyone who has not paid for a license to view public text. This needlessly undermines the free and open…",
+          "short_hook": "Governor Hochul vetoed the Stealth Crawler Protection Act, protecting the open web from overly broad scraping restrictions.",
+          "summary_paragraphs": [
+            "Governor Kathy Hochul has vetoed New York’s Stealth Crawler Protection Act, a bill that would have mandated the disclosure of identities for automated tools gathering public web data. Civil rights organizations, including the EFF, argued that the legislation would have stifled independent journalism, cybersecurity research, and privacy advocacy by granting publishers excessive control over public access.",
+            "The veto is being hailed as a major win for the foundational architecture of the internet. Critics of the bill noted that it swept far beyond the scope of AI-related concerns, potentially criminalizing the beneficial, anonymous crawling that is essential for the daily operations of researchers and security professionals who serve the public interest.",
+            "This decision reinforces the importance of maintaining an open and accessible internet. By rejecting the bill, the Governor has prevented a policy that could have chilled innovation and limited the ability of independent actors to monitor and report on public information, ensuring that the digital landscape remains a space for free inquiry."
+          ],
+          "word_count": 162,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-21T18:54:10Z",
+          "why_selected": "Matched Biotech Scientist beat (EFF Deeplinks)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "64f9a9a177af",
+          "title": "Senator proposes new limits on Supreme Court service",
+          "box_headline": "Senator Proposes Supreme Court Limits",
+          "source": "SCOTUSblog",
+          "domain": "law_policy",
+          "url": "https://www.scotusblog.com/2026/12/senator-proposes-new-limits-on-supreme-court-service/",
+          "rss_summary": "One year ago today, the Supreme Court decided Trump v. Illinois, an interim docket dispute on President Donald Trump’s effort to deploy the National Guard in Illinois. The court concluded that the Trump administration had “failed to identify a source of authority that would allow the military to execute the laws in Illinois.” On December 10, the Trump administration brought a dispute over its effort to end protections for Venezuelans under the Temporary Protected Status program back to the Supreme Court’s interim docket. On Friday, a group representing TPS holders urged the court to reject the administration’s latest request to be allowed to end their protections, and the administration replied on Monday. The dispute is now fully briefed, and the court’s decision could come at any time. The Supreme Court has indicated that it may release opinions on Friday, January 8, at 10 a.m. EST. We will be live blogging that morning beginning at 9:30. Amy Howe is the co-founder of SCOTUSblog and its primary reporter. Recommended Citation: Kelsey Dallas & Amy Howe, Senator proposes new limits on Supreme Court service, SCOTUSblog (Dec. 23, 2026, 9:00 AM), https://www.scotusblog.com/2026/12/senator-proposes-new-limits-on-supreme-court-service/",
+          "short_hook": "Legislative proposals to limit Supreme Court service emerge amid ongoing disputes over the court's interim docket.",
+          "summary_paragraphs": [
+            "A new legislative proposal has been introduced to impose limits on Supreme Court service, marking a significant development in the ongoing debate over judicial reform. This proposal comes at a time of heightened scrutiny of the Court's role, particularly following controversial interim docket disputes involving the Trump administration's use of the National Guard and immigration policy.",
+            "The Court is currently weighing a fully briefed dispute regarding the termination of Temporary Protected Status for Venezuelan nationals. With a decision expected as early as January 8, the legal community is closely watching how the justices handle these high-stakes interim requests, which have become a flashpoint for broader debates about executive authority.",
+            "As the Supreme Court navigates these complex administrative and constitutional challenges, the push for structural reform continues to gain traction in the Senate. These efforts reflect a growing desire among some lawmakers to address the perceived imbalances in the federal judiciary and the long-term impact of lifetime appointments."
+          ],
+          "word_count": 157,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-23T14:00:00Z",
+          "why_selected": "Matched Biotech Scientist beat (SCOTUSblog)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "18bafe4e3a45",
+          "title": "Heading into Christmas break",
+          "box_headline": "Supreme Court Holiday Recess",
+          "source": "SCOTUSblog",
+          "domain": "law_policy",
+          "url": "https://www.scotusblog.com/2026/12/heading-into-christmas-break/",
+          "rss_summary": "Happy Christmas Eve, SCOTUStoday readers! Look for a story on the Supreme Court’s surprisingly controversial annual Christmas party on the site later this morning. It definitely felt like a holiday week at the Supreme Court, as there no were no new announcements or orders. The justices have not yet decided the interim docket dispute on the termination of immigration protections for Venezuelan nationals, which has been fully briefed since Monday. As noted above, the Supreme Court is still weighing an interim docket case on the Trump administration’s effort to end protections for Venezuelan nationals under the Temporary Protected Status program. The dispute has been fully briefed since Monday, so the court’s decision could come at any time. The Supreme Court Building will be closed today and tomorrow, as well as next Friday, January 1. The Supreme Court has indicated that it may release opinions on Friday, January 8, at 10 a.m. EST. We will be live blogging that morning beginning at 9:30.",
+          "short_hook": "The Supreme Court has entered a holiday recess with several high-profile immigration disputes still pending resolution.",
+          "summary_paragraphs": [
+            "The Supreme Court has paused its operations for the holiday season, with the building closed through the end of the year. Despite the quiet week, the justices remain focused on a contentious interim docket dispute regarding the administration's effort to end immigration protections for Venezuelan nationals, a case that has been fully briefed since Monday.",
+            "The Court’s next major announcement is anticipated on January 8, when it may release opinions on pending matters. This period of relative inactivity provides a brief respite before the justices return to a docket that remains heavily influenced by executive branch disputes and ongoing challenges to federal immigration policies.",
+            "Observers are particularly interested in the Court's upcoming decisions, which will likely set the tone for the judiciary's role in the new year. As the justices prepare to resume their work, the legal community remains focused on how the Court will balance its traditional role with the pressures of an increasingly polarized political environment."
+          ],
+          "word_count": 158,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T14:00:00Z",
+          "why_selected": "Matched Biotech Scientist beat (SCOTUSblog)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "fc285934569a",
+          "title": "SEC Proposes Amendments to Reduce Burdens and Streamline Reporting of Securities Loans, Short Positions",
+          "box_headline": "SEC Proposes Reporting Amendments",
+          "source": "SEC Press Releases",
+          "domain": "finance_investing",
+          "url": "https://www.sec.gov/newsroom/press-releases/2026-131-sec-proposes-amendments-reduce-burdens-streamline-reporting-securities-loans-short-positions",
+          "rss_summary": "The Securities and Exchange Commission today proposed amendments to Exchange Act Rule 10c-1a to simplify and reduce the burdens associated with reporting information about covered securities loans to a registered national securities association (RNSA).…",
+          "short_hook": "The SEC is seeking to reduce administrative burdens by streamlining the reporting process for securities loans and short positions.",
+          "summary_paragraphs": [
+            "The Securities and Exchange Commission (SEC) has proposed amendments to Exchange Act Rule 10c-1a, aimed at simplifying the reporting requirements for covered securities loans. The proposal seeks to reduce the operational burdens on market participants while maintaining the integrity and transparency of the reporting process to a registered national securities association.",
+            "By streamlining these requirements, the SEC intends to make it easier for firms to comply with reporting mandates regarding short positions and securities lending activities. This initiative is part of a broader effort to modernize financial regulations and ensure that market data is both accurate and accessible without imposing unnecessary costs on the industry.",
+            "The proposed changes reflect the SEC’s ongoing commitment to balancing regulatory oversight with market efficiency. As the industry reviews these amendments, the focus remains on ensuring that the reporting framework remains robust enough to provide necessary market insights while being flexible enough to accommodate the practical realities of modern financial trading."
+          ],
+          "word_count": 156,
+          "corroborating_sources": [
+            {
+              "source": "Mintz",
+              "title": "SEC Proposes Executive and Director Compensation Disclosure Reform",
+              "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQZkR6OHhGV0NzaGxaempycXpRN3hVRFNSa2JUbE1Ld1M3alFBWGI3dW13UUM0b05TODVYcXlrS0pERnc1Rk1iUGhfamRlNzFtTEx5TkFYNE5nQzFxb1VwMk9pNG9rd0RFa1ZJSUJteHA3LXJ0YzFNbTJYbFNnNWZteldJUF90LTFEd3QwSWlJbnJnakZRVERubFlaTklfa2ZpdDlmQjI4c0pOemZ4UEVLTHBkUQ?oc=5"
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-11T19:00:00Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
           "is_outside_bubble": true,
           "podcast_brief": null
         }
@@ -241,5 +820,5 @@
     }
   ],
   "llm_enhanced": true,
-  "llm_call_count": 0
+  "llm_call_count": 3
 }

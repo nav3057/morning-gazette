@@ -1,0 +1,797 @@
+{
+  "schema_version": 4,
+  "demo_id": "climate-policy-analyst",
+  "is_demo": true,
+  "date": "2026-12-26",
+  "date_display": "Saturday, December 26, 2026",
+  "title": "The Morning Gazette",
+  "motto": "Calm, Finite & Personal — Daily Sample Edition",
+  "reader_name": "Mateo Silva",
+  "edition_label": "Urban & Climate Analyst · São Paulo / Madrid",
+  "weather": {
+    "location": "São Paulo, BR",
+    "unit_symbol": "°C",
+    "current_temp": 16,
+    "feels_like": 15,
+    "high": 20,
+    "low": 11,
+    "condition": "Clear Skies",
+    "icon": "sun",
+    "precip_pct": 10,
+    "forecast": []
+  },
+  "secondary_weather": {
+    "location": "Madrid, ES",
+    "unit_symbol": "°C",
+    "current_temp": 22,
+    "feels_like": 22,
+    "high": 26,
+    "low": 17,
+    "condition": "Partly Cloudy",
+    "icon": "partly_cloudy",
+    "precip_pct": 15,
+    "forecast": []
+  },
+  "stock_quotes": [
+    {
+      "symbol": "NEE",
+      "label": "NEE",
+      "price": "$83.95",
+      "change_pct": "+0.50%",
+      "is_up": true
+    },
+    {
+      "symbol": "^GSPC",
+      "label": "^GSPC",
+      "price": "7,431",
+      "change_pct": "+0.71%",
+      "is_up": true
+    },
+    {
+      "symbol": "^DJI",
+      "label": "^DJI",
+      "price": "50,539",
+      "change_pct": "+0.86%",
+      "is_up": true
+    }
+  ],
+  "editors_brief": {
+    "headline": "The Fragile Grid: Balancing Industrial Ambition and Policy Reality",
+    "body": "The global energy transition has reached a precarious impasse, where the promise of decarbonization collides with the harsh realities of aging infrastructure and political volatility. While the Bipartisan American Affordability and Jobs Act of 2026 attempts to pivot capital toward renewable expansion, the immediate necessity of maintaining grid reliability forces a reliance on legacy coal assets [[world_markets:1]]. This tension is mirrored in New York’s struggle to balance utility affordability with long-term climate mandates [[climate_energy:2]]. As land degradation accelerates, threatening food security and regional stability, the economic cost of inaction continues to mount, complicating the path toward a truly resilient grid [[climate_energy:1]], [[climate_energy:4]]. Technological breakthroughs, such as MVRDV’s solar-clad Sun Rock in Taiwan, demonstrate that industrial architecture can evolve into a hyper-performative participant in the energy market [[urbanism_transit:1]]. Yet, these advancements remain tethered to the broader geopolitical climate, where the extension of the U.S.-China trade truce provides only a fleeting reprieve for the critical supply chains essential to modern manufacturing [[world_markets:3]]. As policymakers confront domestic security risks that now eclipse external threats, the diffusion of multidisciplinary expertise becomes paramount to navigating this complex landscape [[world_markets:2]], [[world_markets:5]]. The efficacy of industrial policy depends entirely on the ability to reconcile these rapid technical shifts with institutional constraints. The pulse of urban development connects the architectural heritage of cities like São Paulo and Madrid to the global imperative for transit resilience. Whether through the preservation of historic stone bridges or the integration of renewable energy into urban skins, the built environment remains a testament to human adaptability [[urbanism_transit:4]]. As holiday travel disruptions underscore the fragility of existing transport systems, the necessity of long-term planning becomes undeniable [[world_markets:4]]. Ultimately, the evolution of our systems, from the grid to the judiciary, demands a synthesis of creative audacity and a deep literacy of historical precedent.",
+    "paragraphs": [
+      "The global energy transition has reached a precarious impasse, where the promise of decarbonization collides with the harsh realities of aging infrastructure and political volatility. While the Bipartisan American Affordability and Jobs Act of 2026 attempts to pivot capital toward renewable expansion, the immediate necessity of maintaining grid reliability forces a reliance on legacy coal assets [[world_markets:1]]. This tension is mirrored in New York’s struggle to balance utility affordability with long-term climate mandates [[climate_energy:2]]. As land degradation accelerates, threatening food security and regional stability, the economic cost of inaction continues to mount, complicating the path toward a truly resilient grid [[climate_energy:1]], [[climate_energy:4]].",
+      "Technological breakthroughs, such as MVRDV’s solar-clad Sun Rock in Taiwan, demonstrate that industrial architecture can evolve into a hyper-performative participant in the energy market [[urbanism_transit:1]]. Yet, these advancements remain tethered to the broader geopolitical climate, where the extension of the U.S.-China trade truce provides only a fleeting reprieve for the critical supply chains essential to modern manufacturing [[world_markets:3]]. As policymakers confront domestic security risks that now eclipse external threats, the diffusion of multidisciplinary expertise becomes paramount to navigating this complex landscape [[world_markets:2]], [[world_markets:5]]. The efficacy of industrial policy depends entirely on the ability to reconcile these rapid technical shifts with institutional constraints.",
+      "The pulse of urban development connects the architectural heritage of cities like São Paulo and Madrid to the global imperative for transit resilience. Whether through the preservation of historic stone bridges or the integration of renewable energy into urban skins, the built environment remains a testament to human adaptability [[urbanism_transit:4]]. As holiday travel disruptions underscore the fragility of existing transport systems, the necessity of long-term planning becomes undeniable [[world_markets:4]]. Ultimately, the evolution of our systems, from the grid to the judiciary, demands a synthesis of creative audacity and a deep literacy of historical precedent."
+    ]
+  },
+  "sections": [
+    {
+      "slug": "climate_energy",
+      "title": "Climate, Grid & Earth",
+      "subtitle": "climate energy · climate earth",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "Global land degradation accelerates, while electric vehicle adoption surges in China and Europe amid shifting energy policy landscapes.",
+      "editorial_headline": "The Fragile Balance of Earth and Energy",
+      "editorial_paragraphs": [
+        "The global environmental crisis is intensifying, with land degradation expanding by 100 million hectares annually, costing the world economy $878 billion [[1]]. This rapid desertification threatens food security for 1.7 billion people, acting as a potent catalyst for political instability [[4]]. Simultaneously, the energy transition faces uneven progress; while China and Europe achieve significant electric vehicle milestones, reducing reliance on fossil fuels, domestic policy hurdles continue to complicate grid modernization efforts in the United States [[3]].",
+        "Urban centers remain the primary laboratory for these energy shifts. In New York, the focus has pivoted toward affordability, with new public utility oversight aiming to protect households from volatile heating and cooling costs [[2]]. These localized efforts mirror the broader, top-down mandates seen in the United Kingdom, where new ten-year plans attempt to balance national security with urgent climate imperatives [[5]]. Such policies are essential to managing the transition away from legacy infrastructure.",
+        "The tension between immediate energy needs and long-term sustainability remains stark. As the Trump administration intervenes to keep aging coal plants operational, the path toward a decarbonized grid is clearly not linear [[6]]. Policymakers must reconcile these short-term security measures with the undeniable necessity of land restoration and clean energy adoption to avoid further systemic economic and environmental shocks."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "81c4cd4c2b11",
+          "title": "UN land report: Five key takeaways for climate, food, nature and people",
+          "box_headline": "Land Degradation Threatens Global Economic Stability",
+          "source": "Carbon Brief",
+          "domain": "climate_energy",
+          "url": "https://www.carbonbrief.org/un-land-report-five-key-takeaways-for-climate-food-nature-and-people",
+          "rss_summary": "Land degradation and desertification pose a “grave and immediate threat” to people and nature, according to a new UN report. The third edition of the global land outlook says that, since the last report in 2022, the trends of land degradation and drought are “more sobering” and “advancing faster than anticipated”. It notes that the Earth’s degraded land area is expanding at a rate of at least 100m hectares each year due to climate change, land conversion for agriculture, wildfires and unsustainable land use. Land degradation, desertification and drought cost the global economy an estimated $878bn per year, says the report. Trillions of calories are lost annually as a result of diminished crop yields due to land degradation, it adds.",
+          "short_hook": "Rapid soil depletion and drought are eroding crop yields and costing the global economy nearly one trillion dollars.",
+          "summary_paragraphs": [
+            "The third edition of the Global Land Outlook paints a sobering picture of Earth’s surface, noting that land degradation is advancing faster than previous models anticipated. Driven by unsustainable agricultural practices and climate change, this loss of productive soil is not merely an ecological concern but a profound economic one, stripping the global market of nearly $878 billion annually.",
+            "Beyond the immediate fiscal impact, the report highlights a critical link between soil health and human security. With nearly one-fifth of the global population living in areas where crop yields are in decline, the degradation of farmland is increasingly viewed as a primary catalyst for future conflict. The Science-Policy Interface authors urge governments to prioritize land tenure and reform financial incentives that currently accelerate this destruction.",
+            "Restoration efforts must move beyond technical fixes to address the underlying policy failures. By curbing incentives that favor land conversion and bolstering support for Indigenous land management, nations may yet mitigate the worst effects of desertification. However, the window for intervention is closing as the rate of land conversion continues to outpace current conservation efforts, threatening the stability of global food supplies and regional political structures."
+          ],
+          "word_count": 191,
+          "corroborating_sources": [
+            {
+              "source": "Reuters",
+              "title": "Five takeaways: How the US has fared in the age of heat storms",
+              "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxOT2JTVUNSWjE3MEdyY3YwaU0zbkszNmdTNFNBSldMd3dqdjVWTXB3VGpTZXI1cTIwU2MxMnBrRXoxYy1VNjE2NlREYUdxOUVyN0FJcG1GbXB4Qlp6WXFDT3h6S1lIS1d4Xzc2U1BzNVhKU0c1cVdPUTlQUVRJTUt3WWtoY1djc3M0a3ZRcXhB?oc=5"
+            },
+            {
+              "source": "The Guardian",
+              "title": "Five key tax talking points before next week’s budget",
+              "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQRlliaGs5SEh1c3RhbGxONWZyRzluVzRGUno5bnpQb1RyMmR1bEVEcHFfZHFDby1VWFBQZk4tbGxNa1RScE5DcmpJdXk1SzVLQ09rZ2E3WjFNNjcxdDZYbUFTMXdqZllyS2J0Mnl2R0xfbThYNnlWbDRiMHhtQ1ZTZU92U3A4Ul9lMkE1cVh1bDJTOXl2WjJfcA?oc=5"
+            },
+            {
+              "source": "CNBC",
+              "title": "Five takeaways from the Trump-Xi summit in Beijing so far",
+              "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPMy1PRXJkbVY3eDNsSThmT3J5MzN6U0o0a1hpc3ZtSmJ5V0VjRm0yekxneVpzWHNyZWU0UnVRc2NRYTZlTlpDY2pNZUhRWHkzbWRWY1luMzFFd1E4SzNLaHN5VlBvdWJqdjhEa01IMm1KaG5QckhJUGQ5WlFRZ3BwakNpZHgwVGx5LWN5dFRqYkZUQnk2aTdkY0tXckxJLXJTY3BNMjhhQ3JPTVFsT19KdFl30gG3AUFVX3lxTE5OWWhXTnJ5ZFk5bzRGcE9xREpVcE5EVDJkM3hCNF9zVnpXNENZWk9KeHdmNFA2ZlVvdmVjMExfX0JCRDZPcDNkdEh6OWFzSVM2aTJIN2xRYU91NU5iQUMxOE5sOFVDNkJMZVF3R3BHdmZfaHhPV1liUTNudlI3QzFweGU1dGdJU1MzNXNSemVsR21DVHBxTXpHUzM4eTdGY1dvR2NqRnVFYUZWUkxPZFVVb2RzUFB2cw?oc=5"
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-10T06:00:00Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (Carbon Brief)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "913e2d4cdda8",
+          "title": "Making New York City’s Clean Energy Transition Affordable for All",
+          "box_headline": "Making New York City’s Clean Energy Transition Affordable for All",
+          "source": "Inside Climate News",
+          "domain": "climate_earth",
+          "url": "https://insideclimatenews.org/news/23122026/making-new-york-citys-clean-energy-transition-affordable-for-all/",
+          "rss_summary": "New Yorkers pay some of the highest electricity prices in the country. As climate change intensifies cooling needs and winter brings increased demand for heating, many households struggle to afford the energy required to keep their homes at safe temperatures. This summer, Mayor Zohran Mamdani appointed Annel Hernandez as New York City’s first public utility […]",
+          "short_hook": "New Yorkers pay some of the highest electricity prices in the country. As climate change intensifies cooling needs and winter…",
+          "summary_paragraphs": [
+            "New Yorkers pay some of the highest electricity prices in the country. As climate change intensifies cooling needs and winter brings increased demand for heating, many households struggle to afford the energy required to keep their homes at safe temperatures. This summer, Mayor Zohran Mamdani appointed Annel Hernandez as New York City’s first public utility […]"
+          ],
+          "word_count": 56,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-23T09:45:00Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (Inside Climate News)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "9f9c4f902957",
+          "title": "Europe, China Hit Major EV Milestones",
+          "box_headline": "Europe, China Hit Major EV Milestones",
+          "source": "Yale Environment 360",
+          "domain": "climate_earth",
+          "url": "https://e360.yale.edu/digest/europe-china-evs",
+          "rss_summary": "In both China and Europe, sales of electric cars are reaching new milestones, while in the U.S. the market for EVs continues to shrink. In China, over the last 12 months, fully electric cars have outsold combustion cars — including gasoline, diesel, and conventional hybrid cars — according to an analysis from energy think tank Ember. Last month, most new cars sold in China were fully electric, while only around a quarter were combustion. The growth in sales comes even as China has trimmed tax breaks for electric cars. Plug-in cars in China are obviating the need for 319 million barrels of crude oil yearly, Ember found, helping the country weather energy shocks from the Iran war. “China’s electric car fleet is so big that it already has a meaningful impact on reducing future oil demand, not to mention helping to manage the current energy crisis,” said Ember analyst Euan Graham. Meanwhile, in the E.U., fully electric cars are now outselling gasoline-powered cars, the think tank found. All told, combustion cars — including diesel and hybrid cars — still dominate the market, but fully electric cars accounted for a quarter of new registrations in the 12 months to October. “There is a global shift to electric vehicles underway, and this milestone is another reminder of just how fast change is happening,” said Graham. In the U.S., by contrast, the loss of a key federal tax credit has stunted EV sales…",
+          "short_hook": "In both China and Europe, sales of electric cars are reaching new milestones, while in the U.S. the market for…",
+          "summary_paragraphs": [
+            "In both China and Europe, sales of electric cars are reaching new milestones, while in the U.S. the market for EVs continues to shrink. In China, over the last 12 months, fully electric cars have outsold combustion cars — including gasoline, diesel, and conventional hybrid cars — according to an analysis from energy think tank Ember. Last month, most new cars sold in China were fully electric, while only around a quarter were combustion. The growth in sales comes even as China has trimmed tax breaks for electric cars. Plug-in cars in China are obviating the need for 319 million barrels of crude oil yearly, Ember found, helping the country weather energy shocks from the Iran war. “China’s electric car fleet is so big that it already has a meaningful impact on reducing future oil demand, not to mention helping to manage the current energy crisis,” said Ember analyst Euan Graham. Meanwhile, in the E.U., fully electric cars are now outselling gasoline-powered cars, the think tank found. All told, combustion cars — including diesel and hybrid cars — still dominate the market, but fully electric cars accounted for a quarter of new registrations in the 12 months to October. “There is a global shift to electric vehicles underway, and this milestone is another reminder of just how fast change is happening,” said Graham. In the U.S., by contrast, the loss of a key federal tax credit has stunted EV sales…"
+          ],
+          "word_count": 240,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-14T13:10:00Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (Yale Environment 360)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "f7ddfeff88d9",
+          "title": "Degrading Farmland a ‘Catalyst for Conflict,’ U.N. Report Warns",
+          "box_headline": "Degrading Farmland a ‘Catalyst for Conflict,’ U.N. Report Warns",
+          "source": "Yale Environment 360",
+          "domain": "climate_earth",
+          "url": "https://e360.yale.edu/digest/land-degradation-report-2026",
+          "rss_summary": "This article was originally published by Inside Climate News and is reproduced here as part of the Climate Desk collaboration. A group of independent scientists is sounding an urgent alarm for the planet’s agricultural lands, saying in a major new report that one-quarter of crop and pasturelands is now so degraded that those soil conditions imperil global food and political security. In the latest Global Land Outlook report, released at the recent U.N. Water Conference in Abu Dhabi, the scientists say that nearly 1.7 billion people — roughly one-fifth of the world’s population — live in areas where crop yields are already declining because of degraded soils. Nearly three-quarters of the global population live in countries where supplies of fresh water, critical for farming and other uses, are dwindling. The report is the third Global Land Outlook report commissioned by the U.N., but the first to be authored by a group of independent scientists known as the Science-Policy Interface. The 30 authors of the report are calling on governments to tackle the problem by curbing financial and policy incentives that drive land degradation and by bolstering land tenure, especially for Indigenous groups, among other measures. The world needs a major shift in how governments, farmers, and other land users engage with land, the scientists write. The technical measures for restoring land are readily deployable and well known, but haven’t yet translated into adequate action.",
+          "short_hook": "This article was originally published by Inside Climate News and is reproduced here as part of the Climate Desk collaboration.…",
+          "summary_paragraphs": [
+            "This article was originally published by Inside Climate News and is reproduced here as part of the Climate Desk collaboration. A group of independent scientists is sounding an urgent alarm for the planet’s agricultural lands, saying in a major new report that one-quarter of crop and pasturelands is now so degraded that those soil conditions imperil global food and political security. In the latest Global Land Outlook report, released at the recent U.N. Water Conference in Abu Dhabi, the scientists say that nearly 1.7 billion people — roughly one-fifth of the world’s population — live in areas where crop yields are already declining because of degraded soils. Nearly three-quarters of the global population live in countries where supplies of fresh water, critical for farming and other uses, are dwindling. The report is the third Global Land Outlook report commissioned by the U.N., but the first to be authored by a group of independent scientists known as the Science-Policy Interface. The 30 authors of the report are calling on governments to tackle the problem by curbing financial and policy incentives that drive land degradation and by bolstering land tenure, especially for Indigenous groups, among other measures. The world needs a major shift in how governments, farmers, and other land users engage with land, the scientists write. The technical measures for restoring land are readily deployable and well known, but haven’t yet translated into adequate action."
+          ],
+          "word_count": 234,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-16T10:13:00Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (Yale Environment 360)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "f0fe6637fe90",
+          "title": "Q&A: What Andy Burnham’s UK ‘10-year plan’ means for climate, energy and nature",
+          "box_headline": "Q&A: What Andy Burnham’s UK ‘10-year plan’ means for climate…",
+          "source": "Carbon Brief",
+          "domain": "climate_energy",
+          "url": "https://www.carbonbrief.org/qa-what-andy-burnhams-uk-10-year-plan-means-for-climate-energy-and-nature",
+          "rss_summary": "UK prime minister Andy Burnham’s new 10-year plan says the country will “not turn away from tackling” the “national security”… The post Q&A: What Andy Burnham’s UK ‘10-year plan’ means for climate, energy and nature appeared first on Carbon Brief .",
+          "short_hook": "UK prime minister Andy Burnham’s new 10-year plan says the country will “not turn away from tackling” the “national security”……",
+          "summary_paragraphs": [
+            "UK prime minister Andy Burnham’s new 10-year plan says the country will “not turn away from tackling” the “national security”… The post Q&A: What Andy Burnham’s UK ‘10-year plan’ means for climate, energy and nature appeared first on Carbon Brief ."
+          ],
+          "word_count": 41,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-17T17:56:27Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (Carbon Brief)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "281c8a94b9e7",
+          "title": "Trump keeps Minnesota coal plant open amid its clean energy transition",
+          "box_headline": "Trump keeps Minnesota coal plant open amid its clean energy…",
+          "source": "Canary Media",
+          "domain": "climate_energy",
+          "url": "https://www.canarymedia.com/articles/fossil-fuels/trump-keeps-minnesota-coal-plant-open",
+          "rss_summary": "For a decade, the utility Xcel Energy has been working on plans to shut down a Minnesota coal plant and replace it with clean energy and batteries. Now, days before that coal-fired facility was set to shutter, the Trump administration has ordered it to stay online. On Friday, the Department of Energy issued an …",
+          "short_hook": "For a decade, the utility Xcel Energy has been working on plans to shut down a Minnesota coal plant and…",
+          "summary_paragraphs": [
+            "For a decade, the utility Xcel Energy has been working on plans to shut down a Minnesota coal plant and replace it with clean energy and batteries. Now, days before that coal-fired facility was set to shutter, the Trump administration has ordered it to stay online. On Friday, the Department of Energy issued an …"
+          ],
+          "word_count": 55,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-21T20:00:00Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "world_markets",
+      "title": "LatAm–Europe Policy & Macro",
+      "subtitle": "world markets · geopolitics · economics macro",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "U.S. permitting reform reshapes energy markets as trade truces and domestic security challenges define the 2027 geopolitical outlook.",
+      "editorial_headline": "Permitting Reform and the New Trade Order",
+      "editorial_paragraphs": [
+        "The Bipartisan American Affordability and Jobs Act of 2026 is fundamentally altering the U.S. energy landscape, signaling a clear preference for grid expansion and renewable infrastructure over traditional fossil fuel assets [[1]]. This shift in market expectations reflects a broader effort to streamline permitting, though the net climate consequences remain complex. Meanwhile, the extension of the U.S.-China trade truce provides a temporary reprieve for critical supply chains, particularly regarding rare earth elements essential for modern manufacturing [[3]].",
+        "Academic research suggests that the diffusion of such policy knowledge is heavily influenced by journal structures, with multidisciplinary platforms playing a vital role in cross-fertilizing ideas across economics and political science [[5]]. This intellectual exchange is critical as policymakers confront domestic security risks, which experts now rank above external threats for the coming year [[2]]. These internal challenges, ranging from investment gaps to political polarization, will dictate the efficacy of any future industrial policy.",
+        "Infrastructure resilience is being tested by both policy and nature. Recent holiday travel disruptions caused by severe weather underscore the fragility of existing transport systems in the face of climate volatility [[4]]. As the U.S. navigates this transition, the intersection of trade, domestic investment, and climate-resilient infrastructure will remain the defining feature of its economic strategy, requiring a sophisticated approach to both internal governance and international trade relations."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "ffa970202a14",
+          "title": "Who Benefits from U.S. Permitting Reform? -- by Kyle C. Meng, Ivan Rudik",
+          "box_headline": "Permitting Reform Shifts U.S. Energy Capital",
+          "source": "NBER Working Papers",
+          "domain": "economics_macro",
+          "url": "https://www.nber.org/papers/w36147#fromrss",
+          "rss_summary": "The Bipartisan American Affordability and Jobs Act of 2026 (BAAJA) aims to accelerate U.S. energy infrastructure through sweeping reforms to federal permitting. The breadth and complexity of these reforms make their net energy and climate con-sequences difficult to assess. This study estimates BAAJA’s impact across the energy supply chain as revealed by market expectations. Using prediction and stock market prices, we estimate the winners and losers of BAAJA among U.S. publicly listed firms. We find BAAJA increases the value of utilities, power generators, power equipment and construction firms, and data center firms. It also increases the value of renew-able power generators while lowering that of upstream oil and coal producers. Our findings are consistent with BAAJA spurring electric grid expansion while benefiting renewables over oil and coal.",
+          "short_hook": "New legislation favors grid expansion and renewables, signaling a decisive move away from legacy oil and coal investments.",
+          "summary_paragraphs": [
+            "The Bipartisan American Affordability and Jobs Act of 2026 (BAAJA) represents a significant pivot in U.S. energy policy, utilizing federal permitting reform to accelerate infrastructure development. Market analysis indicates that the act has successfully realigned investor incentives, boosting the valuation of utilities, power equipment firms, and renewable generators while simultaneously depressing the market standing of upstream oil and coal producers.",
+            "This legislative move is widely interpreted as a strategic effort to modernize the electric grid, a prerequisite for any meaningful clean energy transition. By reducing the regulatory burden on large-scale projects, BAAJA aims to lower the cost of capital for renewable integration. However, the complexity of these reforms means that the long-term climate impact remains a subject of intense debate among policy analysts and market participants alike.",
+            "The success of BAAJA will ultimately depend on its ability to navigate the competing interests of diverse energy stakeholders. While the market has responded favorably to the promise of grid expansion, the transition away from fossil fuels will require sustained political commitment to overcome entrenched interests. For now, the act serves as a primary driver of capital allocation, favoring those firms positioned to benefit from a more electrified and interconnected national grid."
+          ],
+          "word_count": 199,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "",
+          "why_selected": "Matched Urban & Climate Analyst beat (NBER Working Papers)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "6b7ed4d0dc4d",
+          "title": "Key Challenges for U.S. Defense and Security Policy in 2027",
+          "box_headline": "Key Challenges for U.S. Defense and Security Policy in 2027",
+          "source": "War on the Rocks",
+          "domain": "geopolitics",
+          "url": "https://warontherocks.com/key-challenges-for-u-s-defense-and-security-policy-in-2027/",
+          "rss_summary": "As 2027 approaches, we asked four experts to identify a major risk to U.S. national security or foreign policy in the year ahead. Strikingly, none chose an external threat. All four pointed instead to problems at home — in U.S. strategy, investment, or politics — that shape how the United States approaches the world. Read more below. Michael Horowitz Director of Perry World House and Richard Perry Professor at the University of Pennsylvania Senior Fellow for Technology and Innovation at the Council on Foreign Relations Contributing Editor at War on the Rocks A big U.S. national security challenge is whether the United States can The post Key Challenges for U.S. Defense and Security Policy in 2027 appeared first on War on the Rocks .",
+          "short_hook": "As 2027 approaches, we asked four experts to identify a major risk to U.S. national security or foreign policy in…",
+          "summary_paragraphs": [
+            "As 2027 approaches, we asked four experts to identify a major risk to U.S. national security or foreign policy in the year ahead. Strikingly, none chose an external threat. All four pointed instead to problems at home — in U.S. strategy, investment, or politics — that shape how the United States approaches the world. Read more below. Michael Horowitz Director of Perry World House and Richard Perry Professor at the University of Pennsylvania Senior Fellow for Technology and Innovation at the Council on Foreign Relations Contributing Editor at War on the Rocks A big U.S. national security challenge is whether the United States can The post Key Challenges for U.S. Defense and Security Policy in 2027 appeared first on War on the Rocks ."
+          ],
+          "word_count": 124,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-22T19:08:45Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (War on the Rocks)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "25ca556b5ff5",
+          "title": "U.S. and China agree to extend their trade truce for 6 months",
+          "box_headline": "U.S. and China agree to extend their trade truce for…",
+          "source": "NPR Business",
+          "domain": "world_markets",
+          "url": "https://www.npr.org/2026/12/24/nx-s1-6091110/u-s-china-extend-trade-truce",
+          "rss_summary": "The world's two largest economies agreed to keep tariff rates low and ease export restrictions, such as on China's rare earth elements that are essential to the manufacturing of products ranging from electric vehicles to fighter jets and missiles.",
+          "short_hook": "The world's two largest economies agreed to keep tariff rates low and ease export restrictions, such as on China's rare…",
+          "summary_paragraphs": [
+            "The world's two largest economies agreed to keep tariff rates low and ease export restrictions, such as on China's rare earth elements that are essential to the manufacturing of products ranging from electric vehicles to fighter jets and missiles."
+          ],
+          "word_count": 39,
+          "corroborating_sources": [
+            {
+              "source": "BBC Business",
+              "title": "US and China agree to extend trade truce by six months",
+              "url": "https://www.bbc.co.uk/news/articles/cwr55m6j35r9o?at_medium=RSS&at_campaign=rss",
+              "summary": "The move comes as Trump considers tighter US chip restrictions, a move criticised by Beijing."
+            },
+            {
+              "source": "Nikkei Asia",
+              "title": "US and China extend trade truce by 6 months to July 10",
+              "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNc0Rhb2Z4TloxVk56UUtGSG1Ialk0VDdLMmcyUWdzMkF6TE83dEZ0RDhIVGMwUFJNT2NWUVpEYlZpblBlampBQzlQTS1TSTZycHI4R1hKUkJ2c3RVRUQySEdMYzNKMnBVWW1BSE1qcl9xejhELWhuZjRab2Z6bmVrZFR6QzNJMXI0S0x3eHdWMTlobTdYYjY2VUJ4ZTFWamVZVE5BT0V6QkhHeGRPMm1FZkNJMTJKcWNSRlJWLWFqZGY2RndKakRQWA?oc=5"
+            },
+            {
+              "source": "Supply Chain Dive",
+              "title": "US, China extend trade truce by six months as talks continue",
+              "url": "https://www.supplychaindive.com/news/us-china-extend-trade-truce-by-six-months-as-talks-continue/886770/",
+              "summary": "The two countries will extend the current trade truce to July 10, 2027, U.S. Treasury Secretary Scott Bessent said in a social media post."
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T06:33:05Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (NPR Business)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "e340ee71c99b",
+          "title": "Storms spark US holiday travel chaos",
+          "box_headline": "Storms spark US holiday travel chaos",
+          "source": "Deutsche Welle World",
+          "domain": "geopolitics",
+          "url": "https://www.dw.com/en/storms-spark-us-holiday-travel-chaos/a-80293334?maca=en-rss-en-world-4025-xml-mrss",
+          "rss_summary": "Thousands of Christmas Eve flights were disrupted as heavy rain, winds and snow hit much of the United States on Thursday. The delays and cancellations come as more than a hundred million Americans prepare to travel over the festive season. The flight-tracking app FlightAware said 563 flights were canceled nationwide, with more than 4,400 others experiencing delays, many of them due to severe weather. In the Northeast, strong winds overnight Thursday caused flooding that grounded dozens of flights at Boston Logan, along with New York's LaGuardia, JFK and Newark airports. LaGuardia, the New York area's third-busiest airport, has seen more than a quarter of its flights canceled and delays to nearly 40% of scheduled services.",
+          "short_hook": "Thousands of Christmas Eve flights were disrupted as heavy rain, winds and snow hit much of the United States on…",
+          "summary_paragraphs": [
+            "Thousands of Christmas Eve flights were disrupted as heavy rain, winds and snow hit much of the United States on Thursday. The delays and cancellations come as more than a hundred million Americans prepare to travel over the festive season. The flight-tracking app FlightAware said 563 flights were canceled nationwide, with more than 4,400 others experiencing delays, many of them due to severe weather. In the Northeast, strong winds overnight Thursday caused flooding that grounded dozens of flights at Boston Logan, along with New York's LaGuardia, JFK and Newark airports. LaGuardia, the New York area's third-busiest airport, has seen more than a quarter of its flights canceled and delays to nearly 40% of scheduled services."
+          ],
+          "word_count": 115,
+          "corroborating_sources": [
+            {
+              "source": "Phys.org Earth",
+              "title": "Wretched US weather prompts holiday travel chaos",
+              "url": "https://phys.org/news/2026-12-wretched-weather-prompts-holiday-chaos.html",
+              "summary": "A powerful winter storm threatened to disrupt holiday celebrations in the United States on Friday after heavy rain, snow and winds caused flight disruptions across the country."
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T21:31:00Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (Deutsche Welle World)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "9a06ecf6b594",
+          "title": "On the Sharing of New Knowledge through Academic Journals -- by Lorenzo Ductor, Marcel Fafchamps, Sanjeev Goyal, Fulin Guo",
+          "box_headline": "On the Sharing of New Knowledge through Academic Journals…",
+          "source": "NBER Working Papers",
+          "domain": "economics_macro",
+          "url": "https://www.nber.org/papers/w36148#fromrss",
+          "rss_summary": "New ideas come from combining existing ones, so growth depends on whether knowledge reaches those who can use it. We use citation networks for two million articles in six disciplines (economics, physics, mathematics, political science, sociology and psychology) over 1970–2022 to study the role of academic journals in knowledge diffusion. We establish five novel stylized facts about the role of general vs field journals in these disciplines. One, we show that general journals exhibit greater cross-fertilization: their articles are cited by a more diverse set of fields than comparable articles in field journals. Two, we establish that, in four of these disciplines, general journals offer a badge of honor: articles are more cited than comparable articles in field journals. Three, in five disciplines, top general journals are less open to other disciplines than top field journals and they tend to be less open in disciplines with stronger consensus on which journals confer standing. Four, top general journals are more influential in other disciplines than field journals. Five, multidisciplinary journals diffuse ideas more broadly across our six disciplines than general disciplinary journals, but publication in an elite multidisciplinary journal is not viewed as a signal of quality in all disciplines.",
+          "short_hook": "New ideas come from combining existing ones, so growth depends on whether knowledge reaches those who can use it. We…",
+          "summary_paragraphs": [
+            "New ideas come from combining existing ones, so growth depends on whether knowledge reaches those who can use it. We use citation networks for two million articles in six disciplines (economics, physics, mathematics, political science, sociology and psychology) over 1970–2022 to study the role of academic journals in knowledge diffusion. We establish five novel stylized facts about the role of general vs field journals in these disciplines. One, we show that general journals exhibit greater cross-fertilization: their articles are cited by a more diverse set of fields than comparable articles in field journals. Two, we establish that, in four of these disciplines, general journals offer a badge of honor: articles are more cited than comparable articles in field journals. Three, in five disciplines, top general journals are less open to other disciplines than top field journals and they tend to be less open in disciplines with stronger consensus on which journals confer standing. Four, top general journals are more influential in other disciplines than field journals. Five, multidisciplinary journals diffuse ideas more broadly across our six disciplines than general disciplinary journals, but publication in an elite multidisciplinary journal is not viewed as a signal of quality in all disciplines."
+          ],
+          "word_count": 199,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "",
+          "why_selected": "Matched Urban & Climate Analyst beat (NBER Working Papers)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "d47f5195ec82",
+          "title": "At Year’s End, How Much Ukrainian Endurance Is Left?",
+          "box_headline": "At Year’s End, How Much Ukrainian Endurance Is Left?",
+          "source": "War on the Rocks",
+          "domain": "geopolitics",
+          "url": "https://warontherocks.com/at-years-end-how-much-ukrainian-endurance-is-left/",
+          "rss_summary": "Welcome to The Ukraine Compass, a weekly digest of Ukrainian commentary and analysis from across the political spectrum, only for War on the Rocks members. Each week, we bring you a curated selection of articles from Ukrainian media offering insight into how Ukrainians themselves debate the issues shaping their country.Western coverage often narrows the view to the battlefield — these pieces widen it, revealing the texture of daily life, politics, and public argument in a nation at war. The perspectives gathered here are varied, candid, and often surprising, together forming a more complete picture of Ukraine as it really is.Frontline The post At Year’s End, How Much Ukrainian Endurance Is Left? appeared first on War on the Rocks .",
+          "short_hook": "Welcome to The Ukraine Compass, a weekly digest of Ukrainian commentary and analysis from across the political spectrum, only for…",
+          "summary_paragraphs": [
+            "Welcome to The Ukraine Compass, a weekly digest of Ukrainian commentary and analysis from across the political spectrum, only for War on the Rocks members. Each week, we bring you a curated selection of articles from Ukrainian media offering insight into how Ukrainians themselves debate the issues shaping their country.Western coverage often narrows the view to the battlefield — these pieces widen it, revealing the texture of daily life, politics, and public argument in a nation at war. The perspectives gathered here are varied, candid, and often surprising, together forming a more complete picture of Ukraine as it really is.Frontline The post At Year’s End, How Much Ukrainian Endurance Is Left? appeared first on War on the Rocks ."
+          ],
+          "word_count": 119,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-21T19:15:18Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "urbanism_transit",
+      "title": "Cities, Transit & Architecture",
+      "subtitle": "urbanism transit · architecture design · law policy",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "Architectural innovation meets political history as Taiwan embraces solar-integrated design while American institutions debate the limits of power.",
+      "editorial_headline": "Infrastructure, Power, and the Built Environment",
+      "editorial_paragraphs": [
+        "In Taichung, MVRDV’s Sun Rock project signals a bold shift in industrial architecture, utilizing over 2,000 solar panels to transform a maintenance facility into a self-sustaining energy landmark [[1]]. This hyper-performative approach challenges conventional notions of utility, positioning the building as an active participant in Taiwan’s clean energy transition. Simultaneously, domestic political discourse remains fixated on the structural integrity of governance, as historical parallels regarding court packing serve as a cautionary tale for contemporary legislative overreach [[2]].",
+        "The tension between functional design and institutional restraint defines the current landscape. While MVRDV seeks to push the boundaries of what is considered reasonable in urban development [[1]], the historical record of the New Deal era reminds us that unchecked executive ambition often encounters significant structural resistance [[2]]. Both cases underscore a fundamental truth: whether in the physical layout of a coastal industrial park or the composition of the judiciary, the design of our systems dictates their long-term viability.",
+        "Ultimately, the pursuit of progress requires both creative audacity and historical literacy. By integrating renewable energy into the very skin of our buildings [[1]] and respecting the checks and balances that define a stable society [[2]], policymakers can better navigate the complexities of the 21st century. True urban resilience demands that we look beyond mere aesthetics to ensure that our infrastructure and political frameworks remain robust, adaptable, and deeply grounded in reality."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "6efa735f254e",
+          "title": "MVRDV \"pushes the boundaries of what we see as normal\" with photovoltaic-covered building in Taiwan",
+          "box_headline": "Sun Rock: Taiwan’s Solar-Clad Industrial Statement",
+          "source": "Dezeen",
+          "domain": "architecture_design",
+          "url": "https://www.dezeen.com/2026/12/24/mvrdv-sun-rock-solar-panels/",
+          "rss_summary": "More than 2,000 solar panels are layered across the exterior of Sun Rock, a self-sustaining office and maintenance building that Dutch studio MVRDV has completed in Taichung, Taiwan. Designed for government-owned power company Taipower in an industrial cluster called Changhua Coastal Industrial Park, the distinctive building contains offices, a maintenance workshop, and storage spaces within its scaly-looking shell. It was designed by MVRDV to support Taiwan’s clean energy transition while doubling as an \"attention-grabbing statement\" on the potential of renewables. “This design is intended to set an example, to show that you can power a building like this and its neighbours using only the sun,\" said MVRDV founding partner Winy Maas. “Yet it even goes one step further than that: it is an example of what I like to call architectural hyperbole, a project that pushes the boundaries of what we see as normal or reasonable,\" he continued.",
+          "short_hook": "MVRDV’s new Taichung facility redefines industrial architecture by integrating solar energy directly into its striking, scaly exterior shell.",
+          "summary_paragraphs": [
+            "MVRDV has completed Sun Rock in Taichung, Taiwan, a facility designed for Taipower that functions as both an office and a maintenance hub. The building is distinguished by its exterior, which is entirely layered with over 2,000 solar panels. This design choice serves a dual purpose: providing renewable power to the site and its neighbors while acting as a visual manifesto for the potential of clean energy integration in industrial clusters.",
+            "Founding partner Winy Maas describes the project as 'architectural hyperbole,' intended to challenge the limits of what is considered normal in modern construction. By pushing the boundaries of traditional building envelopes, the studio aims to prove that even utilitarian spaces can contribute significantly to a nation's energy transition. The project stands as a deliberate, attention-grabbing example of how architecture can serve as a catalyst for broader environmental and technological shifts.",
+            "Beyond its immediate function, Sun Rock represents a shift toward self-sustaining industrial design. By embedding energy generation into the building's aesthetic, MVRDV moves away from the passive structures of the past. This project suggests a future where industrial architecture is no longer a drain on resources but a localized power plant, setting a high standard for how governments and private entities might approach the decarbonization of critical infrastructure in the coming decades."
+          ],
+          "word_count": 213,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T11:00:00Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (Dezeen)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "c5241144c562",
+          "title": "When the Democrats refused to pack the court",
+          "box_headline": "The Historical Perils of Court Packing",
+          "source": "SCOTUSblog",
+          "domain": "law_policy",
+          "url": "https://www.scotusblog.com/2026/12/when-the-democrats-refused-to-pack-the-court/",
+          "rss_summary": "Court packing, unsurprisingly, is back in the news – and calls for it are likely to only increase in intensity. But Democrats currently advocating for such legislation would do well to heed the lesson of their New Deal predecessors, who successfully thwarted President Franklin Roosevelt’s attempt to reshape the court with justices who would uphold New Deal legislation. Although those Democrats desired a court that would decide in their interests, they also understood the need for a body that could check majority rule and act as some sort of restraint on the powers of the elected branches. As history makes clear, that understanding remains no less relevant today. In November 1936, Roosevelt won 46 of 48 states, the most lopsided Electoral College win since President James Monroe ran (basically) unopposed in 1820. Further, his party won 76 of 96 Senate seats and more than 330 seats in the House. Upon being elected, Roosevelt turned his sights on one of the greatest obstacles to his executive and legislative agenda: The Supreme Court. Roosevelt had good reason (at least from his perspective) to be frustrated with the court. Between January 1935 and June 1936, the justices struck down the National Industrial Recovery Act, the Agricultural Adjustment Act, the Railroad Retirement Act, the Guffey Coal Act, and a New York minimum wage law. Meanwhile, Roosevelt in his first term did not get any opportunities to nominate a justice to the Supreme Court, which…",
+          "short_hook": "Lessons from the New Deal era suggest that efforts to reshape the Supreme Court often face significant institutional pushback.",
+          "summary_paragraphs": [
+            "The debate over court packing has resurfaced, prompting a necessary look at the New Deal era when President Franklin Roosevelt attempted to expand the Supreme Court. Despite holding a massive electoral mandate and overwhelming control of Congress, Roosevelt faced significant resistance when he sought to replace justices who had struck down key components of his legislative agenda. The episode serves as a reminder of the friction inherent in the American system of checks and balances.",
+            "Historical analysis reveals that even among Roosevelt’s supporters, there was an underlying recognition that the judiciary must function as a restraint on majority rule. Although the executive branch was frustrated by the invalidation of acts like the National Industrial Recovery Act, the political cost of attempting to reshape the court proved prohibitive. This historical context remains vital for contemporary observers evaluating the long-term consequences of altering judicial structures to satisfy immediate political goals.",
+            "Ultimately, the resistance to Roosevelt’s plan underscores the enduring value of an independent judiciary. While political frustration with the court is a recurring theme in American history, the integrity of the institution often relies on its ability to remain insulated from the shifting tides of electoral politics. Understanding these past failures provides a critical lens for those currently advocating for radical changes to the judicial branch, highlighting the risks of prioritizing short-term policy wins over institutional stability."
+          ],
+          "word_count": 225,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-22T15:30:00Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (SCOTUSblog)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "d2048f108509",
+          "title": "In This Challenge, We All Win",
+          "box_headline": "EFF’s Year-End Push for Digital Privacy",
+          "source": "EFF Deeplinks",
+          "domain": "law_policy",
+          "url": "https://www.eff.org/deeplinks/2026/12/challenge-we-all-win",
+          "rss_summary": "We are at an inflection point of extraordinary technological possibility and peril— exactly what EFF was purpose-built to tackle. All we need is you on our side. Donate TODAY Join THE MOVEMENT FOR PRIVACY & FREE EXPRESSION Donate to EFF by December 31 and you’ll help unlock Year-End Challenge grants from EFF’s Board of Directors. As the number of members grows, EFF gets a series of challenge grants that grow larger after each milestone. Your participation brings us closer to the final goal of 4,000 year-end supporters and a potential grant of $20,000! Stand up and be counted when you join EFF. Supporters like you allow EFF to intervene with singular expertise and deliver major wins where they matter most for your privacy and free expression. This year alone, the EFF team: Filed lawsuits and backed communities across the country to turn concerns about Flock surveillance into organized political power Asked the Ninth Circuit to rule that reverse location warrants are unconstitutional. Secured a major privacy victory by holding the government to account for illegal data sharing with DOGE . Protected the right to speak, report, and record, whether you're a journalist writing truthfully about a surveillance tech CEO or a bystander filming immigration agents . EFF members refuse to stand idle while governments and companies try to dictate our future. And now, EFF is putting you in control of how you interact with AI with our new AI summary-blocking…",
+          "short_hook": "The Electronic Frontier Foundation is leveraging year-end challenge grants to fund critical legal battles against surveillance and data overreach.",
+          "summary_paragraphs": [
+            "The Electronic Frontier Foundation (EFF) has launched its year-end fundraising campaign, aiming to secure 4,000 supporters to unlock a $20,000 challenge grant. The organization positions itself at an inflection point, where rapid technological advancement creates both new possibilities and significant threats to individual privacy. By mobilizing its membership, the EFF seeks to maintain the resources necessary to challenge government surveillance and corporate data practices that infringe upon civil liberties.",
+            "This year, the organization has been active on multiple fronts, including filing lawsuits against Flock surveillance technology and challenging the constitutionality of reverse location warrants in the Ninth Circuit. These efforts reflect a broader strategy of using legal intervention to hold both government and private entities accountable. The EFF’s work highlights the ongoing tension between technological deployment and the protection of free expression, emphasizing the need for organized political power to counter invasive data-sharing practices.",
+            "As the organization looks toward the new year, the focus remains on protecting the rights of journalists and bystanders alike. With the support of its members, the EFF continues to serve as a watchdog in the digital age, ensuring that privacy is not sacrificed at the altar of convenience or security. The current fundraising drive is essential to sustaining these legal defenses, reinforcing the importance of public participation in safeguarding the digital landscape against emerging threats."
+          ],
+          "word_count": 220,
+          "corroborating_sources": [
+            {
+              "source": "The Guardian",
+              "title": "Gukesh vows to win world chess title ‘all over again’ as Sindarov challenge looms",
+              "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNN2x0bGZHeVdNM2VEeTJpNFZwM3VXYWl5YlBHQWNvTzYyMDE5UmFUbWxJS2dheGQ3Q3NFdzhkOG1zR0ZsS0JzbmZxS1JCTldPdmxIclJ2LXpNXzlzY003UlkzWnc2SDZTSzl0aEJkaklFay1FaGxQLWVud1dyWklZYXRVdnZ5MWpRQnIxX1pkZ1VVb05mNkpCc1FaSGxQN2pIOEEyT25MUDlCUQ?oc=5"
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-22T08:06:07Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (EFF Deeplinks)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "996cf646be35",
+          "title": "Noteworthy Vintage/Classic Furniture Designs Spotted in 2026",
+          "box_headline": "Rediscovering the Elegance of Vintage Design",
+          "source": "Core77",
+          "domain": "architecture_design",
+          "url": "https://www.core77.com/posts/146420/Noteworthy-VintageClassic-Furniture-Designs-Spotted-in-2026",
+          "rss_summary": "Like the fashion industry, the furniture design industry relentlessly churns out new product. It's at times wearying. The salve is to look back at what furniture designers did before Instagram. Here's a list of old designs that we found edifying, inspiring or plain-ol' eye-catching this year. The Penguin Donkey, a bizarre book-based furniture piece from 1939. Like TVs, mirrors nowadays are simply rectangles you hang on the wall. The cheval mirror reminds us that they actually used to be furniture. Hans Wegner's rare, early ergonomic Swivel Chair. Early transforming furniture: Richard Neutra's Camel Table. A rare Mid-Century Modern design for a space-saving bed. (Designer unknown, sadly.) Great 1950s Swiss industrial design: Armin Wirth's nesting Aluflex chairs. An overlooked Midcentury Modern piece: The Weekend Chair , by French industrial designer Pierre Gautier Delaye. A Mid-Century Modern classic: Hans J. Wegner's daybed with hidden storage. Can't stop Wegnering. Here's his incredible PP130 Circle Chair. A Mid-Century drafting table that transforms into a desk. A transforming Mid-Century chair, and fun Knoll facts. Furniture that signified social change: The curiously enduring TV tray. Knockdown, flatpack adjustable children's furniture designed by Luigi Colani. By Danish designer Alex Linder, a 1970s leather-topped executive desk with a built-in swappable accessory rail. A 1980s design classic: The Van Onck's LEM table for Magis, with a surprising height-adjustment mechanism. The Diffrient Lounge: Humanscale revives a Niels Diffrient Design for a hybrid work/lounge chair. Furniture design history: Magis celebrates Konstantin…",
+          "short_hook": "A review of mid-century and classic furniture designs reveals enduring lessons in ergonomics, space-saving, and social utility.",
+          "summary_paragraphs": [
+            "In an era of relentless product turnover, looking back at pre-Instagram furniture design offers a necessary perspective on craftsmanship and utility. Designers like Hans Wegner and Richard Neutra created pieces that prioritized ergonomics and spatial efficiency long before modern mass production became the norm. From the 1939 'Penguin Donkey' book-holder to the Swiss industrial precision of Armin Wirth’s Aluflex chairs, these vintage designs demonstrate a level of thoughtful engineering that remains relevant to contemporary interior and industrial design.",
+            "The list of notable designs highlights a variety of approaches, including transforming furniture and space-saving solutions that address the perennial challenge of urban living. Pieces like the Weekend Chair by Pierre Gautier Delaye or the LEM table by Van Onck showcase how designers once balanced aesthetic appeal with mechanical innovation. These objects were not merely decorative; they were often responses to changing social habits, such as the rise of the TV tray or the evolution of the executive desk.",
+            "Revisiting these classics serves as a reminder that good design is often timeless. As modern designers grapple with the pressures of sustainability and space constraints, the lessons found in mid-century furniture—such as the value of modularity and high-quality materials—offer a roadmap for future development. By studying these historical precedents, the design industry can find inspiration to create products that are not just eye-catching, but genuinely edifying and durable in the long term."
+          ],
+          "word_count": 229,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-18T14:00:00Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (Core77)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "6622d093d774",
+          "title": "Eye-Catching Product Designs Spotted in 2026",
+          "box_headline": "The Most Intriguing Product Designs of 2026",
+          "source": "Core77",
+          "domain": "architecture_design",
+          "url": "https://www.core77.com/posts/146436/Eye-Catching-Product-Designs-Spotted-in-2026",
+          "rss_summary": "There's no category here, beyond: What objects most caught our eye in 2026? Here's several dozen designs from around the globe (and from across time). Striking Chinese industrial design: Aulumu's M10 powerbank. A modern design update for mooring bollards, by industrial designer Adam Miklosi. John Meng's found-object cigar ashtray. Japanese design firm DeFF's diminutive premium pen. European train station vibes: Goofball's double-sided wall clock for the home. User feedback yields a useful study object made of brass. Design overkill: Casio's \"luxury\" calculators. A 1970s West German industrial design trend: When bathroom scales were leather-clad. The surprising origin of this Toyota Award's form , designed by Tokujin Yoshioka. Studio Gorm designs a better doorstop. This reseller's got a rare complete Braun Atelier 1980s hi-fi system. Herb Studio's concrete weed grinder. The Aurora , by industrial designer Alberto Essesi, is a designey tri-rotor drone. A clock that lives on the edge , by industrial designer HoHyeon Lim. Industrial designer Guillaume Bloget's sleek aluminum and cork kayak. Industrial designer Mike Jacobs' slick, playful Tempo chess clock channels both Braun and Teenage Engineering. From a summer camp for architects, a cool hand-built bridge. Modhaus' wireless phone charger with a concrete base. Node and Loft , a flexible wireless charging system by British ID firm Layer. PÉPET : Masae Nagao's kinetic paper pets. An overproduced day display by an industrial designer's \"Stupid Engineering\" project. Angry Miao's exoskeletal Infinity Mouse , inspired by a transportation design…",
+          "short_hook": "From kinetic paper pets to concrete-based chargers, a global survey of 2026 product design reveals a fascination with materiality.",
+          "summary_paragraphs": [
+            "The product design landscape of 2026 is characterized by a diverse array of objects that defy simple categorization, ranging from high-end electronics to playful kinetic sculptures. Notable examples include Aulumu’s M10 powerbank, which showcases a shift toward striking industrial aesthetics, and Masae Nagao’s PÉPET, a kinetic paper pet that highlights the creative use of material science. These designs demonstrate a global trend toward combining functional utility with a distinct, often tactile, visual identity that resonates in a digital-first world.",
+            "Other highlights include industrial designer Guillaume Bloget’s aluminum and cork kayak and Mike Jacobs’ Tempo chess clock, which draws inspiration from the minimalist traditions of Braun and Teenage Engineering. These products reflect a broader interest in materiality, with designers experimenting with brass, concrete, and cork to create objects that feel substantial and purposeful. The focus is clearly on elevating everyday items, whether it is a premium pen by DeFF or a wireless charger with a concrete base by Modhaus.",
+            "This year’s design output suggests that creators are increasingly interested in the intersection of playfulness and precision. By blending traditional craftsmanship with modern technology, these designers are producing objects that invite interaction and curiosity. As we look ahead, the success of these products underscores a growing consumer appetite for design that is not only functional but also possesses a unique character, proving that even in a mass-produced world, there is still room for thoughtful, eye-catching innovation."
+          ],
+          "word_count": 234,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-23T15:00:00Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (Core77)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "7c60db4787b2",
+          "title": "Damien Blumetti builds on Sarasota architecture legacy with raised waterfront house",
+          "box_headline": "Sarasota School Principles in Modern Waterfront Design",
+          "source": "Dezeen",
+          "domain": "architecture_design",
+          "url": "https://www.dezeen.com/2026/12/23/cocoanut-bayou-house-damien-blumetti-architect-florida/",
+          "rss_summary": "Local studio Damien Blumetti Architect has outfitted a Sarasota house with board-formed concrete and wooden screens, continuing a legacy of Florida residential architecture while updating design strategies to adapt to a changing climate. Known as the Cocoanut Bayou House, the 5,000-square-foot (465-square-metre) residence sits on a two-acre waterfront property dotted with trees and mangroves in the Siesta Key area. The project carries forward the ideas of the Sarasota School – a movement known for architects such as Ralph Twitchell and Paul Rudolph – that prioritised light, air, shade and openness within the Florida climate and landscape. Having spent years studying and restoring Sarasota School houses, Damien Blumetti applied the principles to Cocoanut Bayou House. “With Cocoanut Bayou, we wanted to create something that felt open, light, and completely connected to its surroundings, but that could also respond to the realities of building on the coast today,” he told Dezeen, noting that he didn’t necessarily want to replicate what the Sarasota School architects were doing 70 years ago.",
+          "short_hook": "Damien Blumetti’s Cocoanut Bayou House updates the Sarasota School’s legacy for a climate-conscious, coastal future.",
+          "summary_paragraphs": [
+            "Damien Blumetti Architect has completed the Cocoanut Bayou House in Siesta Key, Florida, a 5,000-square-foot residence that pays homage to the Sarasota School of architecture. The house utilizes board-formed concrete and wooden screens to create a structure that is both open and protected. By prioritizing light, air, and shade, the project continues the regional tradition established by architects like Paul Rudolph, while simultaneously addressing the modern realities of coastal construction and climate adaptation.",
+            "Blumetti, who has dedicated years to studying and restoring historic Sarasota School houses, notes that his goal was not to replicate the past but to apply its core principles to contemporary needs. The design emphasizes a seamless connection to the surrounding mangroves and waterfront landscape, ensuring that the home remains responsive to its specific environment. This approach demonstrates how architectural heritage can be used as a foundation for solving modern problems, such as sea-level rise and extreme weather.",
+            "The Cocoanut Bayou House stands as a testament to the enduring relevance of regionalist architecture. By synthesizing the aesthetic values of the mid-century movement with current engineering strategies, Blumetti has created a home that feels both timeless and forward-looking. This project serves as a model for how residential design can respect local history while evolving to meet the environmental challenges of the 21st century, proving that climate adaptation need not come at the expense of architectural beauty."
+          ],
+          "word_count": 228,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-23T18:00:00Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "history_philosophy",
+      "title": "Economic History & Ideas",
+      "subtitle": "history philosophy · culture",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "From the evolution of Neanderthal imagery to the history of measurement, we explore how human perception shapes our world.",
+      "editorial_headline": "The Evolution of Ideas and Human Perception",
+      "editorial_paragraphs": [
+        "The cultural construction of the Neanderthal serves as a mirror for human self-perception, evolving from the medieval 'Wild Man' to a figure that challenges our claims of exceptionalism [[1]]. This deep-seated need to define ourselves against an 'other' has historically permeated both literature and scientific inquiry. Similarly, the 1917 debate over metrication in the United States highlights how deeply ingrained systems of measurement are to national identity and the vital interests of business, reflecting a resistance to global standardization that persists in various forms today [[4]].",
+        "Technological and scientific progress often requires us to confront our limitations, whether through the invention of assistive devices for the injured or the pursuit of invisible phenomena like dark matter [[2]], [[3]]. Harold T. Clark’s work on talking gloves for the blind and deaf during World War I exemplifies a compassionate application of engineering to mitigate the trauma of conflict [[2]]. Meanwhile, the ongoing search for dark matter reminds us that our understanding of the universe remains incomplete, requiring constant re-evaluation of gravitational laws [[3]].",
+        "Whether through the physical preservation of Skopje’s Stone Bridge or the repurposing of urban spaces like Hartford’s 'Heaven' skate park, our built environment acts as a repository for collective memory [[5]], [[6]]. These sites demonstrate that human history is not merely found in texts but in the stones we lay and the spaces we claim. By examining these diverse threads, we gain a clearer view of how philosophy, history, and science converge to define the human experience."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "ace7b802016f",
+          "title": "The hominin in the mirror",
+          "box_headline": "The Neanderthal as a Mirror of Humanity",
+          "source": "Aeon Essays",
+          "domain": "culture",
+          "url": "https://aeon.co/essays/what-the-science-and-fiction-of-neanderthals-says-about-us",
+          "rss_summary": "‘Wilma’, a full-body reconstruction of a Neanderthal woman (2008), recreated and built by the Dutch artists Adrie Kennis and Alfons Kennis. Photo by Joe McNally/Getty Images Neanderthals were invented in literature before they were discovered as fossils, a deep prehistory that has never been fully told. Their modern cultural origins trace back to the medieval Wild Man, a mythical figure lacking reason and carrying into the human world signs of animality. The earliest representations, including Chrétien de Troyes’s 12th-century poem Yvain: The Knight of the Lion, describe the Wild Man as an ugly, hairy being carrying a club, living in caves at the edges of civilisation, with cannibalistic tendencies and unruly lust. Hovering between nature and culture, the figure spread widely through medieval literature and art. The Wild Man, like his distant heir, the Neanderthal in popular imagination, was a human being bereft of language and culture, a hairy, brutish figure whose deficits affirmed claims about human exceptionalism. By the 15th century, a gentler, wiser Wild Man anticipated the birth of a modern Neanderthal considered just like – and, perhaps, even better than – us. Yet the Wild Man’s darker identity persisted, taking on new forms as Europeans ventured beyond their borders. Early explorers, conquistadors and missionaries in the New World turned Indigenous peoples into savage ‘Wild Men’, attributing to them cannibalism, violence, unruly sexuality and lack of culture. Early naturalists speculated on the close anatomical relationships between humans and…",
+          "short_hook": "The cultural history of Neanderthals reveals more about human self-definition and the persistent myth of the 'Wild Man'.",
+          "summary_paragraphs": [
+            "Long before their discovery as fossils, Neanderthals existed as literary inventions, rooted in the medieval figure of the 'Wild Man.' This mythical being, often depicted as hairy, brutish, and lacking language, served as a foil to human exceptionalism. Over centuries, this archetype evolved, reflecting changing European attitudes toward nature, culture, and the 'other' as explorers encountered Indigenous populations in the New World. The Neanderthal, in the popular imagination, remains a descendant of this complex cultural history.",
+            "The figure of the Wild Man hovered between nature and culture, allowing societies to project their anxieties about animality and reason onto an external entity. By the 15th century, representations began to shift, sometimes portraying the Wild Man as a source of hidden wisdom, yet the darker, savage identity persisted. This historical trajectory illustrates how our scientific understanding of human evolution has often been filtered through pre-existing cultural narratives that prioritize a clear distinction between 'us' and 'them'.",
+            "Understanding this prehistory is essential for deconstructing modern perceptions of human evolution. The Neanderthal is not just a biological subject but a cultural one, serving as a mirror for our own insecurities about what it means to be human. By tracing the lineage of these representations, we can better appreciate how our scientific inquiries are shaped by the stories we tell ourselves about our origins, our nature, and our place in the world."
+          ],
+          "word_count": 227,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-21T11:00:00Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (Aeon Essays)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "b45d4fdc1dab",
+          "title": "Harold T. Clark’s Talking Gloves for the Deaf and Blind (1917)",
+          "box_headline": "Harold T. Clark’s 1917 Vision for Accessibility",
+          "source": "Public Domain Review",
+          "domain": "history_philosophy",
+          "url": "https://publicdomainreview.org/collection/talking-gloves",
+          "rss_summary": "Harold T. Clark, Talking Gloves for the Deaf and Blind: Their Value to Men Injured in the Present War (Cleveland, Ohio: 1917). Even if you survived them, World War I’s trenches, as we well know, had lasting effects. In addition to physical disabilities and mental anguish, many soldiers returned from the front with their senses impaired: some 2.4 percent of the British Army (around 90,000 men) came back from Europe with hearing loss; at least 3,000 more were permanently blinded. Harold T. Clark, a young American lawyer and assistant to the chairman of the US War Industries Board, had predicted this — and perhaps because his mother and grandfather were blind, had intuited how shocking the transition to this new life could be. He had an especially strong sense of how much visual and aural impairments could cut people off from the entertainments they had once cherished: books, newspapers, conversation. While in France, he started a volunteer effort to transcribe books into braille, and in 1918 published an article calling for readers to put together braille “Cheer-Up Books” — “scrap books, a few pages in length, containing items of interest, such as short stories, clippings, letters, jokes, verses, conundrums, bits of scientific or other information, etc.” — for the several hundred American soldiers who were now being treated for vision loss in Baltimore. But what for the deaf? Even before the end of the war, Clark, from his home in…",
+          "short_hook": "A lawyer’s innovative response to WWI casualties highlights the early intersection of technology, empathy, and social advocacy.",
+          "summary_paragraphs": [
+            "In 1917, Harold T. Clark, a young American lawyer, anticipated the profound impact that World War I would have on the senses of returning soldiers. Recognizing that thousands would suffer from hearing loss or permanent blindness, Clark sought ways to bridge the gap between these veterans and the intellectual life they had previously enjoyed. His work included the development of 'talking gloves' and the promotion of 'Cheer-Up Books' in Braille, which aimed to provide soldiers with access to literature and information.",
+            "Clark’s motivation was deeply personal, informed by his mother and grandfather’s experiences with blindness. His efforts were not merely charitable but systemic, as he worked within the US War Industries Board to advocate for the rehabilitation of those injured in the trenches. By transcribing books and creating accessible materials, he helped ensure that veterans were not cut off from the cultural and social connections that were vital to their recovery and reintegration into civilian life.",
+            "This historical episode underscores the importance of proactive design and social policy in the face of crisis. Clark’s work serves as a precursor to modern accessibility advocacy, demonstrating how individual intuition and professional resources can be combined to address the needs of marginalized populations. His legacy highlights the enduring necessity of creating inclusive systems that support individuals through the challenges of physical and sensory impairment, a mission that remains as relevant today as it was in 1917."
+          ],
+          "word_count": 233,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-08T09:18:00Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (Public Domain Review)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "44f9d9f97f42",
+          "title": "The search for dark matter",
+          "box_headline": "The Persistent Mystery of Dark Matter",
+          "source": "Aeon Essays",
+          "domain": "culture",
+          "url": "https://aeon.co/videos/a-mystery-particle-hidden-black-holes-five-theories-of-dark-matter",
+          "rss_summary": "In 1933, the Swiss astronomer Fritz Zwicky noticed that galaxies in a cluster were moving so fast that, based on contemporary understandings of gravity, they should have drifted far into space instead of remaining bound together. Over the past century, observations have continued to show that there’s some missing something out there accounting for roughly five times the gravitational force of the Universe’s observable matter. In this video from MinutePhysics, the US physicist and YouTuber Henry Reich lays out the long-mounting evidence that ‘dark matter’ exists. He then addresses five of the most popular explanations for dark matter, including that it’s an as-yet undetected particle or made of primordial black holes, and the possibility that we simply don’t fully understand the laws of gravity. The video was made as part of 50x50: Science Across America – an initiative to explore 50 science stories from across all 50 US states. What does it look like to hunt for dark matter? Scenes from one frontier in the search The mysterious ‘something’ behind the accelerating expansion of the Universe Building ‘bigger and better’ has pushed cosmology forward. Can it take it any further? Logic tells us that antimatter should have annihilated the Universe. So why hasn’t it?",
+          "short_hook": "Nearly a century after Fritz Zwicky’s initial observations, the search for dark matter remains a central challenge in cosmology.",
+          "summary_paragraphs": [
+            "In 1933, astronomer Fritz Zwicky observed that galaxies were moving at speeds that defied contemporary gravitational theory, suggesting the presence of 'missing' matter. Today, this dark matter is estimated to account for roughly five times the mass of all observable matter in the universe. Despite decades of research, the exact nature of this substance remains elusive, driving physicists to explore possibilities ranging from undetected particles to primordial black holes, or even the potential need to revise our understanding of gravity itself.",
+            "The search for dark matter has pushed the boundaries of experimental physics, leading to the construction of increasingly sensitive detectors. These efforts are part of a broader scientific endeavor to understand the accelerating expansion of the universe and the fundamental laws that govern it. As cosmologists continue to hunt for signals that might explain the missing mass, they are also forced to confront deeper questions, such as why antimatter did not annihilate the universe entirely.",
+            "The quest to identify dark matter represents the frontier of modern science, where the 'bigger and better' approach to cosmology is constantly tested. While the mystery remains unsolved, the process of hunting for it has driven significant technological and theoretical advancements. Whether or not dark matter is eventually detected, the search itself continues to reshape our understanding of the cosmos, reminding us that the most profound truths about the universe are often hidden in plain sight."
+          ],
+          "word_count": 232,
+          "corroborating_sources": [
+            {
+              "source": "ScienceAlert",
+              "title": "A Dark Matter Detector Has Picked Up a Mysterious Signal Physicists Can't Explain",
+              "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxOaTV3bEhlRllnd1dSRG9Tb3ptUU1MTHVLT21Vb2JPYW9MOXVUbERVLUlhd1VDWkVfNVdtZGxNRUdLVkZhV3F6UTZpS0lSS196V0YzLXdfMnpXOVV4RVppbGl3OThCZnlINUxEZmJMblBqZFh3YXdkQlR2ekdNSDF1V2ZQZThRX3M4QXlibmZ4UENvclZSWXdMVlF2ZGtWWFlYZlEyWDVlelhLUDZaMEE?oc=5"
+            },
+            {
+              "source": "Science | AAAS",
+              "title": "World’s biggest dark matter detector spots a single weird particle",
+              "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPWWx6LWFYSHRaZ0NBSDVGQU9VR0x5YWliVDB3NE1jUG1zZzBiYm5fZktUcks2LXhvbTVCckxWXzc3QThUVHRWTHllSXRiem5RVno2MWZZS1hBalBzaFJwWm1reS1JQ1I2ZmVDdGdXdWZIc3RQLXpEcjZxcFdIck9YR2JMdkVrZUhHZlRROW9aaV9falFjZmtYRVQxU1ZsUDNHaTlNTGdaRQ?oc=5"
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-17T11:01:00Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (Aeon Essays)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "fbafde2595ae",
+          "title": "“What Has He Done to Deserve This?”: American Anti-Metric Cartoon from 1917",
+          "box_headline": "The 1917 Anti-Metric Campaign in America",
+          "source": "Public Domain Review",
+          "domain": "history_philosophy",
+          "url": "https://publicdomainreview.org/collection/anti-metric-cartoon",
+          "rss_summary": "H. P. Palmer’s cartoon captioned “What Has He Done to Deserve This?”, from American Machinist, vol. 47 (July–December 1917) — Source. Wearing a factory worker’s cap, striped overalls over his star-spangled vest, Uncle Sam stares forlornly downward. He is manacled at the wrists and ankles, looming against a silhouetted background of water towers and smokestacks. “WHAT HAS HE DONE TO DESERVE THIS?” the caption asks; at the end of his chains lie two circular weights. They are labeled METRIC and SYSTEM. A bit dramatic, perhaps, but as the accompanying article in American Machinist asked, “Did it ever occur to you that in changing to the metric system of weights and measurements you reach the very vitals of all business in this country from the smallest to the greatest?” It was 1917, and the United States was now, by any measure, a world power — would it also have to use the world’s measures? Metrication had begun in France in the 1790s, under the revolutionary government, yet Thomas Jefferson’s attempt to import the system to the US was stymied by pirates. Jefferson had tasked the French botanist Joseph Dombey with bringing two physical standards of measurement — the meter and the grave (the kilogram’s precursor) — to America, but his ship was captured by British privateers en route. Dombey found himself imprisoned in the Caribbean; Jefferson was left without the measures he desired. Although the metric system spread across Europe over…",
+          "short_hook": "A dramatic 1917 cartoon captures the intense American resistance to adopting the metric system, framing it as a threat to business.",
+          "summary_paragraphs": [
+            "In 1917, the American Machinist published a cartoon depicting Uncle Sam in chains, with weights labeled 'METRIC' and 'SYSTEM' at his feet. The image captured the prevailing sentiment that adopting the metric system would strike at the 'vitals of all business' in the United States. While the metric system had been established in France in the 1790s, American attempts to adopt it were repeatedly thwarted, reflecting a deep-seated national preference for traditional measurements and a suspicion of foreign standardization.",
+            "The resistance was not merely about numbers; it was about the perceived autonomy of American industry. Thomas Jefferson’s earlier attempt to import the system had been derailed by privateers, and by the early 20th century, the debate had become a symbol of the nation's identity as a world power. The dramatic rhetoric used in the 1917 cartoon illustrates how deeply personal and political the choice of measurement systems can be, often serving as a proxy for broader debates about global integration.",
+            "This historical resistance provides context for the persistent, albeit diminished, use of non-metric units in the United States today. The debate highlights the tension between the efficiency of global standards and the inertia of established national practices. By examining this 1917 cartoon, we gain insight into the cultural and economic factors that have shaped the American approach to standardization, reminding us that even the most logical systems must navigate the complex currents of national identity."
+          ],
+          "word_count": 235,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-11-24T15:34:00Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (Public Domain Review)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "b7394baf965e",
+          "title": "Stone Bridge (Камен Мост) in Shkupi, North Macedonia",
+          "box_headline": "Skopje’s Stone Bridge: A Symbol of Resilience",
+          "source": "Atlas Obscura",
+          "domain": "culture",
+          "url": "https://www.atlasobscura.com/places/stone-bridge",
+          "rss_summary": "Crossing the Vardar River in the heart of Skopje, the Stone Bridge has connected the two sides of the city for centuries. Its massive stone piers and semicircular arches form one of the defining sights of the Macedonian capital, linking Macedonia Square on one side with the Old Bazaar on the other. The bridge is roughly 220 metres long and is built from finely worked stone blocks. Over its long history, the bridge has survived floods, earthquakes, wars and repeated repairs. It was damaged during the 1555 earthquake and underwent numerous later interventions. Its present appearance largely reflects a major restoration carried out between 1992 and 2004, when the historic stone balustrade was restored. Today the bridge is pedestrian-only and remains one of the central symbols of Skopje. It also appears as the principal element of the city's coat of arms and on its flag.",
+          "short_hook": "The Stone Bridge in North Macedonia serves as a enduring architectural testament to the history of Skopje.",
+          "summary_paragraphs": [
+            "Crossing the Vardar River, the Stone Bridge is one of the most iconic landmarks in Skopje, North Macedonia. Spanning approximately 220 meters, the bridge connects the modern Macedonia Square with the historic Old Bazaar. Its massive stone piers and semicircular arches have survived centuries of floods, earthquakes, and wars, making it a central symbol of the city's identity. The bridge’s current form is the result of a significant restoration project conducted between 1992 and 2004.",
+            "The bridge is more than just a pedestrian crossing; it is a vital link between the city’s diverse cultural layers. Its inclusion on the coat of arms and flag of Skopje underscores its importance as a unifying element in the capital. The repeated repairs and interventions throughout its history reflect the city’s own resilience, as it has navigated the challenges of changing political regimes and natural disasters to maintain its connection to the past.",
+            "Today, the Stone Bridge remains a focal point for both residents and visitors, serving as a physical reminder of Skopje’s long and complex history. Its preservation is a testament to the value of maintaining historic infrastructure in a rapidly changing urban environment. By serving as a pedestrian-only space, the bridge continues to facilitate the daily life of the city, bridging not just the Vardar River, but the gap between Skopje’s ancient roots and its contemporary aspirations."
+          ],
+          "word_count": 225,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-23T15:00:00Z",
+          "why_selected": "Matched Urban & Climate Analyst beat (Atlas Obscura)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "f6ce75db7957",
+          "title": "Heaven Skate Park in Hartford, Connecticut",
+          "box_headline": "From Wexford Park to 'Stairway to Heaven'",
+          "source": "Atlas Obscura",
+          "domain": "culture",
+          "url": "https://www.atlasobscura.com/places/heaven-skate-park",
+          "rss_summary": "At least as early as the 1860s it has been said, to paraphrase slightly, one person’s trash is another person’s treasure. This proved true for New Ross, County Wexford Park, built on a platform over Interstate-84/U.S. 6 and dedicated on February 27, 1995 to Hartford’s sister city in the Republic of Ireland. Ten years and three weeks later (to be precise), the Hartford Courant published an unsigned editorial titled, “A Most Uninviting Park.” The newspaper summarized how it found the public space deficient and proposed improvements before concluding: “As it is, the park is frequented mostly by skateboarders and the occasional substance abuser. The skater boys have renamed it. On the steps beneath the small sign at the park’s entrance, some wag has scrawled ‘Stairway to Heaven.’ That is very much a matter of opinion.” The Courant wasn’t wrong. The general public did find Wexford Park uninviting. However, the short walls containing the soil for the planting beds were a dream come true for skateboarders. In a video-recorded history, Jami “Frog” Dolce, owner of the now closed Eightsixty Skate Shop, recalled that he and a friend skated for hours in Wexford Park, two Sundays in a row, without any objection from other visitors or the police. They enthused, “This is heaven,” Dolce recounted. Both the destination and nickname caught on with other skaters, including professionals touring the East Coast. Videos of both professional and amateur skateboarders were posted to social…",
+          "short_hook": "Hartford’s Wexford Park illustrates the unexpected ways public spaces are reclaimed and redefined by local subcultures.",
+          "summary_paragraphs": [
+            "Wexford Park, built over Interstate-84 in Hartford, Connecticut, was originally intended as a tribute to a sister city in Ireland. However, the space was quickly deemed 'uninviting' by local critics, who viewed it as a site of neglect. The park’s design, characterized by low walls and planting beds, inadvertently created a perfect environment for skateboarders. These users soon claimed the space, renaming it 'Stairway to Heaven' and transforming a failed public project into a vibrant hub for local youth culture.",
+            "The contrast between the city's official vision for the park and the reality of its use highlights the disconnect that can occur in urban planning. While the newspaper criticized the park for attracting skateboarders and other 'uninviting' elements, the skaters themselves found a sense of community and freedom in the location. This history of Wexford Park serves as a case study in how public spaces are often defined by their users rather than their original design intent.",
+            "The story of Wexford Park is a reminder that the success of a public space is not always measured by its adherence to a master plan. When formal spaces fail to meet the needs of the general public, they are often repurposed in ways that reflect the creativity and resilience of the community. By embracing these unofficial uses, cities can learn to create more inclusive and adaptable environments that respond to the actual needs of their residents, rather than just their aesthetic or symbolic goals."
+          ],
+          "word_count": 242,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-23T17:00:00Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    }
+  ],
+  "llm_enhanced": true,
+  "llm_call_count": 3
+}

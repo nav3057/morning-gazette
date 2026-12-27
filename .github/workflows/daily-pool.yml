@@ -12,6 +12,7 @@ on:
       - "web/**"
       - "registries/**"
       - "scripts/build_public_pool.py"
+      - "scripts/refresh_demo_editions.py"
       - ".github/workflows/daily-pool.yml"
 
 permissions:
@@ -49,6 +50,11 @@ jobs:
         run: |
           uv run python scripts/build_public_pool.py --output web/public/daily_pool.json
           uv run python -c "import json; d=json.load(open('web/public/daily_pool.json')); assert d['stats']['item_count'] >= 150, f'Too few items: {d[\"stats\"]}'; assert d['stats']['podcast_count'] >= 5, f'Too few podcasts: {d[\"stats\"]}'; print('Pool sanity check OK:', d['stats'])"
+
+      - name: Refresh 10 worldwide published persona editions
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: uv run python scripts/refresh_demo_editions.py --pool web/public/daily_pool.json --out-dir web/public/demos
 
       - name: Run Python privacy & schema tests
         run: uv run pytest -q

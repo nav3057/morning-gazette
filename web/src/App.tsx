@@ -72,7 +72,6 @@ import {
   type DemoOption,
   type StudioTab,
 } from "./personalize/PersonalizationStudio";
-import { DEMO_BLUEPRINTS } from "./personalize/demoBlueprints";
 import { decodeBlueprintFromHash } from "./personalize/sharePreset";
 
 const LOCAL_ENV_API_KEY = (
@@ -558,81 +557,27 @@ export const App: React.FC = () => {
     setStatusMsg("API key removed from this device.");
   };
 
-  const handleOpenDemo = async (demo: DemoOption, keyOverride?: string) => {
+  const handleOpenDemo = async (demo: DemoOption) => {
     const demoIdx = demos.findIndex((d) => d.id === demo.id);
     if (demoIdx >= 0) setActiveDemoIndex(demoIdx);
-    const effectiveKey = (keyOverride !== undefined ? keyOverride : apiKey).trim();
-    const cacheKey = effectiveKey ? `${demo.id}__ai` : demo.id;
-    const cached = demoCacheRef.current[cacheKey];
+    const cached = demoCacheRef.current[demo.id];
     if (cached) {
       setEdition(cached);
       setShowStudio(false);
-      setStatusMsg(
-        cached.llm_enhanced && effectiveKey
-          ? `✨ Viewing live AI-woven 6-layer edition for ${demo.readerName || demo.title}.`
-          : null
-      );
+      setStatusMsg(null);
       return;
     }
 
-    const richBp = DEMO_BLUEPRINTS[demo.id];
     setBusy(true);
     setErrorMsg(null);
     setStatusMsg(null);
     try {
-      // Load instant static demo first so switching feels immediate
-      let staticEd: Edition | null = demoCacheRef.current[demo.id] || null;
-      if (!staticEd) {
-        const resp = await fetch(demo.file);
-        if (resp.ok) {
-          staticEd = (await resp.json()) as Edition;
-          demoCacheRef.current[demo.id] = staticEd;
-        }
-      }
-      if (staticEd) {
-        setEdition(staticEd);
-        setShowStudio(false);
-      }
-
-      // If an API key is active, compile a LIVE 6-layer AI-woven edition from today's daily_pool.json!
-      if (effectiveKey && richBp) {
-        const runId = ++compileRunIdRef.current;
-        setBgRefreshing(true);
-        setStatusMsg(
-          `✨ ${demo.readerName || demo.title}: AI Editor weaving today's 24-hour personal Page 1…`
-        );
-        try {
-          const { edition: liveEd } = await runFreshOnOpen(richBp, {
-            apiKey: effectiveKey,
-            forceRebuild: true,
-            onProgress: (msg) => {
-              if (compileRunIdRef.current === runId) {
-                setStatusMsg(`✨ ${demo.readerName || demo.title}: ${msg}`);
-              }
-            },
-          });
-          if (compileRunIdRef.current === runId) {
-            liveEd.is_demo = true;
-            liveEd.demo_id = demo.id;
-            if (liveEd.llm_enhanced) {
-              demoCacheRef.current[cacheKey] = liveEd;
-            }
-            setEdition(liveEd);
-            setShowStudio(false);
-            setStatusMsg(
-              liveEd.llm_enhanced
-                ? `✨ Live AI-woven 6-layer edition ready for ${demo.readerName || demo.title} (${liveEd.llm_call_count} calls).`
-                : liveEd.llm_error
-                  ? `Key issue on ${demo.title}: ${liveEd.llm_error}`
-                  : null
-            );
-          }
-        } finally {
-          if (compileRunIdRef.current === runId) {
-            setBgRefreshing(false);
-          }
-        }
-      }
+      const resp = await fetch(demo.file);
+      if (!resp.ok) throw new Error(`Failed to load demo (${resp.status})`);
+      const demoEdition = (await resp.json()) as Edition;
+      demoCacheRef.current[demo.id] = demoEdition;
+      setEdition(demoEdition);
+      setShowStudio(false);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
@@ -702,7 +647,7 @@ export const App: React.FC = () => {
       setSharedBanner(null);
       setStatusMsg(
         compiled.llm_enhanced
-          ? `Compiled AI-edited edition via ${compiled.llm_call_count} call(s) (${compiled.mood_label || "Auto"}).`
+          ? `Compiled your AI-edited edition (${compiled.mood_label || "Auto"}).`
           : compiled.llm_error
             ? `Key issue: ${compiled.llm_error}`
             : "Compiled personalized edition locally (key-free basic mode)."

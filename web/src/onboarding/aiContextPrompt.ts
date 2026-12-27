@@ -225,19 +225,22 @@ export function parseAiContextResponse(
 ): { blueprint: Blueprint; matchedDomains: string[]; parsedStructuredJson: boolean } {
   const parsedJson = tryExtractJsonObject(rawText);
 
-  // Build rich synthetic narrative text so resumePdf's domain/city/lens inferrer fires cleanly
-  const narrativeParts = [rawText];
-  if (parsedJson) {
-    narrativeParts.push(
-      parsedJson.role || "",
-      parsedJson.field || "",
-      ...(parsedJson.companies_and_orgs || []),
-      ...(parsedJson.cities || []),
-      ...(parsedJson.topics_to_boost || []),
-      ...(parsedJson.growth_goals || []),
-      parsedJson.education_level || ""
-    );
-  }
+  // Build clean narrative text strictly from JSON values (never raw JSON keys like "cities")
+  const narrativeParts = parsedJson
+    ? [
+        parsedJson.role || "",
+        parsedJson.field || "",
+        parsedJson.current_employer || "",
+        parsedJson.undergrad_field || "",
+        parsedJson.roots_country || "",
+        ...(parsedJson.companies_and_orgs || []),
+        ...(parsedJson.cities || []),
+        ...(parsedJson.topics_to_boost || []),
+        ...(parsedJson.personal_favorites || []),
+        ...(parsedJson.growth_goals || []),
+        parsedJson.education_level || "",
+      ]
+    : [rawText];
   const base = inferBlueprintFromText(narrativeParts.join("\n"), {
     catalog: options?.catalog,
     readerName: options?.readerName || (parsedJson?.name ? String(parsedJson.name).trim() : undefined),

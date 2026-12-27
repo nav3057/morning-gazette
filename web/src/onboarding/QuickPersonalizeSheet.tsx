@@ -48,8 +48,8 @@ const EDUCATION_OPTIONS: Array<{ value: EducationLevel; label: string; depth: nu
 
 const TAB_ITEMS: Array<{ id: QuickPersonalizeTab; label: string; badge: string }> = [
   { id: "ai_prompt", label: "1. AI Prompt", badge: "Fastest" },
-  { id: "resume", label: "2. Resume PDF", badge: "Local only" },
-  { id: "describe", label: "3. Describe Yourself", badge: "20 sec" },
+  { id: "resume", label: "2. Resume PDF", badge: "Local" },
+  { id: "describe", label: "3. Describe", badge: "20 sec" },
 ];
 
 export const QuickPersonalizeSheet: React.FC<QuickPersonalizeSheetProps> = ({
@@ -704,6 +704,17 @@ export const QuickPersonalizeSheet: React.FC<QuickPersonalizeSheetProps> = ({
               {activeReceiptBp.profile.education_level && (
                 <span className="badge">Study: {activeReceiptBp.profile.education_level.toUpperCase()}</span>
               )}
+              {activeReceiptBp.profile.undergrad_field && (
+                <span className="badge">🎓 {activeReceiptBp.profile.undergrad_field}</span>
+              )}
+              {activeReceiptBp.profile.roots_country && (
+                <span className="badge">🌏 {activeReceiptBp.profile.roots_country}</span>
+              )}
+              {(activeReceiptBp.profile.personal_favorites || []).slice(0, 4).map((fav) => (
+                <span key={fav} className="badge">
+                  ★ {fav}
+                </span>
+              ))}
               {activeReceiptBp.profile.cities.map((c) => (
                 <span key={c.name} className="badge">
                   📍 {c.name}

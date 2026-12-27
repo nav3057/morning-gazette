@@ -355,7 +355,7 @@ describe("Browser Pipeline, IndexedDB State, EPUB 3 Export, Demos & Resume Mappe
     const idxData = JSON.parse(fs.readFileSync(path.join(WEB_PUBLIC_DEMOS, "index.json"), "utf-8")) as {
       demos: Array<{ id: string; file: string }>;
     };
-    expect(idxData.demos).toHaveLength(4);
+    expect(idxData.demos.length).toBeGreaterThanOrEqual(4);
 
     for (const [id, bp] of Object.entries(DEMO_BLUEPRINTS)) {
       const check = validateBlueprint(bp);

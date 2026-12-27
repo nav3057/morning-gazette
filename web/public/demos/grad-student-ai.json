@@ -1,0 +1,809 @@
+{
+  "schema_version": 4,
+  "demo_id": "grad-student-ai",
+  "is_demo": true,
+  "date": "2026-12-26",
+  "date_display": "Saturday, December 26, 2026",
+  "title": "The Morning Gazette",
+  "motto": "Calm, Finite & Personal — Daily Sample Edition",
+  "reader_name": "Sofia Alvarez",
+  "edition_label": "Grad Student (AI & Climate) · Toronto / Mexico City",
+  "weather": {
+    "location": "Toronto, CA",
+    "unit_symbol": "°C",
+    "current_temp": 16,
+    "feels_like": 15,
+    "high": 20,
+    "low": 11,
+    "condition": "Clear Skies",
+    "icon": "sun",
+    "precip_pct": 10,
+    "forecast": []
+  },
+  "secondary_weather": {
+    "location": "Mexico City, MX",
+    "unit_symbol": "°C",
+    "current_temp": 22,
+    "feels_like": 22,
+    "high": 26,
+    "low": 17,
+    "condition": "Partly Cloudy",
+    "icon": "partly_cloudy",
+    "precip_pct": 15,
+    "forecast": []
+  },
+  "stock_quotes": [
+    {
+      "symbol": "NVDA",
+      "label": "NVDA",
+      "price": "$141.83",
+      "change_pct": "+0.72%",
+      "is_up": true
+    },
+    {
+      "symbol": "TSLA",
+      "label": "TSLA",
+      "price": "$393.52",
+      "change_pct": "-0.13%",
+      "is_up": false
+    },
+    {
+      "symbol": "^GSPC",
+      "label": "^GSPC",
+      "price": "7,431",
+      "change_pct": "+0.71%",
+      "is_up": true
+    }
+  ],
+  "editors_brief": {
+    "headline": "The Convergence of Algorithmic Rigor and Global Resilience",
+    "body": "As the year closes, the intersection of machine learning and energy infrastructure demands a shift from incremental experimentation to systemic resilience. While frontier models demonstrate newfound autonomy in scientific reasoning [[data_ml_research:1]], the empirical verification gap remains a significant hurdle for researchers tasked with solving combinatorial optimization problems near phase transitions [[data_ml_research:2], [data_ml_research:3]]. This technical maturation coincides with a volatile economic landscape where domestic policy failures in North America increasingly threaten the stability of critical sectors, from rural education to the energy grid, forcing a re-evaluation of institutional security in an era of climate-driven disruption [[world_markets:1], [world_markets:2]]. The global energy transition is simultaneously grappling with the harsh realities of land degradation and the socio-economic friction of decarbonization efforts [[climate_energy:1], [climate_energy:2]]. Geopolitical stability remains fragile; even as trade truces provide temporary relief for rare-earth supply chains, the underlying vulnerability of infrastructure to extreme weather events exposes the limitations of current policy frameworks [[world_markets:3], [world_markets:5]]. Industry leaders are now pivoting toward survivability, applying advanced neural architectures to climate-driven challenges, yet the persistent friction between federal intervention and local environmental needs underscores the complexity of balancing immediate energy affordability with long-term ecological preservation [[climate_energy:5]]. From the bustling transit hubs of Toronto to the complex urban fabric of Mexico City, the modern professional must navigate this digital noise through a lens of intellectual discipline. The pursuit of 'vibrant stillness'—a concept championed by artists and scientists alike—offers a necessary antidote to the relentless pace of technological change [[urbanism_transit:2]]. Whether analyzing climate data or engaging in the deep, human-led discourse that defines the 2026 literary landscape, the ability to maintain focus amidst systemic volatility remains the ultimate marker of both academic and societal progress [[urbanism_transit:3]].",
+    "paragraphs": [
+      "As the year closes, the intersection of machine learning and energy infrastructure demands a shift from incremental experimentation to systemic resilience. While frontier models demonstrate newfound autonomy in scientific reasoning [[data_ml_research:1]], the empirical verification gap remains a significant hurdle for researchers tasked with solving combinatorial optimization problems near phase transitions [[data_ml_research:2], [data_ml_research:3]]. This technical maturation coincides with a volatile economic landscape where domestic policy failures in North America increasingly threaten the stability of critical sectors, from rural education to the energy grid, forcing a re-evaluation of institutional security in an era of climate-driven disruption [[world_markets:1], [world_markets:2]].",
+      "The global energy transition is simultaneously grappling with the harsh realities of land degradation and the socio-economic friction of decarbonization efforts [[climate_energy:1], [climate_energy:2]]. Geopolitical stability remains fragile; even as trade truces provide temporary relief for rare-earth supply chains, the underlying vulnerability of infrastructure to extreme weather events exposes the limitations of current policy frameworks [[world_markets:3], [world_markets:5]]. Industry leaders are now pivoting toward survivability, applying advanced neural architectures to climate-driven challenges, yet the persistent friction between federal intervention and local environmental needs underscores the complexity of balancing immediate energy affordability with long-term ecological preservation [[climate_energy:5]].",
+      "From the bustling transit hubs of Toronto to the complex urban fabric of Mexico City, the modern professional must navigate this digital noise through a lens of intellectual discipline. The pursuit of 'vibrant stillness'—a concept championed by artists and scientists alike—offers a necessary antidote to the relentless pace of technological change [[urbanism_transit:2]]. Whether analyzing climate data or engaging in the deep, human-led discourse that defines the 2026 literary landscape, the ability to maintain focus amidst systemic volatility remains the ultimate marker of both academic and societal progress [[urbanism_transit:3]]."
+    ]
+  },
+  "sections": [
+    {
+      "slug": "data_ml_research",
+      "title": "ML Research & Frontier AI",
+      "subtitle": "data ml research · tech ai",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "New agentic frameworks and physics-inspired solvers redefine algorithmic efficiency, while expert-verified benchmarks expose critical gaps in empirical machine learning.",
+      "editorial_headline": "The Maturation of Agentic and Algorithmic Intelligence",
+      "editorial_paragraphs": [
+        "The transition from simple tool-use to autonomous skill acquisition marks a pivotal shift in machine learning research. Frameworks like CASCADE demonstrate that agents can now codify knowledge through meta-skills, significantly outperforming legacy models on complex scientific benchmarks [[1]]. Simultaneously, the integration of statistical-mechanics principles into graph neural networks offers a robust pathway for solving combinatorial optimization problems near phase transitions, enabling solvers to generalize effectively across increasingly large-scale, challenging graph structures [[2]].",
+        "While these technical advancements are promising, the field faces a verification crisis. The FantasticML initiative highlights that frontier models often fail to diagnose why existing methods fall short, relying instead on incremental exploitation of established techniques [[3]]. This lack of rigorous, expert-verified benchmarking hinders genuine breakthrough progress in empirical machine learning, even as other domains—such as medical imaging—successfully translate decade-old research into scalable, life-saving clinical applications across global healthcare systems [[4]].",
+        "Ultimately, the future of AI resilience lies in both software and hardware robustness. Whether deploying Earth AI for climate-driven outbreak prevention or hardening neural networks against radiation in space, the focus is shifting toward survivability in hostile environments [[5]], [[6]]. Researchers must prioritize diagnostic depth over mere performance metrics to ensure these systems remain reliable as they move from controlled laboratory settings into critical, real-world infrastructure."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "51df0c8ae17a",
+          "title": "Cumulative agentic skill creation through autonomous development and evolution",
+          "box_headline": "From Tool-Use to Autonomous Skill Acquisition",
+          "source": "Nature Machine Intelligence",
+          "domain": "data_ml_research",
+          "url": "https://www.nature.com/articles/s42256-026-01350-5.pdf",
+          "rss_summary": "Modern scientific research demands fluency across a rapidly expanding ecosystem of specialized tools, from databases, simulation software and machine learning models to autonomous experimental platforms. Large language model (LLM) agents offer a promising route to such fluency, yet under the prevailing 'LLM + tool use' paradigm they rely on predefined tools or early-stage tool generation, limiting their adaptability and scalability to complex scientific tasks. Here we introduce CASCADE, a self-evolving agentic framework representing an early instantiation of the transition from 'LLM + tool use' to 'LLM + skill acquisition'. CASCADE enables agents to master complex external tools and codify knowledge through two meta-skills: continuous learning via web search, code extraction and memory utilization; self-reflection via introspection, knowledge graph exploration and others. On SciSkillBench, a benchmark of 116 materials science and chemistry research tasks, CASCADE, even without memory, achieves a 94.5% success rate with GPT-5, versus 85.3% for Codex and 82.8% for OpenClaw at the same LLM backbone. With memory enabled, skills accumulate across runs and can be reused across models for repeated or related tasks: the success rate of GPT-4.1-mini retrieving from the memory GPT-5 built increases from 72.8% to 96.6%. We demonstrate real-world applications in computational analysis, autonomous laboratory experiments and reproduction of published results. Along with human-agent collaboration, CASCADE accumulates executable skills that can be shared across agents and scientists, moving towards scalable AI-assisted scientific research.",
+          "short_hook": "CASCADE framework enables agents to master complex tools and accumulate executable skills, drastically improving success rates in scientific discovery.",
+          "summary_paragraphs": [
+            "Modern scientific research requires fluency across a vast array of specialized tools, a demand that traditional 'LLM + tool use' paradigms struggle to meet due to limited adaptability. The CASCADE framework represents a fundamental shift toward 'LLM + skill acquisition,' allowing agents to master external tools through continuous learning and self-reflection.",
+            "By utilizing meta-skills such as code extraction and knowledge graph exploration, CASCADE achieves a 94.5% success rate on materials science tasks. This capability for skill accumulation allows agents to reuse knowledge across models, effectively bridging the gap between isolated experimental runs and scalable, autonomous scientific research.",
+            "Beyond computational analysis, this framework supports real-world applications in laboratory settings. By enabling human-agent collaboration and the sharing of executable skills, CASCADE provides a scalable architecture for tackling complex, multi-stage research challenges that remain beyond the reach of static, non-evolving models."
+          ],
+          "word_count": 138,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "paper",
+          "published_at": "2026-12-16T00:00:00Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (Nature Machine Intelligence)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "a91285fae1b1",
+          "title": "Physics-inspired neural networks enable efficient graph colouring",
+          "box_headline": "Physics-Inspired Solvers for Complex Networks",
+          "source": "Nature Machine Intelligence",
+          "domain": "data_ml_research",
+          "url": "https://www.nature.com/articles/s42256-026-01360-3.pdf",
+          "rss_summary": "Combinatorial optimization problems near algorithmic phase transitions represent a fundamental challenge for both classical algorithms and machine learning approaches. Among them, graph colouring is a prototypical constraint satisfaction problem characterized by phase transitions that fragment the solution space into distinct clusters, making the search for valid solutions challenging. Here we introduce a physics-inspired neural framework that learns to solve large-scale graph colouring instances by combining graph neural networks with statistical-mechanics principles. Our approach integrates a planting-based supervised signal, symmetry-breaking regularization and iterative noise-annealed neural dynamics to navigate complex solution landscapes. When the number of iterations scales quadratically with graph size, the learned solver successfully tackles increasingly challenging instances, even in regimes where finding valid solutions becomes particularly difficult, demonstrating its ability to extract meaningful information from the graph structure. The model generalizes from small training graphs to instances up to 20 times larger, demonstrating that neural architectures can learn scalable algorithmic strategies that remain effective in hard connectivity regions. These results establish a general framework for learning neural solvers that operate near fundamental phase boundaries in combinatorial optimization and inference.",
+          "short_hook": "Integrating statistical mechanics with neural networks allows solvers to navigate complex solution landscapes in large-scale combinatorial optimization problems.",
+          "summary_paragraphs": [
+            "Combinatorial optimization, particularly graph colouring, remains a fundamental challenge due to phase transitions that fragment solution spaces. A new physics-inspired neural framework addresses this by combining graph neural networks with statistical-mechanics principles, specifically utilizing iterative noise-annealed dynamics to navigate these fragmented landscapes.",
+            "This approach demonstrates remarkable scalability, successfully generalizing from small training instances to graphs up to 20 times larger. By employing a planting-based supervised signal and symmetry-breaking regularization, the model extracts meaningful structural information that remains effective even in the most difficult connectivity regions.",
+            "These results establish a general framework for neural solvers operating near fundamental algorithmic boundaries. By learning scalable strategies that transcend traditional heuristic limitations, this research provides a robust foundation for tackling complex inference tasks in both theoretical and applied computational domains."
+          ],
+          "word_count": 126,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "paper",
+          "published_at": "2026-12-22T00:00:00Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (Nature Machine Intelligence)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "b8710a1f92e2",
+          "title": "Fantastic ML Discoveries and Where to Find Them",
+          "box_headline": "The Verification Gap in Frontier ML",
+          "source": "Berkeley AI Research (BAIR)",
+          "domain": "data_ml_research",
+          "url": "https://bair.berkeley.edu/blog/2026/12/05/fantasticml/",
+          "rss_summary": "Large language models now make superhuman progress in fields where progress can be verified reliably, settling open problems in mathematics and theoretical computer science. In empirical machine learning, they have made no comparable breakthrough. The gap does not come from a lack of interest, since frontier labs track whether their models can automate AI research. Nor does it come mainly from a lack of capability. It comes from the lack of trustworthy verification of progress in ML. We built FantasticML to supply that verification: an expert-verified benchmark of 48 tasks at the active frontier of ML research, whose questions are among the most significant and active across its subfields in 2026. Each task re-establishes the frontier of its field by reproducing the competing methods up to the current state of the art, and at least two experts from the field are deeply involved in every aspect of it. Under this verification, frontier agents surpass the human state of the art on nearly every task. Expert review finds some non-trivial improvements and a few new mechanisms. Most methods, however, exploit existing techniques without diagnosing why existing methods fall short, different agents often converge on the same designs, and every task leaves ample headroom. --> A task is a research question, not reproducing a paper Most benchmarks for AI-driven ML research build each task from a single paper and test an agent under that paper’s own settings, which are narrow and often…",
+          "short_hook": "Expert-verified benchmarks reveal that most current ML methods lack diagnostic depth, often converging on existing designs without addressing core limitations.",
+          "summary_paragraphs": [
+            "While large language models have revolutionized mathematics and theoretical computer science, their impact on empirical machine learning remains surprisingly stagnant. The FantasticML initiative suggests this gap stems not from a lack of capability, but from a profound absence of trustworthy, expert-verified verification of progress.",
+            "An analysis of 48 active research tasks reveals that, despite high performance, many methods merely exploit existing techniques. Expert review indicates that most agents fail to diagnose why previous methods fall short, leading to a lack of genuine innovation and significant headroom for future improvement.",
+            "To move beyond this plateau, the research community must adopt more rigorous, expert-led benchmarks. By shifting the focus from simple reproduction to diagnostic understanding, researchers can better identify the mechanisms required to push the frontier of machine learning toward truly transformative discoveries."
+          ],
+          "word_count": 131,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-05T09:00:00Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (Berkeley AI Research (BAIR))",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "86b40e3bc1aa",
+          "title": "10 years: From a landmark paper to one million AI eye screenings",
+          "box_headline": "A Decade of AI-Driven Eye Screening",
+          "source": "Google Research",
+          "domain": "data_ml_research",
+          "url": "https://research.google/blog/10-years-from-a-landmark-paper-to-one-million-ai-eye-screenings/",
+          "rss_summary": "Ten years since our 2016 landmark JAMA paper on using machine learning to detect diabetic retinopathy. Reflecting on how the research evolved to a licensed AI model adapted by third party partners in clinics, with more than one million screenings across India, Thailand, and Australia. Diabetic retinopathy is a leading cause of preventable, irreversible blindness: more than 400 million people living with diabetes globally are at risk, and over half live in the Asia-Pacific region where there is a severe shortage of eye specialists. Ten years ago, Google Research published a study demonstrating that deep learning could be used to screen for diabetic retinopathy as accurately as eye doctors, using retinal photos. Our AI research model for diabetic retinopathy screening has since enabled our partners to conduct over one million AI-powered screenings for patients across hundreds of clinics in India, Thailand, and Australia. This milestone demonstrates the profound potential to apply AI to global healthcare challenges and to detect disease. Through this journey, we’ve gained practical insights into what it takes for partners to translate breakthrough research into effective clinical care. Medical imaging-based screening is an apt use case for AI because deep learning models excel at identifying subtle visual patterns, and they can do this both quickly and at scale. Our 2016 study in JAMA, \"Development and validation of a deep learning algorithm for detection of diabetic retinopathy in retinal fundus photographs\", showed that a convolutional neural network trained…",
+          "short_hook": "Ten years after a landmark study, AI-powered diabetic retinopathy screening has successfully reached over one million patients globally.",
+          "summary_paragraphs": [
+            "The evolution of deep learning for diabetic retinopathy detection serves as a blueprint for clinical AI deployment. Since the 2016 JAMA publication, the research has transitioned from a theoretical model to a licensed clinical tool, addressing critical specialist shortages in India, Thailand, and Australia.",
+            "Medical imaging remains an ideal use case for AI, as deep learning models excel at identifying subtle visual patterns at scale. The success of this initiative underscores the potential for AI to mitigate preventable blindness by providing accurate, rapid screenings in resource-constrained environments.",
+            "Reflecting on this decade of progress, the primary takeaway is the importance of practical integration. Translating breakthrough research into effective care requires sustained partnership and a deep understanding of the clinical workflows necessary to support patient health at a global scale."
+          ],
+          "word_count": 128,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-11T17:00:02Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (Google Research)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "caadb8f89c77",
+          "title": "Building planetary resilience against disease outbreaks",
+          "box_headline": "Leveraging Earth AI for Outbreak Resilience",
+          "source": "Google Research",
+          "domain": "data_ml_research",
+          "url": "https://research.google/blog/building-planetary-resilience-against-disease-outbreaks/",
+          "rss_summary": "Shravya Shetty, Distinguished Engineer, and Anna Carter, Global Health and Ecosystem Enablement Lead, Google Research Building outbreak resilience means helping health systems and communities prepare for, absorb, and recover from disease threats while keeping essential care running. Here, we share how we're using Google Earth AI to strengthen anticipatory action, health system preparedness, and outbreak resilience alongside public health partners. Today, we're sharing how we are bringing Google Earth AI to public health to help partners strengthen anticipatory action and health system preparedness against disease threats. As part of Google's broader Crisis Resilience initiative—which applies AI to physical-world emergencies like flood forecasting, wildfire tracking, and extreme heat—we are launching our new Outbreak Resilience initiative. Disease outbreaks are heavily shaped by environmental and human factors—from seasonal climate shifts and standing water to population mobility and infrastructure disruptions. In Nigeria’s Adamawa State, for example, UN OCHA's Floods Anticipatory Action Framework draws on forecasting tools, including Google's river flood forecasts, to connect early flood warnings to pre-arranged health, water, and sanitation support. That gives teams a head start on preventing subsequent outbreaks like cholera before flood waters rise. To support these efforts globally, we are expanding our Earth AI research community and offering trusted partners early access to experimental capabilities—including foundation-model embeddings, multi-step geospatial reasoning, and automated spatial forecasting—already being evaluated with partners tackling Ebola, dengue, and routine health data gaps. Academic, scientific, and public health organizations can apply to test, refine, and…",
+          "short_hook": "New initiatives integrate geospatial reasoning and automated forecasting to help public health partners anticipate and mitigate disease threats.",
+          "summary_paragraphs": [
+            "Disease outbreaks are deeply intertwined with environmental factors, from seasonal climate shifts to infrastructure disruptions. The new Outbreak Resilience initiative aims to strengthen health system preparedness by applying Google Earth AI to these complex, real-world challenges.",
+            "By providing partners with experimental capabilities—including foundation-model embeddings and multi-step geospatial reasoning—the initiative supports anticipatory action. In regions like Nigeria, these tools help connect early flood warnings to pre-arranged health support, preventing outbreaks like cholera before they escalate.",
+            "This effort highlights the necessity of applying AI to physical-world emergencies. By expanding the Earth AI research community, the initiative fosters a proactive approach to global health, ensuring that communities are better equipped to absorb and recover from emerging disease threats."
+          ],
+          "word_count": 115,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-16T21:50:44Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (Google Research)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "a7d0d4ed15de",
+          "title": "Hardening Neural Networks for Space",
+          "box_headline": "Radiation-Hardened Neural Networks for Space",
+          "source": "Berkeley AI Research (BAIR)",
+          "domain": "data_ml_research",
+          "url": "https://bair.berkeley.edu/blog/2026/12/22/hardening-intelligence/",
+          "rss_summary": "With recent excitement on deploying new computing platforms to space, it is clear that future deep learning models will increasingly be run in extremely hostile environments—places where the hardware itself is hard to protect, like spacecraft, particle detectors, and reactors. A model’s weights, stored in memory, remain susceptible to degradation from a high-energy particle that can flip bits and silently change the model’s performance. We introduce Projection Healing , a runtime defense that detects this damage and repairs both the weights and activations at inference time, without keeping extra copies of the network. On commodity hardware, it gives roughly a 2× increase in survivability. This post is based on the paper A Radiation-Hardened, Fault-Aware Quantized Neural Network That Self-Heals . Where these failures show up. High-radiation settings such as particle accelerators at CERN (left), a nuclear reactor core (center), and the James Webb Space Telescope (right). Instruments and flight software in these settings are already radiation-hardened. A deployed model usually is not. Image generated with Gemini. Our problem: even a single particle can be catastrophic Typical model weights are stored on a GPU’s High Bandwidth Memory (HBM). The part that gives the HBM its “high bandwidth” comes from stacking multiple layers of DRAM dies to cram more lanes to connect the memory to the compute die. For reference, DRAM stacks on an H100 are 12 layers deep. Stacked High Bandwidth Memory. HBM reaches its bandwidth by stacking DRAM dies and…",
+          "short_hook": "Projection Healing offers a runtime defense against bit-flips in hostile environments, doubling the survivability of neural networks on commodity hardware.",
+          "summary_paragraphs": [
+            "As deep learning models are increasingly deployed in hostile environments like spacecraft and particle accelerators, hardware degradation becomes a critical failure point. High-energy particles can flip bits in memory, silently compromising model performance and reliability.",
+            "The introduction of Projection Healing provides a runtime defense that detects and repairs weight and activation damage without requiring redundant network copies. This method offers a significant increase in survivability on commodity hardware, protecting models from the catastrophic effects of radiation.",
+            "This research addresses the growing need for fault-aware neural architectures. As AI systems become integral to space exploration and nuclear safety, developing self-healing mechanisms will be essential to ensure that models remain functional despite the inherent volatility of their operating environments."
+          ],
+          "word_count": 117,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-21T21:30:00Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "climate_energy",
+      "title": "Climate Science & Energy",
+      "subtitle": "climate energy · climate earth",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "UN reports highlight accelerating land degradation while policy shifts in New York and the UK signal complex energy transitions.",
+      "editorial_headline": "Navigating the Global Climate and Energy Crisis",
+      "editorial_paragraphs": [
+        "The global landscape is facing an unprecedented convergence of ecological and policy-driven challenges. A recent UN report underscores that land degradation and desertification are advancing faster than anticipated, threatening global food security and costing the economy nearly $900 billion annually [[1]]. This environmental urgency is mirrored in the loss of biodiversity, exemplified by the formal declaration of the Eskimo curlew as the first Canadian bird species to go extinct in over a century [[3]].",
+        "Policy responses remain fragmented as governments grapple with the socio-economic realities of the clean energy transition. In New York City, efforts to make electricity affordable for vulnerable households are central to the municipal agenda [[2]], while in the United Kingdom, the new ten-year plan attempts to balance national security with climate and nature goals [[5]]. These initiatives reflect the broader tension between urgent decarbonization and the immediate needs of populations facing rising energy costs.",
+        "The intersection of climate change and local health is further complicated by political intervention. The Trump administration's recent decision to keep a Minnesota coal plant operational highlights the persistent friction between federal energy policy and local clean energy transitions [[6]]. As Indigenous communities continue to partner with scientists to track climate-linked diseases in wildlife, the necessity for a cohesive, science-based approach to planetary resilience becomes increasingly clear [[4]]."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "81c4cd4c2b11",
+          "title": "UN land report: Five key takeaways for climate, food, nature and people",
+          "box_headline": "UN Report: Land Degradation Accelerates",
+          "source": "Carbon Brief",
+          "domain": "climate_energy",
+          "url": "https://www.carbonbrief.org/un-land-report-five-key-takeaways-for-climate-food-nature-and-people",
+          "rss_summary": "Land degradation and desertification pose a “grave and immediate threat” to people and nature, according to a new UN report. The third edition of the global land outlook says that, since the last report in 2022, the trends of land degradation and drought are “more sobering” and “advancing faster than anticipated”. It notes that the Earth’s degraded land area is expanding at a rate of at least 100m hectares each year due to climate change, land conversion for agriculture, wildfires and unsustainable land use. Land degradation, desertification and drought cost the global economy an estimated $878bn per year, says the report. Trillions of calories are lost annually as a result of diminished crop yields due to land degradation, it adds.",
+          "short_hook": "Land degradation now costs $878 billion annually, with degraded areas expanding by 100 million hectares each year.",
+          "summary_paragraphs": [
+            "The third edition of the UN's Global Land Outlook presents a sobering assessment of the planet's health. Since 2022, trends in land degradation and drought have accelerated, posing a grave threat to both human populations and natural ecosystems.",
+            "Driven by climate change, unsustainable agricultural practices, and wildfires, the expansion of degraded land is outpacing previous projections. The economic impact is profound, with trillions of calories lost annually due to diminished crop yields, further destabilizing global food systems.",
+            "This report serves as a critical call to action. Addressing desertification requires immediate, coordinated efforts to reform land use and prioritize restoration, as the current trajectory threatens the long-term viability of the communities and nature that depend on healthy soil."
+          ],
+          "word_count": 117,
+          "corroborating_sources": [
+            {
+              "source": "Reuters",
+              "title": "Five takeaways: How the US has fared in the age of heat storms",
+              "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxOT2JTVUNSWjE3MEdyY3YwaU0zbkszNmdTNFNBSldMd3dqdjVWTXB3VGpTZXI1cTIwU2MxMnBrRXoxYy1VNjE2NlREYUdxOUVyN0FJcG1GbXB4Qlp6WXFDT3h6S1lIS1d4Xzc2U1BzNVhKU0c1cVdPUTlQUVRJTUt3WWtoY1djc3M0a3ZRcXhB?oc=5"
+            },
+            {
+              "source": "The Guardian",
+              "title": "Five key tax talking points before next week’s budget",
+              "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQRlliaGs5SEh1c3RhbGxONWZyRzluVzRGUno5bnpQb1RyMmR1bEVEcHFfZHFDby1VWFBQZk4tbGxNa1RScE5DcmpJdXk1SzVLQ09rZ2E3WjFNNjcxdDZYbUFTMXdqZllyS2J0Mnl2R0xfbThYNnlWbDRiMHhtQ1ZTZU92U3A4Ul9lMkE1cVh1bDJTOXl2WjJfcA?oc=5"
+            },
+            {
+              "source": "CNBC",
+              "title": "Five takeaways from the Trump-Xi summit in Beijing so far",
+              "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPMy1PRXJkbVY3eDNsSThmT3J5MzN6U0o0a1hpc3ZtSmJ5V0VjRm0yekxneVpzWHNyZWU0UnVRc2NRYTZlTlpDY2pNZUhRWHkzbWRWY1luMzFFd1E4SzNLaHN5VlBvdWJqdjhEa01IMm1KaG5QckhJUGQ5WlFRZ3BwakNpZHgwVGx5LWN5dFRqYkZUQnk2aTdkY0tXckxJLXJTY3BNMjhhQ3JPTVFsT19KdFl30gG3AUFVX3lxTE5OWWhXTnJ5ZFk5bzRGcE9xREpVcE5EVDJkM3hCNF9zVnpXNENZWk9KeHdmNFA2ZlVvdmVjMExfX0JCRDZPcDNkdEh6OWFzSVM2aTJIN2xRYU91NU5iQUMxOE5sOFVDNkJMZVF3R3BHdmZfaHhPV1liUTNudlI3QzFweGU1dGdJU1MzNXNSemVsR21DVHBxTXpHUzM4eTdGY1dvR2NqRnVFYUZWUkxPZFVVb2RzUFB2cw?oc=5"
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-10T06:00:00Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (Carbon Brief)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "913e2d4cdda8",
+          "title": "Making New York City’s Clean Energy Transition Affordable for All",
+          "box_headline": "Affordability in NYC's Energy Transition",
+          "source": "Inside Climate News",
+          "domain": "climate_earth",
+          "url": "https://insideclimatenews.org/news/23122026/making-new-york-citys-clean-energy-transition-affordable-for-all/",
+          "rss_summary": "New Yorkers pay some of the highest electricity prices in the country. As climate change intensifies cooling needs and winter brings increased demand for heating, many households struggle to afford the energy required to keep their homes at safe temperatures. This summer, Mayor Zohran Mamdani appointed Annel Hernandez as New York City’s first public utility […]",
+          "short_hook": "New York City appoints its first public utility advocate to address the rising energy costs burdening vulnerable households.",
+          "summary_paragraphs": [
+            "New Yorkers currently face some of the highest electricity prices in the United States. As climate change increases demand for both heating and cooling, low-income households are increasingly struggling to maintain safe living conditions.",
+            "In response to this crisis, Mayor Zohran Mamdani has appointed Annel Hernandez as the city’s first public utility advocate. This role is designed to prioritize consumer affordability within the broader framework of the city's clean energy transition.",
+            "The appointment signals a shift toward more inclusive climate policy. By centering the needs of residents, the city hopes to ensure that the move toward renewable energy does not exacerbate existing economic inequalities or energy poverty."
+          ],
+          "word_count": 107,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-23T09:45:00Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (Inside Climate News)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "d736c33754c9",
+          "title": "Eskimo Curlew the First Canadian Bird to Be Declared Extinct in 100 Years",
+          "box_headline": "Eskimo Curlew Declared Extinct",
+          "source": "Yale Environment 360",
+          "domain": "climate_earth",
+          "url": "https://e360.yale.edu/digest/eskimo-curlew-extinct",
+          "rss_summary": "This article was originally published by The Guardian and is reproduced here as part of the Climate Desk collaboration. The Eskimo curlew has been declared globally extinct by authorities in Canada, the first such confirmation of an extinction of a Canadian bird in more than a century. The species, which was once numbered in the hundreds of thousands and found across western Canada and Alaska, was last reliably seen in 1963 when the last known individual bird was mistakenly shot at an overwintering site in Barbados. More than half a century of searching for more Eskimo curlews since this time has proved fruitless, and Canada’s committee on the status of endangered wildlife has now declared the species extinct. The Eskimo curlew was about 1 foot in length, had mottled brown feathers, a long, curved beak, and enjoyed feasting on insects and berries on the Canadian tundra. “The deep sadness felt when declaring a species formally extinct reminds us why we must pay attention to nature and act to protect it,” said Louise Blight, coauthor of a report that outlined evidence of the species’ demise to the committee.",
+          "short_hook": "Canada confirms the extinction of the Eskimo curlew, the first such loss of a Canadian bird in over 100 years.",
+          "summary_paragraphs": [
+            "The Eskimo curlew has been officially declared globally extinct, marking a tragic milestone for Canadian wildlife. Once numbering in the hundreds of thousands, the species had not been reliably sighted since 1963, when the last known individual was lost in Barbados.",
+            "The committee on the status of endangered wildlife confirmed the extinction after decades of fruitless searching. The bird, known for its long, curved beak and migratory habits, represents a significant loss to the biodiversity of the Canadian tundra.",
+            "This declaration serves as a poignant reminder of the fragility of nature. Experts emphasize that the loss of the curlew underscores the urgent need for proactive conservation efforts to protect remaining endangered species before they reach the point of no return."
+          ],
+          "word_count": 120,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-18T06:04:00Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (Yale Environment 360)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "7330d137da73",
+          "title": "Indigenous hunters in Canada help scientists detect caribou disease, likely worsened by climate change",
+          "box_headline": "Indigenous Hunters Track Caribou Disease",
+          "source": "Mongabay",
+          "domain": "climate_earth",
+          "url": "https://news.mongabay.com/2026/12/indigenous-hunters-in-canada-help-scientists-detect-caribou-disease-likely-worsened-by-climate-change/",
+          "rss_summary": "On Sept. 11, 2023, five Inuit hunters from Kugluktuk, a community in Nunavut in Canada’s north where some 1,300 people live, knocked on the doors of the local wildlife conservation office in panic. Their primary food source, the barren-ground caribou, seemed to be in danger. In the two weeks prior, they had hunted nine caribou […]",
+          "short_hook": "Inuit hunters in Nunavut are collaborating with scientists to monitor caribou health impacted by climate-driven disease outbreaks.",
+          "summary_paragraphs": [
+            "In the northern community of Kugluktuk, Inuit hunters have become vital partners in wildlife conservation. After noticing alarming health issues in their primary food source, the barren-ground caribou, they alerted local authorities to initiate a scientific investigation.",
+            "The collaboration highlights the role of traditional ecological knowledge in detecting climate-linked threats. As warming temperatures alter northern ecosystems, the health of caribou populations is increasingly compromised, threatening both food security and cultural heritage.",
+            "This partnership demonstrates the importance of integrating local observations with formal research. By working together, hunters and scientists can better understand the impacts of climate change on Arctic wildlife and develop strategies to mitigate these emerging biological risks."
+          ],
+          "word_count": 109,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-25T04:37:44Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (Mongabay)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "f0fe6637fe90",
+          "title": "Q&A: What Andy Burnham’s UK ‘10-year plan’ means for climate, energy and nature",
+          "box_headline": "UK's 10-Year Climate Plan",
+          "source": "Carbon Brief",
+          "domain": "climate_energy",
+          "url": "https://www.carbonbrief.org/qa-what-andy-burnhams-uk-10-year-plan-means-for-climate-energy-and-nature",
+          "rss_summary": "UK prime minister Andy Burnham’s new 10-year plan says the country will “not turn away from tackling” the “national security”… The post Q&A: What Andy Burnham’s UK ‘10-year plan’ means for climate, energy and nature appeared first on Carbon Brief .",
+          "short_hook": "Prime Minister Andy Burnham outlines a new 10-year strategy balancing national security with climate and energy goals.",
+          "summary_paragraphs": [
+            "UK Prime Minister Andy Burnham has unveiled a comprehensive 10-year plan aimed at addressing the nation's climate and energy challenges. The strategy frames the transition as a matter of national security, emphasizing the need for long-term stability.",
+            "The plan covers a wide range of issues, including energy infrastructure and nature conservation. By committing to a decade of action, the government seeks to provide clarity for investors and stakeholders in the renewable energy sector.",
+            "While the details are still being analyzed, the plan represents a significant shift in UK policy. It aims to reconcile the urgent need for decarbonization with the practical realities of maintaining a secure and reliable energy supply for the country."
+          ],
+          "word_count": 113,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-17T17:56:27Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (Carbon Brief)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "281c8a94b9e7",
+          "title": "Trump keeps Minnesota coal plant open amid its clean energy transition",
+          "box_headline": "Trump Intervenes in Coal Plant Closure",
+          "source": "Canary Media",
+          "domain": "climate_energy",
+          "url": "https://www.canarymedia.com/articles/fossil-fuels/trump-keeps-minnesota-coal-plant-open",
+          "rss_summary": "For a decade, the utility Xcel Energy has been working on plans to shut down a Minnesota coal plant and replace it with clean energy and batteries. Now, days before that coal-fired facility was set to shutter, the Trump administration has ordered it to stay online. On Friday, the Department of Energy issued an …",
+          "short_hook": "The Trump administration has ordered a Minnesota coal plant to remain online, disrupting Xcel Energy's clean energy transition plans.",
+          "summary_paragraphs": [
+            "The Department of Energy has issued an order requiring a Minnesota coal-fired facility to stay operational, just days before its scheduled closure. This intervention halts Xcel Energy’s long-term plan to replace the plant with clean energy and battery storage.",
+            "The move highlights the ongoing tension between federal energy policy and the private sector's shift toward renewables. While utilities have been working for a decade to modernize their infrastructure, political mandates continue to influence the pace of the transition.",
+            "The decision has sparked debate over the role of federal oversight in local energy markets. As the industry continues to move toward a cleaner future, such interventions underscore the complex political landscape that utilities must navigate to achieve their sustainability goals."
+          ],
+          "word_count": 119,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-21T20:00:00Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "world_markets",
+      "title": "North America, Trade & Policy",
+      "subtitle": "world markets · geopolitics · education learning",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "Trade truces stabilize global markets as domestic policy challenges and infrastructure strains test North American economic resilience.",
+      "editorial_headline": "North American Stability Faces Internal Structural Tests",
+      "editorial_paragraphs": [
+        "The extension of the U.S.-China trade truce provides a temporary reprieve for supply chains, particularly regarding rare earth elements critical for energy transitions [[3]]. However, this external stability contrasts sharply with domestic volatility. In Pennsylvania, the proposed closure of Commonwealth University’s Mansfield campus highlights the systemic fragility of rural public education amidst declining enrollment and fiscal consolidation [[1]]. These localized crises reflect broader national security concerns, where internal policy and investment failures increasingly overshadow external threats [[2]].",
+        "Economic pressures are further compounded by environmental volatility, as severe winter storms paralyzed major transportation hubs across the U.S. Northeast during the holiday season [[5]]. The resulting chaos at airports like LaGuardia and JFK underscores the vulnerability of critical infrastructure to climate-driven disruptions. Meanwhile, the integration of AI into educational tools continues to challenge administrative oversight, forcing school districts into difficult choices regarding the balance between technological utility and the preservation of traditional search methodologies [[4]].",
+        "Ultimately, the intersection of trade policy, educational sustainability, and infrastructure resilience defines the current North American landscape. As institutions grapple with the limitations of their existing frameworks, the necessity for adaptive, long-term planning becomes paramount. Whether addressing the decline of rural academic hubs or the integration of emerging AI, the region must reconcile its immediate economic goals with the structural realities of a changing, often unpredictable, global environment [[1]], [[2]], [[3]]."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "8e43fb8008d3",
+          "title": "Commonwealth University’s Mansfield campus faces closure – Pennsylvania needs a plan for rural students",
+          "box_headline": "Rural Pennsylvania Education Faces Systemic Consolidation",
+          "source": "The Conversation Education",
+          "domain": "education_learning",
+          "url": "https://theconversation.com/commonwealth-universitys-mansfield-campus-faces-closure-pennsylvania-needs-a-plan-for-rural-students-297369",
+          "rss_summary": "The Board of Governors for the Pennsylvania State System of Higher Education, or PASSHE, will vote on Dec. 16, 2026, on whether to close Commonwealth University’s Mansfield campus in north-central Pennsylvania. Although the campus serves only about 1,000 students, its proposed closure raises broader questions about the future of affordable public higher education in rural Pennsylvania. The uncertainty about Mansfield comes just four years after Pennsylvania consolidated six of its 14 public universities into two in 2022. Bloomsburg, Lock Haven and Mansfield universities merged to form Commonwealth University. California, Clarion and Edinboro universities formed Pennsylvania Western University. The consolidation was a response to declining enrollment, mounting financial pressures and concerns about the system’s long-term sustainability. On Nov. 17, 2026, the PASSHE chancellor directed the Commonwealth University president to develop a plan to wind down operations at Mansfield by June 2028. If the board approves the closure, Commonwealth will retain its Bloomsburg and Lock Haven campuses.",
+          "short_hook": "The potential closure of Mansfield campus signals a precarious future for accessible, rural-focused higher education in Pennsylvania.",
+          "summary_paragraphs": [
+            "The Pennsylvania State System of Higher Education (PASSHE) is set to vote on the closure of Commonwealth University’s Mansfield campus, a decision that threatens the accessibility of public higher education in north-central Pennsylvania. This move follows a series of aggressive consolidations initiated in 2022 to combat declining enrollment and mounting financial deficits across the state system.",
+            "If approved, the wind-down of operations by June 2028 would leave the university with only its Bloomsburg and Lock Haven locations. While officials frame this as a necessary step for long-term sustainability, the reduction of local academic infrastructure raises significant questions regarding the state's commitment to serving rural populations and the viability of smaller, regional campuses in an era of fiscal austerity.",
+            "The uncertainty surrounding Mansfield reflects a broader trend of institutional contraction within public university systems. As state boards prioritize financial solvency over geographic reach, communities are left to navigate the loss of vital educational anchors. The outcome of the December 16 vote will serve as a critical bellwether for the future of public education access in rural America."
+          ],
+          "word_count": 176,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-09T13:13:31Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (The Conversation Education)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "6b7ed4d0dc4d",
+          "title": "Key Challenges for U.S. Defense and Security Policy in 2027",
+          "box_headline": "Domestic Policy Risks Define U.S. Security Outlook",
+          "source": "War on the Rocks",
+          "domain": "geopolitics",
+          "url": "https://warontherocks.com/key-challenges-for-u-s-defense-and-security-policy-in-2027/",
+          "rss_summary": "As 2027 approaches, we asked four experts to identify a major risk to U.S. national security or foreign policy in the year ahead. Strikingly, none chose an external threat. All four pointed instead to problems at home — in U.S. strategy, investment, or politics — that shape how the United States approaches the world. Read more below. Michael Horowitz Director of Perry World House and Richard Perry Professor at the University of Pennsylvania Senior Fellow for Technology and Innovation at the Council on Foreign Relations Contributing Editor at War on the Rocks A big U.S. national security challenge is whether the United States can The post Key Challenges for U.S. Defense and Security Policy in 2027 appeared first on War on the Rocks .",
+          "short_hook": "Experts identify internal political and strategic failures as the primary threats to American national security in 2027.",
+          "summary_paragraphs": [
+            "As the United States enters 2027, the focus of national security experts has shifted inward. A consensus among leading analysts suggests that the most significant risks to American foreign policy are not external adversaries, but rather domestic failures in strategy, investment, and political cohesion.",
+            "The analysis emphasizes that the efficacy of U.S. global engagement is fundamentally limited by the health of its internal systems. Whether through the lens of technological innovation or diplomatic consistency, the ability to project power abroad is inextricably linked to the capacity to manage domestic policy challenges effectively.",
+            "This perspective marks a departure from traditional threat assessments, highlighting a growing anxiety regarding the sustainability of the American model. By prioritizing internal structural integrity, policymakers may find the necessary foundation to address the complex geopolitical landscape that awaits in the coming year."
+          ],
+          "word_count": 135,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-22T19:08:45Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (War on the Rocks)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "25ca556b5ff5",
+          "title": "U.S. and China agree to extend their trade truce for 6 months",
+          "box_headline": "U.S. and China Extend Trade Truce",
+          "source": "NPR Business",
+          "domain": "world_markets",
+          "url": "https://www.npr.org/2026/12/24/nx-s1-6091110/u-s-china-extend-trade-truce",
+          "rss_summary": "The world's two largest economies agreed to keep tariff rates low and ease export restrictions, such as on China's rare earth elements that are essential to the manufacturing of products ranging from electric vehicles to fighter jets and missiles.",
+          "short_hook": "A six-month extension of the trade truce maintains current tariff levels and eases export restrictions on critical minerals.",
+          "summary_paragraphs": [
+            "The world's two largest economies have reached a significant agreement to extend their existing trade truce by six months, providing a window of stability for global markets. The deal focuses on maintaining low tariff rates and relaxing export restrictions on rare earth elements, which are essential for the production of everything from electric vehicles to advanced defense technologies.",
+            "This extension serves as a vital signal of cooperation despite ongoing systemic tensions. By securing the supply chain for critical materials, both nations aim to mitigate the risk of further economic disruption while continuing high-level negotiations regarding broader trade policy.",
+            "The move is widely viewed as a pragmatic step to prevent escalation in a volatile global environment. As talks continue through July 10, the agreement offers a temporary, yet necessary, buffer for industries reliant on stable cross-border trade and mineral access."
+          ],
+          "word_count": 139,
+          "corroborating_sources": [
+            {
+              "source": "BBC Business",
+              "title": "US and China agree to extend trade truce by six months",
+              "url": "https://www.bbc.co.uk/news/articles/cwr55m6j35r9o?at_medium=RSS&at_campaign=rss",
+              "summary": "The move comes as Trump considers tighter US chip restrictions, a move criticised by Beijing."
+            },
+            {
+              "source": "Nikkei Asia",
+              "title": "US and China extend trade truce by 6 months to July 10",
+              "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNc0Rhb2Z4TloxVk56UUtGSG1Ialk0VDdLMmcyUWdzMkF6TE83dEZ0RDhIVGMwUFJNT2NWUVpEYlZpblBlampBQzlQTS1TSTZycHI4R1hKUkJ2c3RVRUQySEdMYzNKMnBVWW1BSE1qcl9xejhELWhuZjRab2Z6bmVrZFR6QzNJMXI0S0x3eHdWMTlobTdYYjY2VUJ4ZTFWamVZVE5BT0V6QkhHeGRPMm1FZkNJMTJKcWNSRlJWLWFqZGY2RndKakRQWA?oc=5"
+            },
+            {
+              "source": "Supply Chain Dive",
+              "title": "US, China extend trade truce by six months as talks continue",
+              "url": "https://www.supplychaindive.com/news/us-china-extend-trade-truce-by-six-months-as-talks-continue/886770/",
+              "summary": "The two countries will extend the current trade truce to July 10, 2027, U.S. Treasury Secretary Scott Bessent said in a social media post."
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T06:33:05Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (NPR Business)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "fa2934400d45",
+          "title": "No AI, no search: Google’s announcement gives school districts a tough choice",
+          "box_headline": "Google AI Integration Forces School Dilemma",
+          "source": "The Conversation Education",
+          "domain": "education_learning",
+          "url": "https://theconversation.com/no-ai-no-search-googles-announcement-gives-school-districts-a-tough-choice-297990",
+          "rss_summary": "Students have long turned to Google Search to complete assignments and explore unfamiliar topics, both inside and outside the classroom. Now, the way Google presents and allows students to search for that information is changing. Starting in early 2027, Google will turn off four tools – Search, as well as the Gemini AI chatbot, Gemini Notebook and Gemini in Classroom – for all school-managed, K-12 student accounts, unless school administrators enable them. While Google frames this November 2026 update as giving school districts more control over AI, schools face a predicament, as some educators have pointed out: Search can no longer be enabled without its built-in AI features. But AI overviews typically give people concise and complete explanations to their questions, without a perceived need to necessarily continue hunting for information – even though the overviews are not always accurate. So, a district that wants to ban AI would be forced to prevent students from using Google Search altogether. Google says Search and AI are closely integrated and it does not offer a setting to turn off AI overviews while keeping Search.",
+          "short_hook": "New Google policies force schools to choose between full AI-integrated search or disabling search tools entirely for students.",
+          "summary_paragraphs": [
+            "Starting in early 2027, Google will implement a policy change for K-12 school-managed accounts that bundles its standard Search tool with Gemini AI features. Administrators will no longer be able to enable Google Search without also enabling AI overviews, creating a significant predicament for districts aiming to limit AI exposure in the classroom.",
+            "While Google presents this update as an effort to provide districts with greater control, educators argue that it effectively removes the option of using traditional, non-AI search. Because AI overviews can sometimes provide inaccurate information or discourage further inquiry, schools concerned about academic integrity or misinformation are now faced with the choice of banning Google Search entirely.",
+            "This policy shift highlights the growing friction between tech giants and educational institutions. As AI becomes deeply embedded in core search functionality, schools must navigate the trade-offs between modern digital tools and the need for controlled, reliable learning environments."
+          ],
+          "word_count": 149,
+          "corroborating_sources": [
+            {
+              "source": "The Times of India",
+              "title": "Google moves on, a month after facing backlash over its plan to turn off Search for schools that restrict",
+              "url": "https://news.google.com/rss/articles/CBMilgNBVV95cUxPM0VNNkJSajBoNmsyangwYXM5R3QwaTB6VG95bzYzRkVJNTY5MjN0ZE9ZdXFmZmdySDRYT3Jlb3BaTDY2M09kZHRLOGhJVEZDVzRJS25ELXcyX3VJdXRoZ19Vc2JZVTNvSzBKUi1FMlBoVjBvcWxVSWhVNDBkLXNNajJiYkZyNUktanFmTlBMeVlfbTA3Qy1mMmJnUlpYekVOREczMGI4bnc0MGljcWplekd3bVA0TUM3dmZ3MnVSOEpCc29mMmhRSExnaWFwYU95QWJJbjJaOXZVXzhzQjJXelpHZlR2ZC1CM2otZU9tUVJRTHlNRFE5MDZxNnJBNnliLWZtVXlnRkdKTjdadExwS3BidW9Hd3pVY2xHdGhCRHZGWjRCRWVuQ2xGM1lCQnc1Y3FpaVpjQ2lHdXpGdzlhalZzVXV2UXlXdVk1ZGNuOTk5UEp5Y09HM2pzS2tSSzkwZ1VSaVhERnJtRjlFMlJjTHpkQnZOQk1DQ2lzbjdKeG9GVDBKY2l6ZnBhdzVhcGFVZWg2Rlpn0gGbA0FVX3lxTFBfR3VnSDY1NE02TFVBX3hkbnZuLV9OdTlaOFpHNDdNVUxrbXhxd0VnYlA3dEo5Mnp2UjNOM2FXNXBhZ1dZck9yUGZiM1M5bVo4X3JnY3kwREhGYktsbm1mNnpvYTR6NXJxS3VBemVMbUR3YU1WeHlsZU5DYjVpQU1RcXN5SV85QXlKYjFjWTdNb19ZUXVidVJmc1EyMG1MdjFuRzFRUmdwdW0wT2o5TTNkUFRHOWl5djh2ZXg4VEhBdXVLT2QyWWJLWElrVk44S1lqTC1ubnZTa0J3MC1jYTFuVWxBVlJpUmszYnNhWEJnblBaVm8zUkJoWktwWW51WDU3ajlHV2lmTWM5VUZFVE5hdXZ6U183ekdhZ1NhTTEtZFhfcVh5OWoyVnNXSjZYaWxwdy1OYkVaV3lWQUlic3k4VnNDcm1TQnBpTXFkM0lBckh5M3F2TUZZLXhQTnBKZURuTEtjekYyWGl6b2Mtak5WMFhqRG9vMTFhcldTeUZwMkxuRkpNQUZMRTI4NGJfcG9RakIzX0JxNmhlcw?oc=5"
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-09T13:12:40Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (The Conversation Education)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "e340ee71c99b",
+          "title": "Storms spark US holiday travel chaos",
+          "box_headline": "Severe Weather Disrupts U.S. Holiday Travel",
+          "source": "Deutsche Welle World",
+          "domain": "geopolitics",
+          "url": "https://www.dw.com/en/storms-spark-us-holiday-travel-chaos/a-80293334?maca=en-rss-en-world-4025-xml-mrss",
+          "rss_summary": "Thousands of Christmas Eve flights were disrupted as heavy rain, winds and snow hit much of the United States on Thursday. The delays and cancellations come as more than a hundred million Americans prepare to travel over the festive season. The flight-tracking app FlightAware said 563 flights were canceled nationwide, with more than 4,400 others experiencing delays, many of them due to severe weather. In the Northeast, strong winds overnight Thursday caused flooding that grounded dozens of flights at Boston Logan, along with New York's LaGuardia, JFK and Newark airports. LaGuardia, the New York area's third-busiest airport, has seen more than a quarter of its flights canceled and delays to nearly 40% of scheduled services.",
+          "short_hook": "Heavy winter storms trigger widespread flight cancellations and delays, affecting over a hundred million holiday travelers.",
+          "summary_paragraphs": [
+            "A powerful storm system brought heavy rain, snow, and high winds to the United States on Christmas Eve, resulting in significant travel disruptions nationwide. According to FlightAware, hundreds of flights were canceled and thousands delayed, severely impacting the holiday plans of millions of Americans.",
+            "The Northeast was particularly hard hit, with strong winds and flooding grounding numerous flights at major hubs including Boston Logan, LaGuardia, JFK, and Newark. At LaGuardia, the situation was especially acute, with over a quarter of all scheduled flights canceled and nearly 40% experiencing delays.",
+            "The event underscores the susceptibility of the U.S. aviation network to extreme weather events. As climate patterns shift, the frequency and intensity of such disruptions present an ongoing challenge for transit infrastructure and passenger reliability during peak travel seasons."
+          ],
+          "word_count": 128,
+          "corroborating_sources": [
+            {
+              "source": "Phys.org Earth",
+              "title": "Wretched US weather prompts holiday travel chaos",
+              "url": "https://phys.org/news/2026-12-wretched-weather-prompts-holiday-chaos.html",
+              "summary": "A powerful winter storm threatened to disrupt holiday celebrations in the United States on Friday after heavy rain, snow and winds caused flight disruptions across the country."
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T21:31:00Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (Deutsche Welle World)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "d47f5195ec82",
+          "title": "At Year’s End, How Much Ukrainian Endurance Is Left?",
+          "box_headline": "Ukrainian Endurance at Year's End",
+          "source": "War on the Rocks",
+          "domain": "geopolitics",
+          "url": "https://warontherocks.com/at-years-end-how-much-ukrainian-endurance-is-left/",
+          "rss_summary": "Welcome to The Ukraine Compass, a weekly digest of Ukrainian commentary and analysis from across the political spectrum, only for War on the Rocks members. Each week, we bring you a curated selection of articles from Ukrainian media offering insight into how Ukrainians themselves debate the issues shaping their country.Western coverage often narrows the view to the battlefield — these pieces widen it, revealing the texture of daily life, politics, and public argument in a nation at war. The perspectives gathered here are varied, candid, and often surprising, together forming a more complete picture of Ukraine as it really is.Frontline The post At Year’s End, How Much Ukrainian Endurance Is Left? appeared first on War on the Rocks .",
+          "short_hook": "War on the Rocks explores the complex, evolving texture of daily life and public debate in wartime Ukraine.",
+          "summary_paragraphs": [
+            "As 2026 concludes, the discourse surrounding Ukraine often remains fixated on battlefield developments. However, a deeper examination of the nation reveals a more nuanced reality defined by the resilience of its citizens and the ongoing evolution of its political and social fabric.",
+            "The Ukraine Compass provides a curated look at these internal debates, moving beyond Western-centric narratives to capture the candid perspectives of Ukrainians themselves. These insights highlight the daily challenges and public arguments that define a nation enduring a prolonged conflict.",
+            "By widening the lens to include the texture of daily life, this analysis offers a more complete picture of Ukraine’s endurance. The varied voices gathered reflect a society that is not only surviving but actively grappling with the issues that will shape its future."
+          ],
+          "word_count": 126,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-21T19:15:18Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "urbanism_transit",
+      "title": "Cities, Transit & Ideas",
+      "subtitle": "urbanism transit · books essays",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "From the artistic philosophy of Joan Miró to the intersection of sports and philosophy, urban culture thrives.",
+      "editorial_headline": "Creative Stillness and Intellectual Pursuits in Cities",
+      "editorial_paragraphs": [
+        "The pursuit of meaningful work remains a cornerstone of the urban experience, echoing the sentiments of biochemist Gerty Cori and artist Joan Miró. Miró’s philosophy, which emphasizes achieving a state of 'vibrant stillness' amidst chaos, serves as a poignant reminder for the modern professional to cultivate creative tension without artificial stimulants [[1]], [[2]]. This dedication to one's craft is mirrored in the unexpected intellectual curiosities of the public, such as the surprising exchange of Kierkegaard at a hockey game [[4]].",
+        "Cities act as the primary stage for these intersections of high culture and daily life. Whether through the popularity of literary discourse or the quiet contemplation of an artist's process, urban environments foster a unique space for intellectual growth. The 2026 literary trends highlight a continued public appetite for deep, human-led content, suggesting that despite the digital noise, there remains a profound demand for authentic, curated human expression in our shared urban spaces [[3]].",
+        "Ultimately, the urban lens reveals that the 'call of one's calling' is a universal pursuit, whether expressed through the precision of an artist or the intellectual rigor of a reader. As we look toward 2027, the ability to find stillness and purpose within the metropolitan sprawl remains a vital skill for the early-career researcher and the city dweller alike [[1]], [[2]]."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "ceecb869b89b",
+          "title": "The Weather Keeper: An Illustrated Ode to Hearing the Call of Your Calling",
+          "box_headline": "Finding Happiness Through Passionate Rigor",
+          "source": "The Marginalian",
+          "domain": "books_essays",
+          "url": "https://www.themarginalian.org/2026/12/19/the-weather-keeper/",
+          "rss_summary": "“The love for and dedication to one’s work seems to me the basis for happiness,” the Nobel-winning biochemist Gerty Cori reflected in her short and splendid meditation on the good life. Pulsating beneath this elemental truth is the disquieting reminder that the hardest thing in life isn’t getting what you want but knowing what you want — knowing what kind of life you would like to make of your finite store of hours. This is why it is so wonderful, so strangely assuring, to encounter people who do what they do with passionate rigor, whether it is carpentry or cosmology… read article",
+          "short_hook": "Biochemist Gerty Cori’s reflections on work emphasize the necessity of knowing one’s purpose to achieve true happiness.",
+          "summary_paragraphs": [
+            "The quest for a meaningful life often hinges on the dedication one brings to their daily work. Nobel-winning biochemist Gerty Cori famously posited that love for one’s profession is the fundamental basis for happiness, a sentiment that resonates deeply in today’s fast-paced, often disorienting professional environment.",
+            "The challenge, as Cori suggests, is not merely obtaining one's desires but understanding what kind of life one wishes to construct with their finite time. This clarity is rare, making the sight of individuals working with passionate rigor—whether in the sciences or the manual arts—a source of profound assurance.",
+            "By aligning one's labor with a deeper sense of purpose, individuals can navigate the complexities of their careers with greater intention. This pursuit of excellence, grounded in genuine interest, remains a timeless strategy for achieving fulfillment amidst the demands of modern life."
+          ],
+          "word_count": 137,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-20T02:24:23Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (The Marginalian)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "391be184a151",
+          "title": "I Work Like a Gardener: Artist Joan Miró on the Proper Pace for Creative Work",
+          "box_headline": "Joan Miró on Creative Stillness",
+          "source": "The Marginalian",
+          "domain": "books_essays",
+          "url": "https://www.themarginalian.org/2026/12/20/i-work-like-a-gardener-joan-miro/",
+          "rss_summary": "“Art has something to do with the achievement of stillness in the midst of chaos,” Saul Bellow told an interviewer in 1966, “a stillness which characterizes prayer.” Few artists have captured this stillness more movingly than the Spanish painter and sculptor Joan Miró (April 20, 1893–December 25, 1983), whose masterpieces upended the conventions of visual art by giving life to a new aesthetic of vibrant stillness. One late November afternoon in 1958, the French artist, author, and art critic Yvon Taillandier sat down with sixty-five-year-old Miró for a long conversation about the artist’s creative process and his philosophy on art. The result was Miró: I Work Like a Gardener (public library) — a beautiful bilingual volume in French and English, published as a limited edition of 75 copies in 1964. This out-of-print treasure remains the most direct and comprehensive record of Miró’s ideas on art. By nature I am tragic and taciturn. In my youth I passed through periods of profound sadness. The thing I consciously seek is tension in spirit. But in my opinion it is essential not to provoke this tension by chemical means, such as drink or drugs. The atmosphere propitious to this tension, I find in poetry, music, architecture — Gaudi, for example, is terrific —, in my daily walk, in certain [sounds]: the [sound] of horses in the country, the creaking of wooden cartwheels, footsteps, cries in the night, crickets.",
+          "short_hook": "Artist Joan Miró’s philosophy of 'vibrant stillness' offers a blueprint for maintaining creative tension without chemical intervention.",
+          "summary_paragraphs": [
+            "In a 1958 conversation with critic Yvon Taillandier, the Spanish artist Joan Miró articulated a philosophy of art centered on the achievement of stillness within chaos. Miró, known for his revolutionary aesthetic, emphasized that this state of mind was essential for his creative process, drawing inspiration from poetry, architecture, and the natural environment.",
+            "Miró explicitly rejected the use of drugs or alcohol to provoke creative tension, arguing instead for a natural atmosphere conducive to introspection. His approach, described as working 'like a gardener,' highlights the importance of patience, rhythm, and a deep connection to one's surroundings in the pursuit of artistic mastery.",
+            "This perspective remains a vital lesson for those seeking to maintain mental clarity and creative output. By finding inspiration in the mundane and the architectural, Miró demonstrated that a disciplined, quiet approach to work can yield masterpieces that defy convention and stand the test of time."
+          ],
+          "word_count": 148,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-20T23:08:47Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (The Marginalian)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "4b063cc4fb54",
+          "title": "The Most Popular Lit Hub Stories of 2026",
+          "box_headline": "Literary Hub’s Most Popular 2026 Stories",
+          "source": "Literary Hub",
+          "domain": "books_essays",
+          "url": "https://lithub.com/the-most-popular-lit-hub-stories-of-2026/",
+          "rss_summary": "Every year, Literary Hub publishes thousands of free articles—features, blog posts, reading lists, excerpts, essays, fiction, nonfiction, and poetry—all written, edited, and formatted by humans. Here are the ones you loved (or at least clicked on) the most in 2026. (And if you’d like to make sure you can click more in 2027, please consider becoming a Lit Hub member.) Emily Temple is the managing editor at Lit Hub. Her first novel, The Lightness, was published by William Morrow/HarperCollins in June 2020. You can buy it here. If you buy books linked on our site, Lit Hub may earn a commission from Bookshop.org, whose fees support independent bookstores.",
+          "short_hook": "Human-curated content remains a dominant force in the literary world, as readers continue to favor authentic storytelling.",
+          "summary_paragraphs": [
+            "Literary Hub’s 2026 retrospective highlights the enduring power of human-written and edited content. Despite the rapid rise of automated media, the most clicked-on stories of the year were those crafted by human hands, ranging from essays and fiction to deep-dive nonfiction features.",
+            "This trend suggests a significant public preference for the nuance and perspective that only human authors can provide. As the literary community looks toward 2027, the success of these stories serves as a reminder of the value of independent, human-centric publishing in a digital landscape.",
+            "Readers are encouraged to support these platforms, ensuring that the ecosystem of independent bookstores and human-led literary criticism continues to thrive. The popularity of these pieces reaffirms that storytelling remains a deeply human endeavor, essential for connection and intellectual exploration."
+          ],
+          "word_count": 127,
+          "corroborating_sources": [
+            {
+              "source": "Yale Environment 360",
+              "title": "Our Most-Read Stories of 2026",
+              "url": "https://e360.yale.edu/digest/most-read-2026",
+              "summary": "This year, Yale Environment 360 brought you insights and analysis from leading environmental writers and on-the-ground reporting from across the globe, from the Canadian Arctic to the shores of Lake Victoria in Africa to war-scarred Ukraine. Here are our most-read stories of 2026. Read more on E360 →"
+            }
+          ],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-22T08:50:34Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (Literary Hub)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "bbd61eec368d",
+          "title": "Calgary Flames goalie Devin Cooley traded a puck for some Kierkegaard.",
+          "box_headline": "Hockey and Kierkegaard: An Unexpected Exchange",
+          "source": "Literary Hub",
+          "domain": "books_essays",
+          "url": "https://lithub.com/calgary-flames-goalie-devin-cooley-traded-a-puck-for-some-kierkegaard/",
+          "rss_summary": "There are some things I expect to see soaring through the air above a hockey rink—a slapped puck, a lobbed beer, a knocked free tooth—but a book by Kierkegaard was not one of them. But that’s exactly what happened over the weekend, when a copy of Danish philosopher Søren Kierkegaard’s Fear and Trembling got tossed over the plexiglass to goalie Devin Cooley, in exchange for a puck. Is this a fair trade? If you’re a hockey fan, definitely—though if you’re the type of person who is bringing Kierkegaard to read during an NHL game, you might feel some regret when you have nothing to read on the ride home. But props for pulling up to the hockey game with Danish philosophy. That’s my kind of partying. It does seem like a fitting book to trade with a goalie. Fear and Trembling is Kierkegaard’s book on the Binding of Isaac, where the philosopher grapples with the mental state of Abraham while he is on his way to sacrifice his own son, Isaac, at the behest of God. Kierkegaard, writing under a pseudonym, decides that faith is the only explanation for why Abraham would put his duty to God before his duty to family, and then be able to return to normal life afterwards. A period of intensely introspective waiting before a moment of consequential action, where decisions will be made that once committed to, can’t be undone? That’s goalie life, baby.",
+          "short_hook": "A Calgary Flames goalie trades a puck for a copy of Kierkegaard, bridging the gap between sports and philosophy.",
+          "summary_paragraphs": [
+            "In an unusual display of intellectual curiosity at a professional hockey game, goalie Devin Cooley traded a game puck for a copy of Søren Kierkegaard’s 'Fear and Trembling.' The moment, which occurred over the plexiglass, captured the attention of fans and observers alike.",
+            "Kierkegaard’s work, which explores the existential weight of faith and the internal struggle of Abraham, provides a surprisingly fitting thematic parallel to the high-pressure, introspective nature of goaltending. The exchange highlights the diverse interests of modern athletes and the potential for philosophy to find a home in the most unexpected arenas.",
+            "This lighthearted yet profound moment serves as a reminder that intellectual pursuits are not confined to the library or the classroom. Whether on the ice or in the stands, the intersection of high culture and popular entertainment continues to surprise and inspire."
+          ],
+          "word_count": 136,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-22T19:29:52Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (Literary Hub)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "6c7247dea811",
+          "title": "Jenny Turner: Eyeball to Eyeball",
+          "box_headline": "Jenny Turner: Eyeball to Eyeball",
+          "source": "London Review of Books",
+          "domain": "books_essays",
+          "url": "https://www.lrb.co.uk/the-paper/v48/n23/jenny-turner/eyeball-to-eyeball",
+          "rss_summary": "Berger’s charm was legendary, and his hospitality: rootle as I do in acknowledgments and footnotes, and you’ll often find a bit about dropping in at Quincy for a glass or two of gnôle. Except that…",
+          "short_hook": "A reflection on the legendary charm and hospitality of John Berger, captured through his personal acknowledgments and footnotes.",
+          "summary_paragraphs": [
+            "Jenny Turner explores the enduring legacy of John Berger, focusing on his legendary personal warmth and the hospitality he extended to those who delved into his work."
+          ],
+          "word_count": 27,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "is_wire_only": true,
+          "content_type": "article",
+          "published_at": "2026-12-11T00:00:00Z",
+          "why_selected": "Matched Grad Student (AI & Climate) beat (London Review of Books)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "58e697824bd4",
+          "title": "Mimi Jiang: Short Cuts",
+          "box_headline": "Mimi Jiang: Short Cuts",
+          "source": "London Review of Books",
+          "domain": "books_essays",
+          "url": "https://www.lrb.co.uk/the-paper/v48/n23/mimi-jiang/short-cuts",
+          "rss_summary": "Jensen Huang​ is really popular in China. The story of his affair with Alice Huang, who has been accused of having ties to Chinese intelligence, hasn’t led to condemnation; indeed, most commentators have been indulgent…",
+          "short_hook": "An examination of the public perception of Jensen Huang in China amidst complex allegations of intelligence ties.",
+          "summary_paragraphs": [
+            "Mimi Jiang analyzes the surprising popularity of Jensen Huang in China, noting that allegations regarding intelligence ties have done little to diminish his standing."
+          ],
+          "word_count": 24,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "is_wire_only": true,
+          "content_type": "article",
+          "published_at": "2026-12-11T00:00:00Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    }
+  ],
+  "llm_enhanced": true,
+  "llm_call_count": 3
+}

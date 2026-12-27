@@ -2,180 +2,819 @@
   "schema_version": 4,
   "demo_id": "fintech-pm",
   "is_demo": true,
-  "date": "2026-12-25",
-  "date_display": "Friday, December 25, 2026",
+  "date": "2026-12-26",
+  "date_display": "Saturday, December 26, 2026",
   "title": "The Morning Gazette",
-  "motto": "Calm, Finite & Personal — Sample Edition",
+  "motto": "Calm, Finite & Personal — Daily Sample Edition",
   "reader_name": "Priya Deshmukh",
   "edition_label": "Fintech Payments PM · New York / Mumbai",
   "weather": {
     "location": "New York, NY",
-    "unit_symbol": "°F",
-    "current_temp": 37,
-    "feels_like": 31,
-    "high": 42,
-    "low": 29,
+    "unit_symbol": "°C",
+    "current_temp": 16,
+    "feels_like": 15,
+    "high": 20,
+    "low": 11,
     "condition": "Clear Skies",
     "icon": "sun",
-    "precip_pct": 0,
+    "precip_pct": 10,
     "forecast": []
   },
   "secondary_weather": {
     "location": "Mumbai, IN",
     "unit_symbol": "°C",
-    "current_temp": 29,
-    "feels_like": 31,
-    "high": 32,
-    "low": 23,
-    "condition": "Warm & Hazy",
+    "current_temp": 22,
+    "feels_like": 22,
+    "high": 26,
+    "low": 17,
+    "condition": "Partly Cloudy",
     "icon": "partly_cloudy",
-    "precip_pct": 5,
+    "precip_pct": 15,
     "forecast": []
   },
   "stock_quotes": [
-    { "symbol": "V", "label": "Visa", "price": "$314.80", "change_pct": "+0.9%", "is_up": true },
-    { "symbol": "MA", "label": "Mastercard", "price": "$528.10", "change_pct": "+1.1%", "is_up": true },
-    { "symbol": "JPM", "label": "JPMorgan", "price": "$244.30", "change_pct": "+0.7%", "is_up": true },
-    { "symbol": "COIN", "label": "Coinbase", "price": "$268.50", "change_pct": "+2.4%", "is_up": true }
+    {
+      "symbol": "V",
+      "label": "V",
+      "price": "$447.41",
+      "change_pct": "+1.51%",
+      "is_up": true
+    },
+    {
+      "symbol": "MA",
+      "label": "MA",
+      "price": "$685.49",
+      "change_pct": "+1.80%",
+      "is_up": true
+    },
+    {
+      "symbol": "JPM",
+      "label": "JPM",
+      "price": "$311.50",
+      "change_pct": "+0.81%",
+      "is_up": true
+    },
+    {
+      "symbol": "^GSPC",
+      "label": "^GSPC",
+      "price": "7,431",
+      "change_pct": "+0.71%",
+      "is_up": true
+    },
+    {
+      "symbol": "^NSEI",
+      "label": "^NSEI",
+      "price": "25,280",
+      "change_pct": "-0.96%",
+      "is_up": false
+    }
   ],
   "editors_brief": {
-    "headline": "Instant Treasury Settlement, UPI Cross-Border Corridors & Interchange Pressure Reshape Payments Product Roadmaps",
+    "headline": "Liquidity, Geopolitics, and the Fragility of Global Settlement",
+    "body": "As 2026 draws to a close, the $181.6 trillion household wealth peak masks a tightening liquidity environment that demands rigorous treasury oversight [[finance_investing:1]]. While equity markets maintain their bullish posture, the Bipartisan American Affordability and Jobs Act signals a seismic shift in capital allocation, forcing a recalibration of domestic supply chain strategies [[finance_investing:3]]. For those managing real-time settlement rails, the SEC’s push to streamline securities loan reporting is not merely administrative; it is a vital attempt to reduce market friction before January’s CPI data tests the sustainability of current consumption patterns [[finance_investing:2], [finance_investing:5]]. The digital infrastructure underpinning these high-frequency environments remains precariously balanced. Recent RPKI certificate renewals, which inadvertently crippled BGP routing, serve as a stark reminder that the global internet architecture is only as robust as its weakest automated defense [[tech_ai:4]]. This technical vulnerability coincides with a volatile geopolitical landscape where the US-China trade truce offers only a temporary reprieve from deeper systemic risks [[world_markets:1]]. As firms adopt AI-driven WAF solutions to neutralize multi-stage campaigns, the convergence of automated security and corporate 'superuser' strategies highlights the high stakes of maintaining transactional integrity in an era of persistent digital surveillance [[tech_ai:2], [tech_ai:5]]. The year-end mood is equally tempered by regional instability, as tensions between India and Pakistan threaten to disrupt vital transit corridors, casting a shadow over the subcontinent’s economic outlook [[world_markets:2]]. In the sporting world, the rain-shortened Boxing Day Test serves as a metaphor for a year defined by structural stagnation, where infrastructure projects in major hubs like Mumbai and New York face severe budgetary headwinds [[urbanism_transit:2], [urbanism_transit:5]]. Ultimately, the intersection of individual resilience—exemplified by Kyle Jamieson’s milestone—and macroeconomic malaise defines the transition into 2027 [[urbanism_transit:1]].",
     "paragraphs": [
-      "For a payments and treasury PM in New York, the margin compression story is shifting from card swipe fees to overnight settlement float. Mid-market CFOs are moving B2B invoice volume onto real-time FedNow and regulated tokenized-dollar rails to cut 48-hour clearing lockups [[finance_investing:1]], while card networks race to bundle fraud-scoring APIs to defend take rates [[finance_investing:2]].",
-      "On your Mumbai corridor radar, India's NPCI expanded bilateral instant-settlement pilots across two additional diaspora remittance corridors, squeezing legacy correspondent-banking FX spreads below 35 basis points [[world_markets:1]]. Meanwhile, Federal Reserve reverse-repo balances are signaling tighter front-end money-market liquidity heading into Q1 tax season [[world_markets:2]].",
-      "Outside fintech, a deep look at 19th-century telegraph clearinghouses offers a sharp historical reminder of why distribution networks—not just faster pipes—capture durable economic rent [[finance_investing:3]]."
+      "As 2026 draws to a close, the $181.6 trillion household wealth peak masks a tightening liquidity environment that demands rigorous treasury oversight [[finance_investing:1]]. While equity markets maintain their bullish posture, the Bipartisan American Affordability and Jobs Act signals a seismic shift in capital allocation, forcing a recalibration of domestic supply chain strategies [[finance_investing:3]]. For those managing real-time settlement rails, the SEC’s push to streamline securities loan reporting is not merely administrative; it is a vital attempt to reduce market friction before January’s CPI data tests the sustainability of current consumption patterns [[finance_investing:2], [finance_investing:5]].",
+      "The digital infrastructure underpinning these high-frequency environments remains precariously balanced. Recent RPKI certificate renewals, which inadvertently crippled BGP routing, serve as a stark reminder that the global internet architecture is only as robust as its weakest automated defense [[tech_ai:4]]. This technical vulnerability coincides with a volatile geopolitical landscape where the US-China trade truce offers only a temporary reprieve from deeper systemic risks [[world_markets:1]]. As firms adopt AI-driven WAF solutions to neutralize multi-stage campaigns, the convergence of automated security and corporate 'superuser' strategies highlights the high stakes of maintaining transactional integrity in an era of persistent digital surveillance [[tech_ai:2], [tech_ai:5]].",
+      "The year-end mood is equally tempered by regional instability, as tensions between India and Pakistan threaten to disrupt vital transit corridors, casting a shadow over the subcontinent’s economic outlook [[world_markets:2]]. In the sporting world, the rain-shortened Boxing Day Test serves as a metaphor for a year defined by structural stagnation, where infrastructure projects in major hubs like Mumbai and New York face severe budgetary headwinds [[urbanism_transit:2], [urbanism_transit:5]]. Ultimately, the intersection of individual resilience—exemplified by Kyle Jamieson’s milestone—and macroeconomic malaise defines the transition into 2027 [[urbanism_transit:1]]."
     ]
   },
   "sections": [
     {
       "slug": "finance_investing",
-      "title": "Payments, Rails & Fintech",
-      "subtitle": "finance_investing · clearing, treasury & card networks",
-      "hub_teaser": "Real-time B2B treasury settlement, card-network fraud APIs, and clearinghouse history.",
-      "editorial_headline": "Float Is Shrinking Faster Than Interchange Fees",
-      "editorial_paragraphs": [
-        "Corporate treasurers are adopting instant settlement rails not for speed alone, but to eliminate weekend working-capital drag [[1]].",
-        "Legacy card networks are responding by turning identity and chargeback telemetry into standalone SaaS margins [[2]]. Outside the fintech bubble, telegraph clearinghouse archives show how standard-setting bodies outlast individual rail builders [[3]]."
-      ],
+      "title": "Payments, Markets & Fed/RBI",
+      "subtitle": "finance investing · economics macro",
       "kind": "news",
       "stories_limit": 6,
+      "hub_teaser": "Household net worth surges to record highs as legislative shifts in energy permitting signal a new industrial trajectory.",
+      "editorial_headline": "Capital Accumulation and the New Industrial Policy",
+      "editorial_paragraphs": [
+        "The Federal Reserve’s latest Flow of Funds report confirms a robust $6.1 trillion expansion in household net worth, reaching a staggering $181.6 trillion [[1]]. While equity markets fueled this growth, the underlying leverage remains a point of scrutiny for treasury professionals monitoring liquidity. As the market pivots toward the new year, attention shifts to the Bipartisan American Affordability and Jobs Act, which promises to reshape energy infrastructure and capital allocation across the domestic supply chain [[3]].",
+        "Strategic planning for the coming quarter must account for these macroeconomic tailwinds alongside impending regulatory adjustments. The SEC’s proposal to streamline securities loan reporting reflects a broader administrative push to reduce market friction [[5]]. Meanwhile, the upcoming release of December CPI and retail sales data will provide the necessary clarity on whether current consumption patterns can sustain this momentum, particularly as mortgage debt growth continues to track alongside broader household obligations [[1]], [[2]].",
+        "Ultimately, the intersection of fiscal policy and market regulation suggests a period of transition. While general academic journals continue to facilitate cross-disciplinary knowledge diffusion, the practical application remains focused on tangible infrastructure and reporting efficiency [[4]]. Investors should look beyond domestic metrics to understand how these structural changes in permitting and disclosure will influence long-term asset pricing and sector-specific risk profiles in the months ahead [[3]], [[6]]."
+      ],
       "articles": [
         {
           "index": 1,
-          "uid": "fintech-1",
-          "title": "Mid-Market Treasuries Shift B2B Invoice Settlement Onto Real-Time Rails",
-          "box_headline": "B2B Treasuries Move to Instant Settlement",
-          "source": "Bloomberg Odd Lots",
-          "url": "https://www.bloomberg.com/oddlots",
+          "uid": "6158eeb93608",
+          "title": "Fed's Flow of Funds: Household Net Worth Increased $6.1 Trillion in Q3",
+          "box_headline": "Household Wealth Reaches Historic $181.6 Trillion Peak",
+          "source": "Calculated Risk",
           "domain": "finance_investing",
-          "published": "2026-12-25",
+          "url": "http://www.calculatedriskblog.com/2026/01/feds-flow-of-funds-household-net-worth.html",
+          "rss_summary": "The Federal Reserve released the Q3 2025 Flow of Funds report today: Financial Accounts of the United States . The net worth of households and nonprofits rose to $181.6 trillion during the third quarter of 2025. The value of directly and indirectly held corporate equities increased $5.5 trillion and the value of real estate decreased $0.3 trillion. ... Household debt increased 4.1 percent at an annual rate in the third quarter of 2025. Consumer credit grew at an annual rate of 2.3 percent, while mortgage debt (excluding charge-offs) grew at an annual rate of 3.2 percent. Click on graph for larger image. The first graph shows Households and Nonprofit net worth as a percent of GDP. Net worth increased $6.1 trillion in Q3. As a percent of GDP, net worth increased in Q3 but is still below the peak in 2021. This includes real estate and financial assets (stocks, bonds, pension reserves, deposits, etc.) net of liabilities (mostly mortgages). Note that this does NOT include public debt obligations. The second graph shows homeowner percent equity since 1952. Household percent equity (as measured by the Fed) collapsed when house prices fell sharply in 2007 and 2008. In Q3 2025, household percent equity (of household real estate) was at 71.6% - down from 72.0% in Q2, 2025 Note: This includes households with no mortgage debt. The third graph shows household real estate assets and mortgage debt as a percent of GDP. Mortgage…",
+          "short_hook": "Record equity gains drive net worth higher, though rising consumer debt and mortgage obligations warrant careful liquidity monitoring.",
           "summary_paragraphs": [
-            "Corporate finance teams are routing recurring vendor payouts through instant bank-to-bank and regulated stablecoin rails to reclaim two days of working capital.",
-            "The shift forces payment facilitators to monetize reconciliation software and FX hedging rather than resting on settlement float."
+            "The Federal Reserve’s Q3 2025 report reveals a significant $6.1 trillion increase in household and nonprofit net worth, bringing the total to $181.6 trillion. This expansion was primarily driven by a $5.5 trillion surge in directly and indirectly held corporate equities, which offset a minor decline in real estate valuations.",
+            "Despite the headline growth, household debt continues to climb at an annual rate of 4.1 percent. Consumer credit and mortgage debt remain active, with homeowner equity settling at 71.6 percent. This data underscores a complex balance sheet environment where asset appreciation is currently outpacing the accumulation of liabilities.",
+            "Treasury professionals should note that while net worth as a percentage of GDP has improved, it remains below 2021 peaks. The continued growth in debt obligations suggests that while the household sector remains resilient, the sustainability of this leverage in a fluctuating interest rate environment remains a critical variable for future liquidity planning."
           ],
-          "key_takeaway": "Instant settlement compresses float revenue and pushes fintech value capture toward treasury workflow automation.",
-          "why_selected": "Directly impacts your B2B treasury and instant-settlement product roadmap."
+          "word_count": 151,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-01-09T18:12:00.001000Z",
+          "why_selected": "Matched Fintech Payments PM beat (Calculated Risk)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
         },
         {
           "index": 2,
-          "uid": "fintech-2",
-          "title": "Card Networks Push Value-Added Fraud & Tokenization APIs as Interchange Faces Caps",
-          "box_headline": "Networks Defend Margins With Fraud APIs",
-          "source": "Financial Times",
-          "url": "https://www.ft.com/",
+          "uid": "2244ce74bdc9",
+          "title": "Schedule for Week of January 11, 2026",
+          "box_headline": "January Economic Calendar Sets Policy Tone",
+          "source": "Calculated Risk",
           "domain": "finance_investing",
-          "published": "2026-12-25",
+          "url": "http://www.calculatedriskblog.com/2026/01/schedule-for-week-of-january-11-2026.html",
+          "rss_summary": "The key reports this week are December CPI, Existing Home Sales and November Retail Sales. Also, New Home Sales for September and October will be released. For manufacturing, the December Industrial Production report and the January New York and Philly Fed manufacturing surveys will be released. ----- Monday, January 12th ----- No major economic releases scheduled. ----- Tuesday, January 13th ----- 6:00 AM: NFIB Small Business Optimism Index for December. 8:30 AM: The Consumer Price Index for December from the BLS. The consensus is for 0.3% increase in CPI, and a 0.3% increase in core CPI. The consensus is for CPI to be up 2.7% year-over-year and core CPI to be up 2.7% YoY. 10:00 AM: New Home Sales for September and October from the Census Bureau. This graph shows New Home Sales since 1963 through August 2025. The dashed line is the sales rate for August. The consensus is for 714 thousand SAAR for October. ----- Wednesday, January 14th ----- 7:00 AM ET: The Mortgage Bankers Association (MBA) will release the results for the mortgage purchase applications index . This will be two weeks of data. 8:30 AM ET: The Producer Price Index for December from the BLS. The consensus is for a 0.3% increase in PPI, and a 0.2% increase in core PPI. 8:30 AM: Retail sales for November is scheduled to be released. The consensus is for a 0.4% increase in retail sales. This graph shows retail…",
+          "short_hook": "Markets brace for December CPI and retail sales data as the first major economic indicators of 2026 arrive.",
           "summary_paragraphs": [
-            "With merchant routing rules tightening in both the US and EU, network value-added services now account for over a third of incremental net revenue growth.",
-            "Issuers and fintech PMs are bundling biometric passkey checkout to lift authorization rates by 140 bps."
+            "The economic calendar for the week of January 11, 2026, is dominated by key inflation and consumer spending metrics. Investors are closely watching the December Consumer Price Index, with consensus estimates pointing toward a 2.7 percent year-over-year increase in both headline and core CPI, signaling persistent price pressures.",
+            "Beyond inflation, the market will digest New Home Sales data for September and October, alongside the Producer Price Index. These releases, coupled with the New York and Philly Fed manufacturing surveys, will provide a comprehensive look at the health of the industrial and residential sectors as the new year begins.",
+            "With no major releases scheduled for Monday, the week’s activity will accelerate quickly on Tuesday. Treasury and payments professionals should prepare for volatility, as these indicators will likely inform the Federal Reserve’s near-term stance on interest rates and broader monetary policy."
           ],
-          "key_takeaway": "Authorization-rate lift and fraud tooling are replacing pure swipe-fee arbitrage.",
-          "why_selected": "Tracks Visa/Mastercard interchange pressure and checkout authorization economics."
+          "word_count": 139,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-01-10T13:11:00.050000Z",
+          "why_selected": "Matched Fintech Payments PM beat (Calculated Risk)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
         },
         {
           "index": 3,
-          "uid": "fintech-3",
-          "title": "Outside Your Bubble: How 1870s Telegraph Clearinghouses Invented Modern Netting",
-          "box_headline": "1870s Telegraph Clearinghouses & Netting",
-          "source": "Works in Progress",
-          "url": "https://worksinprogress.co/",
-          "domain": "finance_investing",
-          "published": "2026-12-24",
-          "is_outside_bubble": true,
+          "uid": "ffa970202a14",
+          "title": "Who Benefits from U.S. Permitting Reform? -- by Kyle C. Meng, Ivan Rudik",
+          "box_headline": "Permitting Reform Reshapes Energy Market Expectations",
+          "source": "NBER Working Papers",
+          "domain": "economics_macro",
+          "url": "https://www.nber.org/papers/w36147#fromrss",
+          "rss_summary": "The Bipartisan American Affordability and Jobs Act of 2026 (BAAJA) aims to accelerate U.S. energy infrastructure through sweeping reforms to federal permitting. The breadth and complexity of these reforms make their net energy and climate con-sequences difficult to assess. This study estimates BAAJA’s impact across the energy supply chain as revealed by market expectations. Using prediction and stock market prices, we estimate the winners and losers of BAAJA among U.S. publicly listed firms. We find BAAJA increases the value of utilities, power generators, power equipment and construction firms, and data center firms. It also increases the value of renew-able power generators while lowering that of upstream oil and coal producers. Our findings are consistent with BAAJA spurring electric grid expansion while benefiting renewables over oil and coal.",
+          "short_hook": "The BAAJA legislation triggers a strategic reallocation of capital, favoring grid expansion and renewables over traditional fossil fuels.",
           "summary_paragraphs": [
-            "Long before SWIFT or blockchains, Victorian telegraph operators solved multilateral settlement bottlenecks by inventing daily net-clearing books.",
-            "Their governance disputes mirror today's debates over open-banking liability and dispute resolution."
+            "The Bipartisan American Affordability and Jobs Act (BAAJA) represents a significant shift in U.S. energy strategy. By accelerating federal permitting, the act aims to modernize infrastructure, with market expectations already reflecting a clear distinction between winners and losers across the energy supply chain.",
+            "Publicly listed firms in utilities, power equipment, and data centers are expected to benefit from the increased grid expansion. Conversely, the valuation of upstream oil and coal producers is projected to decline as the policy environment increasingly favors renewable power generation and infrastructure integration.",
+            "This legislative development highlights the growing influence of policy-driven market shifts. For treasury managers, the BAAJA serves as a reminder that regulatory reform in the energy sector is now a primary driver of long-term asset value and investment risk."
           ],
-          "key_takeaway": "Governance and dispute rules—not just message latency—determine which payment rails win.",
-          "why_selected": "Outside-your-bubble historical parallel on multilateral clearing governance."
+          "word_count": 126,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "",
+          "why_selected": "Matched Fintech Payments PM beat (NBER Working Papers)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "9a06ecf6b594",
+          "title": "On the Sharing of New Knowledge through Academic Journals -- by Lorenzo Ductor, Marcel Fafchamps, Sanjeev Goyal, Fulin Guo",
+          "box_headline": "Academic Journals Drive Cross-Disciplinary Knowledge",
+          "source": "NBER Working Papers",
+          "domain": "economics_macro",
+          "url": "https://www.nber.org/papers/w36148#fromrss",
+          "rss_summary": "New ideas come from combining existing ones, so growth depends on whether knowledge reaches those who can use it. We use citation networks for two million articles in six disciplines (economics, physics, mathematics, political science, sociology and psychology) over 1970–2022 to study the role of academic journals in knowledge diffusion. We establish five novel stylized facts about the role of general vs field journals in these disciplines. One, we show that general journals exhibit greater cross-fertilization: their articles are cited by a more diverse set of fields than comparable articles in field journals. Two, we establish that, in four of these disciplines, general journals offer a badge of honor: articles are more cited than comparable articles in field journals. Three, in five disciplines, top general journals are less open to other disciplines than top field journals and they tend to be less open in disciplines with stronger consensus on which journals confer standing. Four, top general journals are more influential in other disciplines than field journals. Five, multidisciplinary journals diffuse ideas more broadly across our six disciplines than general disciplinary journals, but publication in an elite multidisciplinary journal is not viewed as a signal of quality in all disciplines.",
+          "short_hook": "Research reveals that general journals foster greater cross-fertilization of ideas, though elite multidisciplinary status remains a nuanced signal.",
+          "summary_paragraphs": [
+            "A comprehensive study of two million articles across six disciplines highlights the evolving role of academic journals in knowledge diffusion. The research establishes that general journals are more effective at cross-fertilizing ideas between disparate fields than specialized publications, acting as vital conduits for intellectual progress.",
+            "The findings suggest that while general journals often serve as a 'badge of honor' for researchers, their openness to other disciplines varies. Top general journals are frequently less open than field-specific journals, particularly in disciplines with strong consensus, yet they remain significantly more influential in shaping broader academic discourse.",
+            "For professionals tracking innovation, these stylized facts illustrate how knowledge travels. Understanding the hierarchy of academic publishing is essential for those monitoring the diffusion of new technologies and economic theories that eventually influence real-world policy and market dynamics."
+          ],
+          "word_count": 132,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "",
+          "why_selected": "Matched Fintech Payments PM beat (NBER Working Papers)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "fc285934569a",
+          "title": "SEC Proposes Amendments to Reduce Burdens and Streamline Reporting of Securities Loans, Short Positions",
+          "box_headline": "SEC Proposes Streamlined Securities Loan Reporting",
+          "source": "SEC Press Releases",
+          "domain": "finance_investing",
+          "url": "https://www.sec.gov/newsroom/press-releases/2026-131-sec-proposes-amendments-reduce-burdens-streamline-reporting-securities-loans-short-positions",
+          "rss_summary": "The Securities and Exchange Commission today proposed amendments to Exchange Act Rule 10c-1a to simplify and reduce the burdens associated with reporting information about covered securities loans to a registered national securities association (RNSA).…",
+          "short_hook": "Proposed amendments to Rule 10c-1a aim to reduce administrative burdens for firms reporting covered securities loans.",
+          "summary_paragraphs": [
+            "The Securities and Exchange Commission has proposed amendments to Exchange Act Rule 10c-1a, focusing on simplifying the reporting requirements for covered securities loans. The initiative is designed to reduce the operational burdens currently associated with submitting data to a registered national securities association.",
+            "This proposal aligns with the Commission's ongoing efforts to enhance transparency while streamlining compliance processes for market participants. By refining the reporting framework, the SEC seeks to maintain regulatory oversight without imposing unnecessary costs on firms managing securities lending portfolios.",
+            "For treasury and payments operations, these changes represent a positive shift toward more efficient reporting standards. Market participants should monitor the finalization of these rules, as they will likely influence the operational workflows for securities lending and collateral management in the coming year."
+          ],
+          "word_count": 126,
+          "corroborating_sources": [
+            {
+              "source": "Mintz",
+              "title": "SEC Proposes Executive and Director Compensation Disclosure Reform",
+              "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQZkR6OHhGV0NzaGxaempycXpRN3hVRFNSa2JUbE1Ld1M3alFBWGI3dW13UUM0b05TODVYcXlrS0pERnc1Rk1iUGhfamRlNzFtTEx5TkFYNE5nQzFxb1VwMk9pNG9rd0RFa1ZJSUJteHA3LXJ0YzFNbTJYbFNnNWZteldJUF90LTFEd3QwSWlJbnJnakZRVERubFlaTklfa2ZpdDlmQjI4c0pOemZ4UEVLTHBkUQ?oc=5"
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-11T19:00:00Z",
+          "why_selected": "Matched Fintech Payments PM beat (SEC Press Releases)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "54c2d86fc543",
+          "title": "SEC Seeks Candidates for Membership on the Investor Advisory Committee",
+          "box_headline": "SEC Seeks Investor Advisory Committee Members",
+          "source": "SEC Press Releases",
+          "domain": "finance_investing",
+          "url": "https://www.sec.gov/newsroom/press-releases/2026-130-sec-seeks-candidates-membership-investor-advisory-committee",
+          "rss_summary": "The Securities and Exchange Commission is seeking candidates for appointment as members of the SEC’s Investor Advisory Committee, established pursuant to Section 39 of the Securities Exchange Act of 1934, to help protect investors and improve…",
+          "short_hook": "The SEC is currently accepting applications for the Investor Advisory Committee to strengthen investor protection and market integrity.",
+          "summary_paragraphs": [
+            "The Securities and Exchange Commission has initiated a search for new members to serve on its Investor Advisory Committee. Established under the Securities Exchange Act of 1934, the committee plays a critical role in advising the Commission on initiatives aimed at protecting investors and promoting market efficiency.",
+            "The search process is open to qualified candidates who can provide expert perspectives on the challenges facing modern investors. The committee’s work is essential for ensuring that the SEC remains responsive to the needs of the public in an increasingly complex financial landscape.",
+            "Interested parties are encouraged to review the requirements for membership. This committee remains a vital mechanism for incorporating diverse viewpoints into the regulatory process, ultimately supporting the SEC’s mission to maintain fair and orderly markets."
+          ],
+          "word_count": 125,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-11T17:39:07Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
         }
       ]
     },
     {
       "slug": "world_markets",
-      "title": "Macro, Corridors & Liquidity",
-      "subtitle": "world_markets · Fed liquidity, India-US corridors & NYC macro",
-      "hub_teaser": "UPI diaspora corridors squeeze FX spreads; Fed front-end liquidity tightens into Q1.",
-      "editorial_headline": "Cross-Border Corridors Compress FX Spreads While Fed Liquidity Tightens",
-      "editorial_paragraphs": [
-        "Bilateral instant-payment links from India's NPCI are steadily eroding traditional remittance markups [[1]].",
-        "In New York, money-market desks are watching shrinking reverse-repo buffers ahead of Q1 corporate tax drains [[2]]."
-      ],
+      "title": "US–India Politics & Business",
+      "subtitle": "world markets · geopolitics · law policy",
       "kind": "news",
       "stories_limit": 6,
+      "hub_teaser": "US-China trade tensions ease, while regional instability in South Asia and Bangladesh creates a complex geopolitical landscape.",
+      "editorial_headline": "Geopolitical Volatility and the Trade Truce",
+      "editorial_paragraphs": [
+        "The six-month extension of the trade truce between Washington and Beijing offers a temporary reprieve for global supply chains, particularly regarding rare earth elements essential for high-tech manufacturing [[1]]. However, this stability contrasts sharply with the escalating tensions in South Asia. The diplomatic fallout between India and Pakistan, exacerbated by accusations regarding the Reko Diq project, underscores the persistent fragility of regional security and the potential for spillover effects into broader trade and transit corridors [[2]].",
+        "Simultaneously, the political situation in Bangladesh remains precarious as the expected return of Sheikh Hasina heightens domestic unrest [[3]]. These regional developments, coupled with the ongoing war in Ukraine, present a challenging environment for international security policy in 2027 [[5]]. Experts increasingly point to domestic political and strategic failures within the United States as the primary risks to its global positioning, rather than purely external threats [[6]].",
+        "As the year closes, the EFF’s push for privacy and free expression highlights the digital dimension of these geopolitical challenges [[4]]. For those navigating the intersection of cross-border payments and international politics, the current climate demands a balanced view: while trade truces provide tactical relief, the underlying geopolitical and domestic policy risks remain significant factors that will shape the global economic order throughout 2027 [[1]], [[6]]."
+      ],
       "articles": [
         {
           "index": 1,
-          "uid": "fintech-wm-1",
-          "title": "UPI Bilateral Pilots Push Diaspora Remittance FX Spreads Under 35 Basis Points",
-          "box_headline": "UPI Corridors Squeeze Remittance FX Spreads",
-          "source": "The Economist",
-          "url": "https://www.economist.com/",
+          "uid": "25ca556b5ff5",
+          "title": "U.S. and China agree to extend their trade truce for 6 months",
+          "box_headline": "US and China Extend Trade Truce",
+          "source": "NPR Business",
           "domain": "world_markets",
-          "published": "2026-12-25",
+          "url": "https://www.npr.org/2026/12/24/nx-s1-6091110/u-s-china-extend-trade-truce",
+          "rss_summary": "The world's two largest economies agreed to keep tariff rates low and ease export restrictions, such as on China's rare earth elements that are essential to the manufacturing of products ranging from electric vehicles to fighter jets and missiles.",
+          "short_hook": "A six-month extension keeps tariffs low and secures access to critical rare earth elements for global manufacturing.",
           "summary_paragraphs": [
-            "Direct central-bank-backed clearing links between Mumbai and major diaspora hubs are bypassing multi-hop correspondent banks.",
-            "Consumer fintech apps are pivoting from FX spread fees toward cross-border credit and NRE/NRO wealth products."
+            "The United States and China have reached a formal agreement to extend their trade truce for an additional six months. This development is expected to stabilize global supply chains by maintaining current tariff levels and easing export restrictions on critical components.",
+            "Central to this agreement is the continued flow of rare earth elements, which are vital for the production of electric vehicles, aerospace components, and defense technologies. The extension provides a necessary window for both nations to continue high-level talks and avoid further escalation.",
+            "For global markets, this truce offers a degree of predictability. However, the underlying competitive dynamics remain, and the six-month timeline will be closely watched by firms reliant on cross-border trade and stable export environments."
           ],
-          "key_takeaway": "Near-zero cross-border rail fees turn remittance apps into multi-product cross-border banks.",
-          "why_selected": "Connects your Mumbai roots and US-India cross-border payments focus."
+          "word_count": 118,
+          "corroborating_sources": [
+            {
+              "source": "BBC Business",
+              "title": "US and China agree to extend trade truce by six months",
+              "url": "https://www.bbc.co.uk/news/articles/cwr55m6j35r9o?at_medium=RSS&at_campaign=rss",
+              "summary": "The move comes as Trump considers tighter US chip restrictions, a move criticised by Beijing."
+            },
+            {
+              "source": "Nikkei Asia",
+              "title": "US and China extend trade truce by 6 months to July 10",
+              "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNc0Rhb2Z4TloxVk56UUtGSG1Ialk0VDdLMmcyUWdzMkF6TE83dEZ0RDhIVGMwUFJNT2NWUVpEYlZpblBlampBQzlQTS1TSTZycHI4R1hKUkJ2c3RVRUQySEdMYzNKMnBVWW1BSE1qcl9xejhELWhuZjRab2Z6bmVrZFR6QzNJMXI0S0x3eHdWMTlobTdYYjY2VUJ4ZTFWamVZVE5BT0V6QkhHeGRPMm1FZkNJMTJKcWNSRlJWLWFqZGY2RndKakRQWA?oc=5"
+            },
+            {
+              "source": "Supply Chain Dive",
+              "title": "US, China extend trade truce by six months as talks continue",
+              "url": "https://www.supplychaindive.com/news/us-china-extend-trade-truce-by-six-months-as-talks-continue/886770/",
+              "summary": "The two countries will extend the current trade truce to July 10, 2027, U.S. Treasury Secretary Scott Bessent said in a social media post."
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T06:33:05Z",
+          "why_selected": "Matched Fintech Payments PM beat (NPR Business)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
         },
         {
           "index": 2,
-          "uid": "fintech-wm-2",
-          "title": "Shrinking Fed Reverse-Repo Buffers Put Front-End Treasury Liquidity Back in Focus",
-          "box_headline": "Fed Liquidity Buffers Tighten Into Q1",
-          "source": "WSJ Markets",
-          "url": "https://www.wsj.com/",
-          "domain": "world_markets",
-          "published": "2026-12-25",
+          "uid": "821f689e89a7",
+          "title": "India and Pakistan close 2026 with old rows, new accusations",
+          "box_headline": "India-Pakistan Tensions Escalate at Year's End",
+          "source": "Deutsche Welle World",
+          "domain": "geopolitics",
+          "url": "https://www.dw.com/en/india-and-pakistan-close-2026-with-old-rows-new-accusations/a-80292177?maca=en-rss-en-world-4025-xml-mrss",
+          "rss_summary": "India and Pakistan are ending 2026 with fresh accusations, diplomatic protests and no formal dialogue to resolve the differences between the two rival nations. Pakistan recently accused New Delhi of being involved in this month's deadly attack on the Reko Diq mining project in southwestern Balochistan province. The assault killed eight people, including three foreign nationals. Pakistan’s Foreign Secretary Asim Iftikhar Ahmad said investigators had found concrete evidence of an Indian role. Pakistan's military spokesman Ahmad Sharif Chaudhry, who addressed the press conference, alleged that New Delhi had channeled millions of dollars to banned Pakistani groups through its embassy in Afghanistan. But India rejected the allegations as \"baseless,\" accusing Islamabad of deflecting attention from its own security failures.",
+          "short_hook": "Accusations regarding the Reko Diq attack have halted diplomatic progress, deepening the rift between the two nuclear-armed neighbors.",
           "summary_paragraphs": [
-            "With overnight reverse-repo balances nearing multi-year lows, treasury desks are pricing wider repo-rate volatility around quarter-end.",
-            "Fintech cash-sweep products are adjusting T-bill ladder maturities to preserve headline yields without duration mismatch."
+            "India and Pakistan are concluding 2026 with a significant breakdown in diplomatic relations. Pakistan has formally accused India of orchestrating a deadly attack on the Reko Diq mining project in Balochistan, citing evidence of financial support for banned groups.",
+            "New Delhi has categorically rejected these allegations, labeling them as baseless attempts by Islamabad to distract from internal security failures. The lack of a formal dialogue mechanism leaves little room for de-escalation in the immediate term.",
+            "This renewed friction poses risks for regional stability and cross-border transit. The ongoing war of words underscores the difficulty of maintaining peaceful relations in an environment where historical grievances and new security incidents frequently collide."
           ],
-          "key_takeaway": "Tighter front-end liquidity rewards careful cash-sweep duration management.",
-          "why_selected": "Directly informs treasury cash-sweep and money-market liquidity planning in NYC."
+          "word_count": 110,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T12:56:00Z",
+          "why_selected": "Matched Fintech Payments PM beat (Deutsche Welle World)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
         },
         {
           "index": 3,
-          "uid": "fintech-wm-3",
-          "title": "Outside Your Bubble: Why Tokyo's Private Rail Operators Built Profitable Neighborhoods First",
-          "box_headline": "How Tokyo Rail Operators Mastered Urban Housing",
-          "source": "Works in Progress",
-          "url": "https://worksinprogress.co/",
-          "domain": "world_markets",
-          "published": "2026-12-24",
-          "is_outside_bubble": true,
+          "uid": "dad6179a10fa",
+          "title": "Bangladesh braces for possible return of ex-PM Sheikh Hasina",
+          "box_headline": "Bangladesh Braces for Hasina's Return",
+          "source": "Deutsche Welle World",
+          "domain": "geopolitics",
+          "url": "https://www.dw.com/en/bangladesh-braces-for-possible-return-of-ex-pm-sheikh-hasina/a-80295739?maca=en-rss-en-world-4025-xml-mrss",
+          "rss_summary": "Bangladesh's ousted former prime minister Sheikh Hasina is expected to return to the country by Monday, her party said. The prospect of her return has galvanized thousands of her supporters, who have been rallying in her hometown, Gopalganj. After a student-led mass uprising ousted her from power and forced her to flee the country in August 2024, Hasina fled to India. She has repeatedly denied ordering the deadly crackdown during the uprising, which a UN report says killed 1,400 people. Hasina, who was sentenced to death in absentia, previously floated the idea of returning to Bangladesh on December 16. On Friday, her Awami League said in a statement that Hasina would return home through the Benapole crossing on the India-Bangladesh border on the morning of December 28. Her return, which has been mooted for weeks, has heightened tensions across Bangladesh. Last week, at least nine people were killed and several dozen injured in clashes between supporters of Hasina's banned Awami League party and security forces in Gopalganj, her political stronghold, and in neighboring Madaripur. DW visited Gopalganj last week and talked to Hasina's supporters amid news of the unrest.",
+          "short_hook": "The planned arrival of the ousted prime minister has triggered widespread unrest and heightened security concerns across the nation.",
           "summary_paragraphs": [
-            "Unlike Western transit agencies reliant on farebox subsidies, Japanese rail groups fund network expansion through long-horizon commercial and residential real estate around stations.",
-            "Urban economists cite the model as a blueprint for New York and Mumbai transit-oriented housing reform."
+            "Bangladesh is facing a period of intense uncertainty as the Awami League prepares for the return of ousted former prime minister Sheikh Hasina. Her arrival, scheduled via the Benapole border crossing, has galvanized supporters and prompted significant protests.",
+            "The political climate has been volatile since Hasina fled to India in 2024 following a mass uprising. Recent clashes between her supporters and security forces have resulted in multiple casualties, raising fears of further instability as the return date approaches.",
+            "The situation remains fluid, with the government and security forces on high alert. The return of a former leader under such contentious circumstances serves as a flashpoint for the country’s ongoing struggle for political reconciliation and stability."
           ],
-          "key_takeaway": "Transit-land value capture aligns commuter infrastructure with dense housing supply.",
-          "why_selected": "Outside-your-bubble urban economics lens linking NYC and Mumbai housing density."
+          "word_count": 115,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-25T13:34:00Z",
+          "why_selected": "Matched Fintech Payments PM beat (Deutsche Welle World)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "d2048f108509",
+          "title": "In This Challenge, We All Win",
+          "box_headline": "EFF Challenges Surveillance and Privacy Threats",
+          "source": "EFF Deeplinks",
+          "domain": "law_policy",
+          "url": "https://www.eff.org/deeplinks/2026/12/challenge-we-all-win",
+          "rss_summary": "We are at an inflection point of extraordinary technological possibility and peril— exactly what EFF was purpose-built to tackle. All we need is you on our side. Donate TODAY Join THE MOVEMENT FOR PRIVACY & FREE EXPRESSION Donate to EFF by December 31 and you’ll help unlock Year-End Challenge grants from EFF’s Board of Directors. As the number of members grows, EFF gets a series of challenge grants that grow larger after each milestone. Your participation brings us closer to the final goal of 4,000 year-end supporters and a potential grant of $20,000! Stand up and be counted when you join EFF. Supporters like you allow EFF to intervene with singular expertise and deliver major wins where they matter most for your privacy and free expression. This year alone, the EFF team: Filed lawsuits and backed communities across the country to turn concerns about Flock surveillance into organized political power Asked the Ninth Circuit to rule that reverse location warrants are unconstitutional. Secured a major privacy victory by holding the government to account for illegal data sharing with DOGE . Protected the right to speak, report, and record, whether you're a journalist writing truthfully about a surveillance tech CEO or a bystander filming immigration agents . EFF members refuse to stand idle while governments and companies try to dictate our future. And now, EFF is putting you in control of how you interact with AI with our new AI summary-blocking…",
+          "short_hook": "The EFF’s year-end campaign aims to secure funding for critical legal interventions in privacy and free expression cases.",
+          "summary_paragraphs": [
+            "The Electronic Frontier Foundation (EFF) is leveraging its year-end challenge to bolster its capacity for defending digital privacy and free expression. The organization has successfully intervened in several high-profile cases this year, including challenges to reverse location warrants and illegal data sharing.",
+            "With a goal of reaching 4,000 supporters by December 31, the EFF is seeking to unlock significant challenge grants from its Board of Directors. These funds are essential for sustaining the organization’s legal and advocacy work against surveillance technologies.",
+            "As digital surveillance evolves, the EFF’s role in holding both government and private entities accountable becomes increasingly vital. Participation in this movement is presented as a key opportunity for individuals to influence the future of privacy rights."
+          ],
+          "word_count": 118,
+          "corroborating_sources": [
+            {
+              "source": "The Guardian",
+              "title": "Gukesh vows to win world chess title ‘all over again’ as Sindarov challenge looms",
+              "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNN2x0bGZHeVdNM2VEeTJpNFZwM3VXYWl5YlBHQWNvTzYyMDE5UmFUbWxJS2dheGQ3Q3NFdzhkOG1zR0ZsS0JzbmZxS1JCTldPdmxIclJ2LXpNXzlzY003UlkzWnc2SDZTSzl0aEJkaklFay1FaGxQLWVud1dyWklZYXRVdnZ5MWpRQnIxX1pkZ1VVb05mNkpCc1FaSGxQN2pIOEEyT25MUDlCUQ?oc=5"
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-22T08:06:07Z",
+          "why_selected": "Matched Fintech Payments PM beat (EFF Deeplinks)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "d47f5195ec82",
+          "title": "At Year’s End, How Much Ukrainian Endurance Is Left?",
+          "box_headline": "Ukraine Compass: A View from the Frontline",
+          "source": "War on the Rocks",
+          "domain": "geopolitics",
+          "url": "https://warontherocks.com/at-years-end-how-much-ukrainian-endurance-is-left/",
+          "rss_summary": "Welcome to The Ukraine Compass, a weekly digest of Ukrainian commentary and analysis from across the political spectrum, only for War on the Rocks members. Each week, we bring you a curated selection of articles from Ukrainian media offering insight into how Ukrainians themselves debate the issues shaping their country.Western coverage often narrows the view to the battlefield — these pieces widen it, revealing the texture of daily life, politics, and public argument in a nation at war. The perspectives gathered here are varied, candid, and often surprising, together forming a more complete picture of Ukraine as it really is.Frontline The post At Year’s End, How Much Ukrainian Endurance Is Left? appeared first on War on the Rocks .",
+          "short_hook": "War on the Rocks offers a curated digest of Ukrainian perspectives on the war’s impact on daily life and politics.",
+          "summary_paragraphs": [
+            "The Ukraine Compass provides a weekly synthesis of Ukrainian media analysis, offering a deeper look at the country’s internal discourse. By moving beyond battlefield reports, the digest captures the texture of public argument and political endurance in a nation at war.",
+            "The perspectives gathered are diverse and candid, reflecting the varied experiences of Ukrainians as they navigate the conflict. This curated approach provides a more complete picture of the country’s resilience and the challenges it faces at the end of the year.",
+            "For those seeking to understand the human and political dimensions of the conflict, these insights are indispensable. The digest serves as a bridge between Western coverage and the lived reality of the Ukrainian people."
+          ],
+          "word_count": 116,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-21T19:15:18Z",
+          "why_selected": "Matched Fintech Payments PM beat (War on the Rocks)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "6b7ed4d0dc4d",
+          "title": "Key Challenges for U.S. Defense and Security Policy in 2027",
+          "box_headline": "Domestic Risks Top 2027 Security Agenda",
+          "source": "War on the Rocks",
+          "domain": "geopolitics",
+          "url": "https://warontherocks.com/key-challenges-for-u-s-defense-and-security-policy-in-2027/",
+          "rss_summary": "As 2027 approaches, we asked four experts to identify a major risk to U.S. national security or foreign policy in the year ahead. Strikingly, none chose an external threat. All four pointed instead to problems at home — in U.S. strategy, investment, or politics — that shape how the United States approaches the world. Read more below. Michael Horowitz Director of Perry World House and Richard Perry Professor at the University of Pennsylvania Senior Fellow for Technology and Innovation at the Council on Foreign Relations Contributing Editor at War on the Rocks A big U.S. national security challenge is whether the United States can The post Key Challenges for U.S. Defense and Security Policy in 2027 appeared first on War on the Rocks .",
+          "short_hook": "Experts identify internal U.S. political and strategic challenges as the most significant threats to national security in 2027.",
+          "summary_paragraphs": [
+            "As 2027 approaches, experts in U.S. defense and foreign policy are shifting their focus from external threats to internal vulnerabilities. A consensus among leading analysts suggests that domestic strategy, investment, and political cohesion are the primary factors shaping the nation’s global influence.",
+            "The analysis highlights that the ability of the United States to address its own internal challenges will dictate its effectiveness on the world stage. This perspective marks a departure from traditional threat assessments that prioritize foreign adversaries.",
+            "For policymakers and observers, this shift underscores the importance of domestic stability. Addressing these internal issues is now viewed as a prerequisite for maintaining a robust and effective national security posture in the coming year."
+          ],
+          "word_count": 114,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-22T19:08:45Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "tech_ai",
+      "title": "Fintech AI & Software",
+      "subtitle": "tech ai · software systems",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "Corporate loyalty models evolve as AI security tools and infrastructure resilience define the current digital landscape's operational priorities.",
+      "editorial_headline": "Algorithms and Infrastructure: The New Corporate Frontier",
+      "editorial_paragraphs": [
+        "Modern enterprises are increasingly pivoting toward 'superuser' strategies, leveraging premium loyalty structures to secure predictable revenue streams [[2]]. This shift mirrors a broader trend in Silicon Valley, where founders seek unconventional, sometimes theatrical, remedies to navigate the pervasive anxiety surrounding rapid AI integration [[3]]. As businesses double down on these high-value cohorts, the underlying technical infrastructure remains a critical, yet vulnerable, foundation for maintaining the seamless digital experiences these users have come to expect.",
+        "Operational reliability continues to face systemic challenges, as evidenced by recent RPKI certificate renewals that inadvertently disrupted BGP routing [[4]]. Such outages underscore the fragility of global internet architecture, necessitating more robust automated defenses. Cloudflare’s introduction of Autonomous WAF represents a significant step forward, utilizing pattern-based AI to preemptively identify and neutralize complex, multi-stage attack campaigns that traditional static rules often miss [[5]]. These advancements are essential for protecting the integrity of high-frequency transactional environments.",
+        "The convergence of automated security and user-centric business models defines the current tech cycle. While firms prioritize AI-driven threat mitigation to ensure uptime, the human element—managing burnout and maintaining consumer trust—remains paramount [[3]]. As these systems become more autonomous, the industry must balance technical innovation with the stability required to support global digital commerce, ensuring that infrastructure resilience keeps pace with the rapid evolution of software."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "dcb21ded85e4",
+          "title": "This astrophysicist’s techniques could reveal the very first stars",
+          "box_headline": "Astrophysical Techniques Unlock Ancient Stellar Origins",
+          "source": "MIT Tech Review",
+          "domain": "tech_ai",
+          "url": "https://www.technologyreview.com/2026/12/23/1151461/seiji-fujimoto-astrophysicist-reveal-very-first-stars/",
+          "rss_summary": "Seiji Fujimoto arrived in Copenhagen in the middle of winter in 2019, just before the outbreak of the covid-19 pandemic. With only a few hours of sunlight a day, it was an unnerving transition from…",
+          "short_hook": "Advanced imaging methods from Copenhagen-based research are now providing unprecedented clarity into the universe's earliest light sources.",
+          "summary_paragraphs": [
+            "Seiji Fujimoto’s research in Copenhagen leverages sophisticated astrophysical techniques to observe the very first stars."
+          ],
+          "word_count": 15,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "is_wire_only": true,
+          "content_type": "article",
+          "published_at": "2026-12-23T10:00:00Z",
+          "why_selected": "Matched Fintech Payments PM beat (MIT Tech Review)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "d5efa4b27bca",
+          "title": "Every Business in America Wants to Know: Are You a Superuser?",
+          "box_headline": "The Rise of the Corporate Superuser",
+          "source": "WSJ Tech",
+          "domain": "tech_ai",
+          "url": "https://www.wsj.com/tech/personal-tech/super-users-tech-and-media-walmart-spotify-amc-ca288617?mod=rss_Technology",
+          "rss_summary": "Companies now count on their biggest fans to generate an outsize portion of revenue through premium subscriptions and perks.",
+          "short_hook": "Firms are recalibrating revenue strategies to prioritize high-value, loyal customers through exclusive perks and premium subscription tiers.",
+          "summary_paragraphs": [
+            "Companies are increasingly focusing on superusers to stabilize revenue.",
+            "The strategy relies on deep data analytics.",
+            "Loyalty programs now define competitive differentiation."
+          ],
+          "word_count": 22,
+          "corroborating_sources": [
+            {
+              "source": "WSJ Business",
+              "title": "Every Business in America Wants to Know: Are You a Superuser?",
+              "url": "https://www.wsj.com/tech/personal-tech/super-users-tech-and-media-walmart-spotify-amc-ca288617?mod=pls_whats_news_us_business_f",
+              "summary": "Companies now count on their biggest fans to generate an outsize portion of revenue through premium subscriptions and perks."
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-25T17:00:00Z",
+          "why_selected": "Matched Fintech Payments PM beat (WSJ Tech)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "e8822f124cad",
+          "title": "Silicon Valley’s ‘Willy Wonka’ Helps Tech Founders Escape AI Angst",
+          "box_headline": "Silicon Valley’s Antidote to AI Burnout",
+          "source": "WSJ Tech",
+          "domain": "tech_ai",
+          "url": "https://www.wsj.com/tech/ai/silicon-valley-burnout-996-mike-wang-559de0af?mod=rss_Technology",
+          "rss_summary": "Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash.",
+          "short_hook": "Venture capitalist Mike Wang introduces eccentric, high-energy interventions to help tech founders manage the pressures of the AI era.",
+          "summary_paragraphs": [
+            "Founders are facing unprecedented levels of AI-related stress.",
+            "Mike Wang offers unconventional, theatrical solutions to combat burnout.",
+            "The approach highlights the human cost of rapid innovation."
+          ],
+          "word_count": 26,
+          "corroborating_sources": [
+            {
+              "source": "WSJ Business",
+              "title": "Silicon Valley’s ‘Willy Wonka’ Helps Tech Founders Escape AI Angst",
+              "url": "https://www.wsj.com/tech/ai/silicon-valley-burnout-996-mike-wang-559de0af?mod=pls_whats_news_us_business_f",
+              "summary": "Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash."
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-26T02:00:00Z",
+          "why_selected": "Matched Fintech Payments PM beat (WSJ Tech)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "c9da27a3e170",
+          "title": "Observing BGP during an RPKI outage",
+          "box_headline": "Lessons from the RPKI Outage",
+          "source": "Cloudflare Blog",
+          "domain": "software_systems",
+          "url": "https://blog.cloudflare.com/bgp-during-rpki-outage/",
+          "rss_summary": "On November 18, 2026, the RIPE NCC published a renewed RPKI Trust Anchor certificate that caused an RPKI outage for some networks. Here we take a look at how this RPKI outage impacted BGP, and suggest mitigations for the future.",
+          "short_hook": "A recent RPKI certificate renewal failure highlights the urgent need for better BGP monitoring and network resilience protocols.",
+          "summary_paragraphs": [
+            "The November 2026 RPKI outage caused significant network disruptions.",
+            "Analysis shows vulnerabilities in current trust anchor management.",
+            "Mitigation strategies are now being prioritized."
+          ],
+          "word_count": 23,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-18T16:45:08Z",
+          "why_selected": "Matched Fintech Payments PM beat (Cloudflare Blog)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "36ad769a0db9",
+          "title": "Introducing Autonomous WAF: The attack is in the pattern",
+          "box_headline": "Autonomous WAF: Proactive Threat Defense",
+          "source": "Cloudflare Blog",
+          "domain": "software_systems",
+          "url": "https://blog.cloudflare.com/autonomous-waf/",
+          "rss_summary": "AI agents probe applications with requests that look harmless one at a time. Autonomous WAF watches how a zone's traffic behaves over minutes, spots attack campaigns and anomalies, and recommends a rule to stop them. It’s available in closed beta and will be an optional feature of Cloudflare WAF.",
+          "short_hook": "New AI-driven security tools monitor behavioral patterns to stop sophisticated, multi-request attack campaigns before they impact applications.",
+          "summary_paragraphs": [
+            "Cloudflare is launching an Autonomous WAF in closed beta.",
+            "The system detects anomalies by analyzing traffic patterns over time.",
+            "It provides automated rule recommendations to block threats."
+          ],
+          "word_count": 27,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-22T20:50:57Z",
+          "why_selected": "Matched Fintech Payments PM beat (Cloudflare Blog)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "32a47a514c2b",
+          "title": "The Download: The year’s worst tech and biology’s AI reckoning",
+          "box_headline": "Reflecting on the Year in Tech",
+          "source": "MIT Tech Review",
+          "domain": "tech_ai",
+          "url": "https://www.technologyreview.com/2026/12/22/1154532/the-download-worst-tech-2026-biology-ai-reckoning/",
+          "rss_summary": "This is today’s edition of The Download, our weekday newsletter that provides a daily dose of what’s going on in the world of technology. The six worst technologies of 2026 It’s time for MIT Technology…",
+          "short_hook": "MIT Technology Review examines the most disappointing technological developments of 2026 alongside the transformative impact of AI on biology.",
+          "summary_paragraphs": [
+            "The Download provides a comprehensive summary of the year's most significant and disappointing technological trends."
+          ],
+          "word_count": 15,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "is_wire_only": true,
+          "content_type": "article",
+          "published_at": "2026-12-22T13:10:00Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "urbanism_transit",
+      "title": "Cities, Transit & Cricket",
+      "subtitle": "urbanism transit · sports",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "Boxing Day cricket drama meets urban infrastructure stagnation as transit funding shortages stall critical global development projects.",
+      "editorial_headline": "Transit Stalls and Sporting Milestones",
+      "editorial_paragraphs": [
+        "The Boxing Day Test in Melbourne began with a somber tone, as rain limited play to just 29 overs, yet Kyle Jamieson’s return to form provided a rare highlight [[2]]. Matching Richard Hadlee’s record of 100 Test wickets, Jamieson’s performance is a testament to his resilience after a grueling two-year recovery [[1]]. His success serves as a focal point for cricket enthusiasts, even as the broader sporting landscape faces intense scrutiny regarding coaching and strategic depth.",
+        "While cricket thrives on individual milestones, the urban landscape faces a more structural malaise. Only eight major transit projects reached completion in 2026, a figure that signals a bleak outlook for infrastructure development amid tightening federal budgets [[5]]. This slowdown is compounded by the persistent pressure of inflation, which continues to erode the purchasing power of households, as evidenced by the rising costs reflected in the annual Christmas Cookie Inflation Index [[6]].",
+        "The juxtaposition of sporting excellence and infrastructure decline highlights a challenging year-end. Whether it is the tactical debates surrounding Indian cricket coaching [[3], [4]] or the macro-economic reality of transit funding, the path forward requires both individual grit and systemic reform. As cities struggle to expand, the reliance on resilient, high-performing systems—in both transit and sport—remains the defining theme of the current economic climate."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "658e8efc3c34",
+          "title": "Milestone a testament to Jamieson's 'character, resilience, work ethic'",
+          "box_headline": "Jamieson’s Resilient Return to Form",
+          "source": "ESPNcricinfo",
+          "domain": "sports",
+          "url": "https://www.cricinfo.com/ci/content/story/1568349.html?ex_cid=OTC-RSS",
+          "rss_summary": "\"It's probably taken a lot more than what we all see,\" Matt Henry says of Kyle Jamieson, who returned to Test cricket in 2026 after two years out with a rare problem in his back",
+          "short_hook": "Kyle Jamieson’s successful return to Test cricket highlights the character and work ethic required to overcome long-term injury.",
+          "summary_paragraphs": [
+            "Jamieson has returned after two years out.",
+            "Teammates praise his dedication to the recovery process.",
+            "His performance remains a key asset for the team."
+          ],
+          "word_count": 24,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-26T07:58:16Z",
+          "why_selected": "Matched Fintech Payments PM beat (ESPNcricinfo)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "2dcb9219c180",
+          "title": "Jamieson matches Hadlee with 100th wicket but rain spoils Boxing Day",
+          "box_headline": "Rain Dampens Boxing Day Opener",
+          "source": "ESPNcricinfo",
+          "domain": "sports",
+          "url": "https://www.cricinfo.com/ci/content/story/1568334.html?ex_cid=OTC-RSS",
+          "rss_summary": "Only 29 overs were possible on the opening day in Melbourne to disappoint a huge crowd but the pitch is promising an interesting contest",
+          "short_hook": "Melbourne’s Boxing Day Test sees limited action as rain disrupts play, despite Jamieson reaching a historic 100-wicket milestone.",
+          "summary_paragraphs": [
+            "Only 29 overs were completed on the first day.",
+            "Crowds were disappointed by the weather delays.",
+            "The pitch conditions remain promising for future play."
+          ],
+          "word_count": 24,
+          "corroborating_sources": [
+            {
+              "source": "HT Cricket",
+              "title": "Kyle Jamieson equals Richard Hadlee's record as rain halts Boxing Day Test after 29 overs",
+              "url": "https://www.hindustantimes.com/cricket/kyle-jamieson-equals-richard-hadlees-record-as-rain-halts-boxing-day-test-after-29-overs-101798275289502.html",
+              "summary": "New Zealand fast bowler Kyle Jamieson took two wickets to reach 100 in his 25th Test, matching Sir Richard Hadlee’s record."
+            }
+          ],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-26T06:38:23Z",
+          "why_selected": "Matched Fintech Payments PM beat (ESPNcricinfo)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "a8bfd6873156",
+          "title": "Gautam Gambhir receives big endorsement from Irfan Pathan: 'Undisputed best white-ball coach in the world'",
+          "box_headline": "Gambhir Defended as White-Ball Master",
+          "source": "HT Cricket",
+          "domain": "sports",
+          "url": "https://www.hindustantimes.com/cricket/gautam-gambhir-receives-stunning-endorsement-from-irfan-pathan-undisputed-best-white-ball-coach-in-the-world-101798270643675.html",
+          "rss_summary": "Backing Gambhir amid the criticism he has faced over India's red-ball performances, Pathan highlighted the team's continued success in white-ball cricket.",
+          "short_hook": "Irfan Pathan dismisses criticism of Gautam Gambhir, labeling him the world's premier white-ball coach despite red-ball struggles.",
+          "summary_paragraphs": [
+            "Pathan highlights Gambhir's success in limited-overs formats.",
+            "The endorsement comes amidst broader criticism of India's performance.",
+            "Coaching strategies remain a central topic of debate."
+          ],
+          "word_count": 24,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-26T07:49:35Z",
+          "why_selected": "Matched Fintech Payments PM beat (HT Cricket)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "e5ce4efa25fe",
+          "title": "Michael Clarke rings alarm bell for Australia ahead of India tour, citing their batting woes against spin",
+          "box_headline": "Australia’s Vulnerability to Spin",
+          "source": "HT Cricket",
+          "domain": "sports",
+          "url": "https://www.hindustantimes.com/cricket/michael-clarke-rings-alarm-bell-for-australia-ahead-of-india-tour-citing-their-batting-woes-against-spin-101798258707203.html",
+          "rss_summary": "Twice this year the Aussies have lost at home, and the opposition spinners played a big part in those defeats.",
+          "short_hook": "Michael Clarke warns Australia to address their batting struggles against spin before the upcoming high-stakes India tour.",
+          "summary_paragraphs": [
+            "Recent home losses have exposed batting weaknesses.",
+            "Spin bowling has been the primary cause of defeats.",
+            "Strategic adjustments are needed for the India series."
+          ],
+          "word_count": 24,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-26T04:32:31Z",
+          "why_selected": "Matched Fintech Payments PM beat (HT Cricket)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "2d87e76b0674",
+          "title": "Only 8 transit projects opened in 2026",
+          "box_headline": "Transit Expansion Hits a Wall",
+          "source": "Smart Cities Dive",
+          "domain": "urbanism_transit",
+          "url": "https://www.smartcitiesdive.com/news/8-transit-openings-fewer-to-come/886231/",
+          "rss_summary": "With a bleak outlook for federal transit funding, fewer openings may be the new norm, Urban Institute’s Yonah Freemark said.",
+          "short_hook": "With only eight projects completed in 2026, transit infrastructure faces a future of limited growth due to funding constraints.",
+          "summary_paragraphs": [
+            "Federal funding for transit is increasingly scarce.",
+            "Experts warn that low completion rates may become the norm.",
+            "Urban mobility projects are being delayed or canceled."
+          ],
+          "word_count": 25,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-18T16:28:00Z",
+          "why_selected": "Matched Fintech Payments PM beat (Smart Cities Dive)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "d27f00e9b7db",
+          "title": "Christmas Cookie Inflation Index, 2026 Update",
+          "box_headline": "The Cost of Holiday Traditions",
+          "source": "Strong Towns",
+          "domain": "urbanism_transit",
+          "url": "https://www.strongtowns.org/journal/2026-12-21-christmas-cookie-inflation-index-2026-update",
+          "rss_summary": "The cost of living keeps going up. What are we doing to help Americans get ahead?",
+          "short_hook": "The 2026 Christmas Cookie Inflation Index highlights the ongoing economic pressure facing American households this festive season.",
+          "summary_paragraphs": [
+            "Rising costs are impacting holiday staples.",
+            "Economic data reflects broader inflationary trends.",
+            "Strong Towns continues to track these household impacts."
+          ],
+          "word_count": 20,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-21T00:00:00Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
         }
       ]
     }
   ],
   "llm_enhanced": true,
-  "llm_call_count": 0
+  "llm_call_count": 3
 }

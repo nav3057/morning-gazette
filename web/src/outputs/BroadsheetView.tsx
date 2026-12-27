@@ -151,7 +151,6 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   const [inlineKeyBusy, setInlineKeyBusy] = useState(false);
   const [keyTestBusy, setKeyTestBusy] = useState(false);
   const [keyTestResult, setKeyTestResult] = useState<ApiKeyTestResult | null>(null);
-  const [showCacheMenu, setShowCacheMenu] = useState(false);
   const [editorNoteDraft, setEditorNoteDraft] = useState(blueprint?.editorial.editor_note || "");
   const [editorNoteBusy, setEditorNoteBusy] = useState(false);
   const [deskMixDraft, setDeskMixDraft] = useState<Record<string, SectionEmphasis>>({});
@@ -516,60 +515,11 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
               >
                 {epubBusy ? "Building…" : "Kindle Delivery"}
               </button>
-              {(onClearEditionCache || onHardResetCache) && (
-                <div className="cache-menu-wrap">
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-subtle"
-                    title="Clear cached edition or reset browser state"
-                    disabled={isRefreshing}
-                    onClick={() => setShowCacheMenu((v) => !v)}
-                  >
-                    ↻ Clear Cache
-                  </button>
-                  {showCacheMenu && (
-                    <div className="cache-popover">
-                      <div className="kicker" style={{ marginBottom: 6 }}>
-                        Quick Cache &amp; Debug Reset
-                      </div>
-                      {onClearEditionCache && (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-dark"
-                          style={{ width: "100%", marginBottom: 6 }}
-                          disabled={isRefreshing}
-                          onClick={async () => {
-                            setShowCacheMenu(false);
-                            await onClearEditionCache();
-                          }}
-                        >
-                          Clear Cache &amp; Rebuild (Keep Setup &amp; Key)
-                        </button>
-                      )}
-                      {onHardResetCache && (
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          style={{ width: "100%" }}
-                          disabled={isRefreshing}
-                          onClick={async () => {
-                            setShowCacheMenu(false);
-                            await onHardResetCache();
-                          }}
-                        >
-                          Hard Reset All &amp; Reload (Fresh Start)
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
               <button
                 type="button"
                 className="btn btn-sm btn-subtle"
                 title="Editorial Desk & Settings"
                 onClick={() => {
-                  setShowCacheMenu(false);
                   setStudioUnlockConfirm(false);
                   setShowDeskDrawer(true);
                 }}
@@ -652,7 +602,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     {edition.date_display} · {edition.edition_label}
                     {edition.is_demo ? " · Sample Edition" : ""}
                     {autoLearn && autoLearn.enabled && autoLearn.totalReads > 0
-                      ? ` · 🧠 Auto-Learning (${autoLearn.totalReads} reads)`
+                      ? ` · 🧠 Auto-Learning (${autoLearn.totalReads} ${autoLearn.totalReads === 1 ? "read" : "reads"})`
                       : ""}
                   </div>
                 </div>
@@ -939,13 +889,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 blueprint={blueprint}
                 isPersonalized={Boolean(blueprint && !edition.is_demo)}
                 onOpenPersonalize={() => onStartPersonalOnboarding?.()}
-                onOpenDesk={() => {
-                  if (onBackToSetup) {
-                    onBackToSetup();
-                  } else {
-                    setShowDeskDrawer(true);
-                  }
-                }}
+                onOpenDesk={() => setShowDeskDrawer(true)}
               />
             </>
           )}
@@ -1425,12 +1369,12 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 </>
               )}
 
-              {currentArticle.corroborating_sources.length > 0 && (
+              {(currentArticle.corroborating_sources || []).length > 0 && (
                 <div className="sources-cited">
                   <p className="kicker">
-                    Corroborating Reputable Coverage ({currentArticle.corroborating_sources.length + 1} Outlets)
+                    Corroborating Reputable Coverage ({(currentArticle.corroborating_sources || []).length + 1} Outlets)
                   </p>
-                  {currentArticle.corroborating_sources.map((c, idx) => (
+                  {(currentArticle.corroborating_sources || []).map((c, idx) => (
                     <div key={idx} style={{ marginBottom: 6 }}>
                       <strong>{c.source}:</strong>{" "}
                       {safeHttpUrl(c.url) ? (
@@ -1911,6 +1855,41 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
             )}
 
             {/* 3. Free Multi-Provider API Key Status / Inline Upgrade */}
+            {(onClearEditionCache || onHardResetCache) && (
+              <div className="desk-block">
+                <div className="kicker" style={{ marginBottom: 6 }}>
+                  Local Cache &amp; Reset
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {onClearEditionCache && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={isRefreshing}
+                      onClick={async () => {
+                        setShowDeskDrawer(false);
+                        await onClearEditionCache();
+                      }}
+                    >
+                      Rebuild Fresh Edition
+                    </button>
+                  )}
+                  {onHardResetCache && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={isRefreshing}
+                      onClick={async () => {
+                        setShowDeskDrawer(false);
+                        await onHardResetCache();
+                      }}
+                    >
+                      Reset Local Data
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
             {onSaveApiKeyInline && (
               <div className="desk-block">
                 <div className="badge-row" style={{ justifyContent: "space-between", marginBottom: 6 }}>

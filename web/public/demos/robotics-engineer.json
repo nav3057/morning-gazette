@@ -1,0 +1,813 @@
+{
+  "schema_version": 4,
+  "demo_id": "robotics-engineer",
+  "is_demo": true,
+  "date": "2026-12-26",
+  "date_display": "Saturday, December 26, 2026",
+  "title": "The Morning Gazette",
+  "motto": "Calm, Finite & Personal — Daily Sample Edition",
+  "reader_name": "Kenji Sato",
+  "edition_label": "Robotics Engineer · Munich / Osaka",
+  "weather": {
+    "location": "Munich, DE",
+    "unit_symbol": "°C",
+    "current_temp": 16,
+    "feels_like": 15,
+    "high": 20,
+    "low": 11,
+    "condition": "Clear Skies",
+    "icon": "sun",
+    "precip_pct": 10,
+    "forecast": []
+  },
+  "secondary_weather": {
+    "location": "Osaka, JP",
+    "unit_symbol": "°C",
+    "current_temp": 22,
+    "feels_like": 22,
+    "high": 26,
+    "low": 17,
+    "condition": "Partly Cloudy",
+    "icon": "partly_cloudy",
+    "precip_pct": 15,
+    "forecast": []
+  },
+  "stock_quotes": [
+    {
+      "symbol": "NVDA",
+      "label": "NVDA",
+      "price": "$141.83",
+      "change_pct": "+0.72%",
+      "is_up": true
+    },
+    {
+      "symbol": "TSLA",
+      "label": "TSLA",
+      "price": "$393.52",
+      "change_pct": "-0.13%",
+      "is_up": false
+    },
+    {
+      "symbol": "^GSPC",
+      "label": "^GSPC",
+      "price": "7,431",
+      "change_pct": "+0.71%",
+      "is_up": true
+    }
+  ],
+  "editors_brief": {
+    "headline": "Industrial Autonomy and the Fragile Architecture of Global Trade",
+    "body": "The transition from laboratory curiosity to factory-floor utility has reached a critical inflection point as TARSBOT integrates embodied AI into Aptiv’s smart manufacturing lines [[robotics_hardware:1]]. For systems engineers, this shift demands a departure from high-profile stage demonstrations toward the rigorous, energy-aware autonomy required for flexible assembly. Simultaneously, the semiconductor sector is navigating the physical limits of wafer scaling through aggressive backside integration, a necessary evolution to support the data-intensive workloads of modern industrial AI [[semiconductors:3]]. This technical maturation occurs against a backdrop of fragile stability, as the extended U.S.-China trade truce provides only a temporary reprieve for critical supply chains [[semiconductors:4]]. Geopolitical friction continues to dictate the pace of innovation, forcing a recalibration of both defense and manufacturing strategies. While the RUA-R1 model offers a path to scaling reinforcement learning across heterogeneous simulators, the broader industry remains tethered to the realities of export controls and trade constraints [[robotics_hardware:2], [semiconductors:4]]. This tension is mirrored in the aerospace sector, where the grounding of the Ariane 6 highlights the unforgiving nature of ground-system complexity, even as SpaceX expands its heavy-lift footprint in Florida [[aviation_aerospace:1], [aviation_aerospace:2]]. Engineers must now balance these rapid, adaptive responses with the persistent risks inherent in orbital and planetary systems. The pulse of global industry remains synchronized between the high-tech corridors of Munich and the evolving legislative landscape of Japan. As the Amagasaki court challenges established administrative norms regarding marriage equality, the industrial sector faces its own structural shifts, from the rising costs of counter-drone defense to the stabilization of rare earth imports [[world_markets:1], [world_markets:2], [world_markets:3]]. Whether navigating the complexities of international trade policy or the technical demands of TMR-based current sensing, the path forward requires a unified focus on resilience, ensuring that engineering breakthroughs remain insulated from the volatility of global markets [[semiconductors:1]].",
+    "paragraphs": [
+      "The transition from laboratory curiosity to factory-floor utility has reached a critical inflection point as TARSBOT integrates embodied AI into Aptiv’s smart manufacturing lines [[robotics_hardware:1]]. For systems engineers, this shift demands a departure from high-profile stage demonstrations toward the rigorous, energy-aware autonomy required for flexible assembly. Simultaneously, the semiconductor sector is navigating the physical limits of wafer scaling through aggressive backside integration, a necessary evolution to support the data-intensive workloads of modern industrial AI [[semiconductors:3]]. This technical maturation occurs against a backdrop of fragile stability, as the extended U.S.-China trade truce provides only a temporary reprieve for critical supply chains [[semiconductors:4]].",
+      "Geopolitical friction continues to dictate the pace of innovation, forcing a recalibration of both defense and manufacturing strategies. While the RUA-R1 model offers a path to scaling reinforcement learning across heterogeneous simulators, the broader industry remains tethered to the realities of export controls and trade constraints [[robotics_hardware:2], [semiconductors:4]]. This tension is mirrored in the aerospace sector, where the grounding of the Ariane 6 highlights the unforgiving nature of ground-system complexity, even as SpaceX expands its heavy-lift footprint in Florida [[aviation_aerospace:1], [aviation_aerospace:2]]. Engineers must now balance these rapid, adaptive responses with the persistent risks inherent in orbital and planetary systems.",
+      "The pulse of global industry remains synchronized between the high-tech corridors of Munich and the evolving legislative landscape of Japan. As the Amagasaki court challenges established administrative norms regarding marriage equality, the industrial sector faces its own structural shifts, from the rising costs of counter-drone defense to the stabilization of rare earth imports [[world_markets:1], [world_markets:2], [world_markets:3]]. Whether navigating the complexities of international trade policy or the technical demands of TMR-based current sensing, the path forward requires a unified focus on resilience, ensuring that engineering breakthroughs remain insulated from the volatility of global markets [[semiconductors:1]]."
+    ]
+  },
+  "sections": [
+    {
+      "slug": "robotics_hardware",
+      "title": "Robotics & Physical AI",
+      "subtitle": "robotics hardware · tech ai",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "TARSBOT scales industrial embodied AI, while RUA-R1 advances reinforcement learning across heterogeneous simulators for complex robotic manipulation tasks.",
+      "editorial_headline": "From Lab Demonstrations to Factory Floor Reality",
+      "editorial_paragraphs": [
+        "The transition of embodied AI from academic curiosity to industrial utility is accelerating, as evidenced by TARSBOT’s deployment of its A-Series units within Aptiv’s smart factories [[1]]. Moving beyond simple language model integration, the industry is prioritizing foundation models specifically architected for physical interaction. This shift signifies a maturation in how robotics firms approach the complexities of flexible assembly and coordinated inspection, moving past the high-profile stage demonstrations that previously dominated the public discourse.",
+        "Simultaneously, the research community is addressing the scalability of these systems through advanced reinforcement learning frameworks. The RUA-R1 model demonstrates that training across diverse simulators—spanning varied physics engines and robot embodiments—significantly enhances generalization capabilities [[2]]. By utilizing decoupled asynchronous optimization and frontier sampling, developers are successfully overcoming the limitations of fixed-domain training. This methodological evolution is critical for engineers tasked with deploying resilient systems capable of operating in unpredictable, real-world environments.",
+        "As these technologies converge, the focus remains on long-term mission resilience and multi-robot coordination [[4]]. While festive demonstrations highlight current progress, the underlying engineering trajectory favors robust, energy-aware autonomy. Industry leaders increasingly prioritize these technical benchmarks over superficial metrics, mirroring broader business trends where firms identify and cultivate high-value 'superuser' capabilities to drive sustained operational efficiency and competitive advantage in global manufacturing [[6]]."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "ebcebb9a2b52",
+          "title": "How TARSBOT Is Moving Embodied AI From Demonstrations to Factory Floors",
+          "box_headline": "TARSBOT Deploys Industrial Embodied AI Units",
+          "source": "IEEE Spectrum Robotics",
+          "domain": "robotics_hardware",
+          "url": "https://spectrum.ieee.org/tarsbot-embodied-ai-factory-robots",
+          "rss_summary": "This article is brought to you by TARSBOT . For the past few years, embodied AI has often been discussed through high-profile demonstrations: humanoid robots performing on the stage, dexterous hands manipulating objects, or an embodied AI model learning household tasks. However, a more consequential transition is now underway elsewhere: on real production lines. TARSBOT contends that embodied intelligence will not mature merely by attaching a large language model (LLM) to a robot. Industrial deployment requires a different kind of foundation model — one trained for the physical world, not only for the information world. Based on this conviction, the team led by Dr. Ding Wenchao, co-founder and Chief Scientist of TARSBOT, developed AWE, or AI World Engine, TARSBOT’s general-purpose foundation model for embodied AI. This transition is also becoming commercial. TARSBOT and Aptiv are collaborating to deploy embodied AI robots in real industrial environments. Under their agreement, Aptiv expects to complete the deployment of 100-unit TARSBOT A-Series industrial embodied AI robots by the end of this year. These robots will cover 8 manufacturing process categories and 33 application scenarios, including flexible assembly, coordinated inspection, and production management. The first batch has already entered operation in real production-line environments at an Aptiv smart factory. From Information Intelligence to Physical Intelligence For embodied AI, intelligence cannot be separated from interaction. A trustworthy robot must perceive, decide, move, touch, and recover from error within a continuous perception–decision–action loop. This makes physical intelligence…",
+          "short_hook": "Aptiv integrates 100 TARSBOT A-Series robots to automate complex manufacturing processes through specialized physical foundation models.",
+          "summary_paragraphs": [
+            "TARSBOT is moving beyond the hype of high-profile humanoid demonstrations to address the practical requirements of production-line environments. By developing the AI World Engine (AWE), the firm emphasizes that industrial-grade intelligence requires models trained specifically for physical interaction rather than mere information processing.",
+            "The commercial partnership with Aptiv marks a significant milestone, with 100 A-Series units currently being deployed to manage 33 distinct application scenarios. These robots are now handling tasks ranging from flexible assembly to production management within active smart factory settings.",
+            "This deployment underscores a critical industry pivot: the realization that embodied intelligence is inseparable from the physical constraints of the factory floor. TARSBOT’s progress suggests that the next phase of industrial automation will be defined by specialized, task-oriented foundation models."
+          ],
+          "word_count": 123,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-15T09:00:02Z",
+          "why_selected": "Matched Robotics Engineer beat (IEEE Spectrum Robotics)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "979dc8874151",
+          "title": "RUA-R1: Scaling Reinforcement Learning across Heterogeneous Simulators for Robot-Use Agents",
+          "box_headline": "RUA-R1: Scaling Reinforcement Learning across Heterogeneous Simulators for Robot-Use Agents",
+          "source": "arXiv Robotics",
+          "domain": "robotics_hardware",
+          "url": "https://arxiv.org/abs/2612.41437v1",
+          "rss_summary": "Recent advances in robot-use agents (RUAs) show that vision-language models can learn manipulation via online reinforcement learning (RL) without costly teacher demonstrations. Yet scaling tasks within a single simulator still shares one physical model; training across simulators introduces variations in appearance, dynamics, and embodiment that complicate exploration and training, but can improve generalization. We introduce RUA-R1, a generalist RUA trained from Qwen3.8-27B via online RL alone across 13,890 scenarios spanning seven simulators, five physics engines, and ten robot embodiments. To support learning at this scale, RUA-Harness enables cross-embodiment exploration through 3D geometric perception, action chunking, and a shared coordinate frame; RUA-Infra balances asynchronous rollouts despite a 20x episode-duration skew; and DAGPO (Decoupled Asynchronous Group Policy Optimization) pairs asynchronous optimization with a progressive frontier curriculum. Our central finding is that simulator diversity changes how physical generalization scales with experience. At a fixed update budget, training on more simulators improves sample efficiency and transfer. As interaction scales, uniform training in fixed domains plateaus, whereas pairing broader simulator and task coverage with frontier sampling sustains gains across unseen perturbations, simulators, and embodiments. Across LIBERO, LIBERO-PRO, RoboLab-120, and RoboTwin 2.0, RUA-R1 reaches 80.0% average success (+60.1 percentage points over Qwen3.8-27B), achieving 89.0% on LIBERO and 88.3% on zero-shot LIBERO-PRO while preserving general multimodal, math, and coding capabilities. RUA-R1 transfers zero-shot to four single- and dual-arm physical robot platforms, matching GPT-6 Astra in paired trials with up to a 3.1x end-to-end speedup.",
+          "short_hook": "Recent advances in robot-use agents (RUAs) show that vision-language models can learn manipulation via online reinforcement learning (RL) without costly…",
+          "summary_paragraphs": [
+            "Recent advances in robot-use agents (RUAs) show that vision-language models can learn manipulation via online reinforcement learning (RL) without costly teacher demonstrations. Yet scaling tasks within a single simulator still shares one physical model; training across simulators introduces variations in appearance, dynamics, and embodiment that complicate exploration and training, but can improve generalization. We introduce RUA-R1, a generalist RUA trained from Qwen3.8-27B via online RL alone across 13,890 scenarios spanning seven simulators, five physics engines, and ten robot embodiments. To support learning at this scale, RUA-Harness enables cross-embodiment exploration through 3D geometric perception, action chunking, and a shared coordinate frame; RUA-Infra balances asynchronous rollouts despite a 20x episode-duration skew; and DAGPO (Decoupled Asynchronous Group Policy Optimization) pairs asynchronous optimization with a progressive frontier curriculum. Our central finding is that simulator diversity changes how physical generalization scales with experience. At a fixed update budget, training on more simulators improves sample efficiency and transfer. As interaction scales, uniform training in fixed domains plateaus, whereas pairing broader simulator and task coverage with frontier sampling sustains gains across unseen perturbations, simulators, and embodiments. Across LIBERO, LIBERO-PRO, RoboLab-120, and RoboTwin 2.0, RUA-R1 reaches 80.0% average success (+60.1 percentage points over Qwen3.8-27B), achieving 89.0% on LIBERO and 88.3% on zero-shot LIBERO-PRO while preserving general multimodal, math, and coding capabilities. RUA-R1 transfers zero-shot to four single- and dual-arm physical robot platforms, matching GPT-6 Astra in paired trials with up to a 3.1x end-to-end speedup."
+          ],
+          "word_count": 237,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "paper",
+          "published_at": "2026-12-24T18:58:11Z",
+          "why_selected": "Matched Robotics Engineer beat (arXiv Robotics)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "28b38471513f",
+          "title": "Video Friday: Happy Robot Holidays 2026!",
+          "box_headline": "Video Friday: Happy Robot Holidays 2026!",
+          "source": "IEEE Spectrum Robotics",
+          "domain": "robotics_hardware",
+          "url": "https://spectrum.ieee.org/video-friday-christmas-robot-2026",
+          "rss_summary": "Video Friday is your weekly selection of awesome robotics videos, collected by your friends at IEEE Spectrum robotics. We also post a weekly calendar of upcoming robotics events for the next few months. Please send us your events for inclusion. ICRA 2027 : 24–28 May 2027, SEOUL RSS 2027 : 6–11 July 2027, ATHENS Enjoy today’s videos! Our robot dog Spot had big expectations for Christmas. Then he found only a tiny gift under the tree. Luckily, his humanoid colleague stepped in with a bigger present and some comforting pats. But Spot still wasn’t impressed. So we called in the heavy machinery: our autonomous wheel loader delivered exactly what Spot wanted. Lots of presents. Our robots learned an important lesson this year: when a gift is too small, scale up the hardware! [ Fraunhofer IOSB ] Thanks, Janko! It’s Christmas time at the FZI Forschungszentrum Informatik! And again, our robots almost forgot to prepare... But their newly gained skills in manipulation and urban applications make the Christmas preparations a breeze. They are ready to deliver packages around the city in no time. [ FZI ] Thanks, Georg! Merry Christmas and Happy New Year from the Robotic Systems Lab at ETH Zurich! [ ETHZ RSL ] Happy Holidays from the GRASP Lab! [ UPenn ] How will the robots save Christmas for a lonely Go1? Join the Ingenuity Labs robots in their journey to the North Pole to find Santa Claus!…",
+          "short_hook": "Video Friday is your weekly selection of awesome robotics videos, collected by your friends at IEEE Spectrum robotics. We also…",
+          "summary_paragraphs": [
+            "Video Friday is your weekly selection of awesome robotics videos, collected by your friends at IEEE Spectrum robotics. We also post a weekly calendar of upcoming robotics events for the next few months. Please send us your events for inclusion. ICRA 2027 : 24–28 May 2027, SEOUL RSS 2027 : 6–11 July 2027, ATHENS Enjoy today’s videos! Our robot dog Spot had big expectations for Christmas. Then he found only a tiny gift under the tree. Luckily, his humanoid colleague stepped in with a bigger present and some comforting pats. But Spot still wasn’t impressed. So we called in the heavy machinery: our autonomous wheel loader delivered exactly what Spot wanted. Lots of presents. Our robots learned an important lesson this year: when a gift is too small, scale up the hardware! [ Fraunhofer IOSB ] Thanks, Janko! It’s Christmas time at the FZI Forschungszentrum Informatik! And again, our robots almost forgot to prepare... But their newly gained skills in manipulation and urban applications make the Christmas preparations a breeze. They are ready to deliver packages around the city in no time. [ FZI ] Thanks, Georg! Merry Christmas and Happy New Year from the Robotic Systems Lab at ETH Zurich! [ ETHZ RSL ] Happy Holidays from the GRASP Lab! [ UPenn ] How will the robots save Christmas for a lonely Go1? Join the Ingenuity Labs robots in their journey to the North Pole to find Santa Claus!…"
+          ],
+          "word_count": 240,
+          "corroborating_sources": [
+            {
+              "source": "Robohub",
+              "title": "Happy holidays robot videos",
+              "url": "https://robohub.org/happy-holidays-robot-videos/",
+              "summary": "Thank you to everyone who sent in, or suggested, robot videos to celebrate the holidays. From a mini gingerbread to a dancing humanoid, share in the spirit of the season. Enjoy! From ForSight Robotics with bonus behind the scenes footage From the Bristol Robotics Laboratory From Positronic Robotics Five robot…"
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-25T17:00:02Z",
+          "why_selected": "Matched Robotics Engineer beat (IEEE Spectrum Robotics)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "7369c336648b",
+          "title": "Robot Talk Episode 174 – Resilient aquatic robots, with Nina Mahmoudian",
+          "box_headline": "Robot Talk Episode 174 – Resilient aquatic robots, with Nina…",
+          "source": "Robohub",
+          "domain": "robotics_hardware",
+          "url": "https://robohub.org/robot-talk-episode-174-resilient-aquatic-robots-with-nina-mahmoudian/",
+          "rss_summary": "Claire chatted to Nina Mahmoudian from Purdue University about enhancing resilience and endurance for robots on long-term missions. Nina Mahmoudian is a Professor of Mechanical Engineering at Purdue University. Her research integrates machine learning, adaptive control, mission planning, and multi-robot coordination to enable resilient, energy-aware autonomy across underwater, surface, and aerial systems. Her work advances […]",
+          "short_hook": "Claire chatted to Nina Mahmoudian from Purdue University about enhancing resilience and endurance for robots on long-term missions. Nina Mahmoudian…",
+          "summary_paragraphs": [
+            "Claire chatted to Nina Mahmoudian from Purdue University about enhancing resilience and endurance for robots on long-term missions. Nina Mahmoudian is a Professor of Mechanical Engineering at Purdue University. Her research integrates machine learning, adaptive control, mission planning, and multi-robot coordination to enable resilient, energy-aware autonomy across underwater, surface, and aerial systems. Her work advances […]"
+          ],
+          "word_count": 56,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-11T13:52:24Z",
+          "why_selected": "Matched Robotics Engineer beat (Robohub)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "cad58180fe99",
+          "title": "Call for robot holiday videos 2026",
+          "box_headline": "Call for robot holiday videos 2026",
+          "source": "Robohub",
+          "domain": "robotics_hardware",
+          "url": "https://robohub.org/call-for-robot-holiday-videos-2026/",
+          "rss_summary": "You better not run, you better not hide, you better watch out for brand new robot holiday videos on Robohub! Drop your submissions down our chimney at [redacted] and share the spirit of the season. For inspiration, here are our lists from previous years.",
+          "short_hook": "You better not run, you better not hide, you better watch out for brand new robot holiday videos on Robohub!…",
+          "summary_paragraphs": [
+            "You better not run, you better not hide, you better watch out for brand new robot holiday videos on Robohub! Drop your submissions down our chimney at [redacted] and share the spirit of the season. For inspiration, here are our lists from previous years."
+          ],
+          "word_count": 44,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-14T10:20:09Z",
+          "why_selected": "Matched Robotics Engineer beat (Robohub)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "d5efa4b27bca",
+          "title": "Every Business in America Wants to Know: Are You a Superuser?",
+          "box_headline": "Every Business in America Wants to Know: Are You a…",
+          "source": "WSJ Tech",
+          "domain": "tech_ai",
+          "url": "https://www.wsj.com/tech/personal-tech/super-users-tech-and-media-walmart-spotify-amc-ca288617?mod=rss_Technology",
+          "rss_summary": "Companies now count on their biggest fans to generate an outsize portion of revenue through premium subscriptions and perks.",
+          "short_hook": "Companies now count on their biggest fans to generate an outsize portion of revenue through premium subscriptions and perks.",
+          "summary_paragraphs": [
+            "Companies now count on their biggest fans to generate an outsize portion of revenue through premium subscriptions and perks."
+          ],
+          "word_count": 19,
+          "corroborating_sources": [
+            {
+              "source": "WSJ Business",
+              "title": "Every Business in America Wants to Know: Are You a Superuser?",
+              "url": "https://www.wsj.com/tech/personal-tech/super-users-tech-and-media-walmart-spotify-amc-ca288617?mod=pls_whats_news_us_business_f",
+              "summary": "Companies now count on their biggest fans to generate an outsize portion of revenue through premium subscriptions and perks."
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-25T17:00:00Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "semiconductors",
+      "title": "Edge Silicon & Manufacturing",
+      "subtitle": "semiconductors · supply chain mfg",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "Researchers push backside power delivery limits while trade tensions and export controls reshape the global semiconductor manufacturing landscape.",
+      "editorial_headline": "Backside Innovation Meets Global Trade Constraints",
+      "editorial_paragraphs": [
+        "Semiconductor manufacturing is witnessing a dual shift toward aggressive backside integration and heightened geopolitical scrutiny. Researchers at the IEEE International Electron Devices Meeting are moving beyond simple power delivery, exploring dual-sided logic circuits and backside memory banks to optimize data proximity for AI workloads [[3]]. This hardware-level innovation aims to alleviate congestion on the wafer frontside, providing a new frontier for performance gains as traditional scaling approaches face increasing physical and thermal limitations.",
+        "Simultaneously, the industry must navigate a complex regulatory environment characterized by sweeping export controls and fragile trade truces [[4], [5]]. The extension of the US-China trade truce to July 2027 provides a temporary window of stability, yet the underlying legislative pressure to restrict advanced chip technology remains a dominant force [[6]]. For engineers, this necessitates a dual focus: mastering advanced metrology and defect detection to maintain yield, while preparing for a fragmented global supply chain.",
+        "Ultimately, the path forward requires balancing technical breakthroughs in TMR-based current sensing and backside interconnects with the realities of international trade policy [[1], [2]]. As manufacturers strive to suppress sensitivity drift and improve tool health, the ability to adapt to shifting geopolitical boundaries will be as vital as the silicon innovations themselves in determining long-term commercial viability."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "c76b6daba46d",
+          "title": "A Stress- and Temperature-Compensated TMR Current Sensor With ±0.13% Sensitivity Variation",
+          "box_headline": "A Stress- and Temperature-Compensated TMR Current Sensor With ±0.13% Sensitivity…",
+          "source": "IEEE J. Solid-State Circuits (JSSC)",
+          "domain": "semiconductors",
+          "url": "http://ieeexplore.ieee.org/document/11655872",
+          "rss_summary": "This article presents a high-precision tunnel magnetoresistance (TMR)-based non-contact current sensor with enhanced immunity to sensitivity drift. A background sensitivity stabilization loop (SSL) continuously regulates the TMR bias voltage to compensate intrinsic sensitivity variations. Through this closed-loop regulation, sensitivity drift of the TMR sensor induced by temperature, mechanical stress, and arbitrary environmental perturbations can be significantly suppressed, with the residual sensitivity variation determined primarily by an on-chip reference current. This reference current incorporates segmented curvature correction to minimize its temperature dependence, while an on-chip stress sensor further mitigates package-induced sensitivity drift via digital compensation. Together, these techniques enable strong robustness of the TMR sensor against thermal and package-stress variations. Evaluated with an external TMR bridge, the prototype achieves ±0.13% sensitivity variation from ${-} 40~{^{\\circ }}$ C to $120~{^{\\circ }}$ C. In addition, stress-induced drift is suppressed from 2.3% to below 0.1%. A $\\Delta \\Sigma $ -based offset-trimming DAC in a high-input-impedance instrumentation amplifier (IA) reduces the TMR bridge DC offset from 48 mV to $6~{\\mu }$ V, while maintaining an overall dynamic range (DR) of 82 dB with an input-referred noise (IRN) of $4.7~{\\mu }$ Vrms (BW ${=}~20$ kHz).",
+          "short_hook": "This article presents a high-precision tunnel magnetoresistance (TMR)-based non-contact current sensor with enhanced immunity to sensitivity drift. A background sensitivity…",
+          "summary_paragraphs": [
+            "This article presents a high-precision tunnel magnetoresistance (TMR)-based non-contact current sensor with enhanced immunity to sensitivity drift. A background sensitivity stabilization loop (SSL) continuously regulates the TMR bias voltage to compensate intrinsic sensitivity variations. Through this closed-loop regulation, sensitivity drift of the TMR sensor induced by temperature, mechanical stress, and arbitrary environmental perturbations can be significantly suppressed, with the residual sensitivity variation determined primarily by an on-chip reference current. This reference current incorporates segmented curvature correction to minimize its temperature dependence, while an on-chip stress sensor further mitigates package-induced sensitivity drift via digital compensation. Together, these techniques enable strong robustness of the TMR sensor against thermal and package-stress variations. Evaluated with an external TMR bridge, the prototype achieves ±0.13% sensitivity variation from ${-} 40~{^{\\circ }}$ C to $120~{^{\\circ }}$ C. In addition, stress-induced drift is suppressed from 2.3% to below 0.1%. A $\\Delta \\Sigma $ -based offset-trimming DAC in a high-input-impedance instrumentation amplifier (IA) reduces the TMR bridge DC offset from 48 mV to $6~{\\mu }$ V, while maintaining an overall dynamic range (DR) of 82 dB with an input-referred noise (IRN) of $4.7~{\\mu }$ Vrms (BW ${=}~20$ kHz)."
+          ],
+          "word_count": 189,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "paper",
+          "published_at": "2026-08-14T13:16:58Z",
+          "why_selected": "Matched Robotics Engineer beat (IEEE J. Solid-State Circuits (JSSC))",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "66a2d247d172",
+          "title": "Advanced Metrology for Defect Detection, Tool Health, and Semiconductor Yield Enhancement",
+          "box_headline": "Advanced Metrology for Defect Detection, Tool Health, and Semiconductor Yield…",
+          "source": "IEEE Spectrum",
+          "domain": "semiconductors",
+          "url": "https://event.on24.com/wcc/mr/7058967/655F0A675F5C3415546D597247025DA8?utm_source=evident122&utm_medium=IEEE&utm_campaign=series1",
+          "rss_summary": "In advanced semiconductor manufacturing, small defects can have a large effect on yield. Thin film deposition tools must stay stable and qualified. Process drift must be caught early. When a defect does appear, engineers need to know where it came from and how it affects device performance. This webinar shows how in-line inspection and offline characterization combine into one workflow, from tool monitoring to root-cause analysis. In the first half, Dr. Bitan Chakraborty from Intel, explains how surface scan metrology fits into station monitors for thin film tools. The session shows how baseline signatures and real-time monitoring reveal hardware wear, particle generation, and process drift before they reach production wafers. It then moves to in-line scans on patterned wafers. These scans expose layer-level defects and show how they form and spread through multi-layer device stacks. Linking this defect data to electrical test results helps teams find root causes and focus their yield improvement work. In the second half, Dr. Jacob Petersen from Evident Scientific, addresses a common question: what happens after an in-line tool flags a problem? In-line tools are fast, but they cannot always provide the details needed for a firm conclusion. Offline 3D optical profilometry fills that gap by combining three complementary inspection techniques in a single system. It delivers dimensional measurements and helps determine whether a defect lies within the sample or comes from foreign material. The session covers how several optical techniques support inspection from bare…",
+          "short_hook": "In advanced semiconductor manufacturing, small defects can have a large effect on yield. Thin film deposition tools must stay stable…",
+          "summary_paragraphs": [
+            "In advanced semiconductor manufacturing, small defects can have a large effect on yield. Thin film deposition tools must stay stable and qualified. Process drift must be caught early. When a defect does appear, engineers need to know where it came from and how it affects device performance. This webinar shows how in-line inspection and offline characterization combine into one workflow, from tool monitoring to root-cause analysis. In the first half, Dr. Bitan Chakraborty from Intel, explains how surface scan metrology fits into station monitors for thin film tools. The session shows how baseline signatures and real-time monitoring reveal hardware wear, particle generation, and process drift before they reach production wafers. It then moves to in-line scans on patterned wafers. These scans expose layer-level defects and show how they form and spread through multi-layer device stacks. Linking this defect data to electrical test results helps teams find root causes and focus their yield improvement work. In the second half, Dr. Jacob Petersen from Evident Scientific, addresses a common question: what happens after an in-line tool flags a problem? In-line tools are fast, but they cannot always provide the details needed for a firm conclusion. Offline 3D optical profilometry fills that gap by combining three complementary inspection techniques in a single system. It delivers dimensional measurements and helps determine whether a defect lies within the sample or comes from foreign material. The session covers how several optical techniques support inspection from bare…"
+          ],
+          "word_count": 240,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-11-16T11:00:03Z",
+          "why_selected": "Matched Robotics Engineer beat (IEEE Spectrum)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "b2ac8a60f3bc",
+          "title": "The Backside of Future Chips Will Do More Than Deliver Power",
+          "box_headline": "Expanding the Potential of Wafer Backsides",
+          "source": "IEEE Spectrum",
+          "domain": "semiconductors",
+          "url": "https://spectrum.ieee.org/backside-power-delivery-2678700890",
+          "rss_summary": "Today’s chips are getting congested. So why not flip the wafer over and double the available area? This week at the IEEE International Electron Devices Meeting in San Francisco, researchers discussed early research that shows the potential of this promising idea. For the past year, Intel Foundry has been mass-manufacturing chips with power-delivery networks on the backside. At IEDM, researchers talked about taking more advantage of this newly available flipside real estate, building power regulating circuits and routing clock signals on the back. One group, led by Heng Wu , a professor in the Peking University School of Integrated Circuits, went further, demonstrating dual-sided logic circuits. The ultimate goal of his work is to build backside memory banks that bring critical data closer than ever to tomorrow’s processors, helping save energy when performing power-hungry AI tasks. “The whole industry is now moving toward the wafer backside,” says Wu. “What we’re trying to do is something more aggressive. We want to squeeze more benefits from the backside.” How backside interconnects work Intel was the first chipmaker to bring backside power delivery into mass production, starting about a year ago, with its 18A process, says Ben Sell , corporate vice president at Intel Foundry. Typically, wafers are patterned with transistors, then covered with layer upon layer of metal interconnects that both carry signals and deliver power. Intel’s design leaves only the signal interconnects on the front, relaxing design constraints and saving power…",
+          "short_hook": "Intel Foundry and academic researchers are moving beyond power delivery to integrate logic and memory on the backside.",
+          "summary_paragraphs": [
+            "The industry is increasingly looking toward the wafer backside to solve congestion issues in modern chip design. While Intel Foundry has already commercialized backside power delivery via its 18A process, researchers are now exploring more aggressive applications.",
+            "At the recent IEEE International Electron Devices Meeting, teams demonstrated the potential for building power-regulating circuits and routing clock signals on the flipside. Peking University researchers have further pushed this concept by demonstrating dual-sided logic circuits.",
+            "The ultimate goal is to integrate memory banks on the backside, bringing critical data closer to processors. This architectural shift represents a significant evolution in how engineers squeeze performance from limited silicon real estate."
+          ],
+          "word_count": 107,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-17T19:26:05Z",
+          "why_selected": "Matched Robotics Engineer beat (IEEE Spectrum)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "99ba9a5a7c47",
+          "title": "US and China extend trade truce by 6 months to July 10",
+          "box_headline": "US and China extend trade truce by 6 months to…",
+          "source": "Nikkei Asia",
+          "domain": "semiconductors",
+          "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNc0Rhb2Z4TloxVk56UUtGSG1Ialk0VDdLMmcyUWdzMkF6TE83dEZ0RDhIVGMwUFJNT2NWUVpEYlZpblBlampBQzlQTS1TSTZycHI4R1hKUkJ2c3RVRUQySEdMYzNKMnBVWW1BSE1qcl9xejhELWhuZjRab2Z6bmVrZFR6QzNJMXI0S0x3eHdWMTlobTdYYjY2VUJ4ZTFWamVZVE5BT0V6QkhHeGRPMm1FZkNJMTJKcWNSRlJWLWFqZGY2RndKakRQWA?oc=5",
+          "rss_summary": "US and China extend trade truce by 6 months to July 10",
+          "short_hook": "US and China extend trade truce by 6 months to July 10",
+          "summary_paragraphs": [
+            "US and China extend trade truce by 6 months to July 10"
+          ],
+          "word_count": 12,
+          "corroborating_sources": [
+            {
+              "source": "Supply Chain Dive",
+              "title": "US, China extend trade truce by six months as talks continue",
+              "url": "https://www.supplychaindive.com/news/us-china-extend-trade-truce-by-six-months-as-talks-continue/886770/",
+              "summary": "The two countries will extend the current trade truce to July 10, 2027, U.S. Treasury Secretary Scott Bessent said in a social media post."
+            },
+            {
+              "source": "NPR Business",
+              "title": "U.S. and China agree to extend their trade truce for 6 months",
+              "url": "https://www.npr.org/2026/12/24/nx-s1-6091110/u-s-china-extend-trade-truce",
+              "summary": "The world's two largest economies agreed to keep tariff rates low and ease export restrictions, such as on China's rare earth elements that are essential to the manufacturing of products ranging from electric vehicles to fighter jets and missiles."
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-23T22:43:00Z",
+          "why_selected": "Matched Robotics Engineer beat (Nikkei Asia)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "eb5535bd4f7d",
+          "title": "US Congress passes sweeping controls on chip exports to China",
+          "box_headline": "US Congress passes sweeping controls on chip exports to China",
+          "source": "Nikkei Asia",
+          "domain": "semiconductors",
+          "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxPZHplN2xaVWhnVU95MEVYRkF2QTBzWGY0M2pNVUJFS0YxVS1ORUFHcDBjQTRLSU81WTMtN2k3VWlzbVd4cmlFeDhBdkIwX3hSV2FzUEFsV2RhellrN2JFRWtwWkVidWtQNTBiUTNWRmkwR1MzOXd6U3R6M0JLazZuVnVPZXF4azI2QzVzcVhSSUE5Q1A3WS1NS3o1VUNJNGtHb1g2TW9NZVZFYUlTNEVzYW1hZXdIQTl1LWc?oc=5",
+          "rss_summary": "US Congress passes sweeping controls on chip exports to China",
+          "short_hook": "US Congress passes sweeping controls on chip exports to China",
+          "summary_paragraphs": [
+            "US Congress passes sweeping controls on chip exports to China"
+          ],
+          "word_count": 10,
+          "corroborating_sources": [
+            {
+              "source": "Manufacturing Dive",
+              "title": "Congress passes bill that tightens chip export controls",
+              "url": "https://www.manufacturingdive.com/news/congress-passes-bill-tightens-chip-export-controls-china-nvidia/886565/",
+              "summary": "House lawmakers approved the Export Controls Modernization Act of 2026 in a 331-0 vote, sending it to President Donald Trump’s desk for his signature."
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-21T21:59:00Z",
+          "why_selected": "Matched Robotics Engineer beat (Nikkei Asia)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "df869d8ef12b",
+          "title": "US, China extend trade truce by six months as talks continue",
+          "box_headline": "US, China extend trade truce by six months as talks…",
+          "source": "Supply Chain Dive",
+          "domain": "supply_chain_mfg",
+          "url": "https://www.supplychaindive.com/news/us-china-extend-trade-truce-by-six-months-as-talks-continue/886770/",
+          "rss_summary": "The two countries will extend the current trade truce to July 10, 2027, U.S. Treasury Secretary Scott Bessent said in a social media post.",
+          "short_hook": "The two countries will extend the current trade truce to July 10, 2027, U.S. Treasury Secretary Scott Bessent said in…",
+          "summary_paragraphs": [
+            "The two countries will extend the current trade truce to July 10, 2027, U.S. Treasury Secretary Scott Bessent said in a social media post."
+          ],
+          "word_count": 24,
+          "corroborating_sources": [
+            {
+              "source": "Nikkei Asia",
+              "title": "US and China extend trade truce by 6 months to July 10",
+              "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNc0Rhb2Z4TloxVk56UUtGSG1Ialk0VDdLMmcyUWdzMkF6TE83dEZ0RDhIVGMwUFJNT2NWUVpEYlZpblBlampBQzlQTS1TSTZycHI4R1hKUkJ2c3RVRUQySEdMYzNKMnBVWW1BSE1qcl9xejhELWhuZjRab2Z6bmVrZFR6QzNJMXI0S0x3eHdWMTlobTdYYjY2VUJ4ZTFWamVZVE5BT0V6QkhHeGRPMm1FZkNJMTJKcWNSRlJWLWFqZGY2RndKakRQWA?oc=5"
+            },
+            {
+              "source": "NPR Business",
+              "title": "U.S. and China agree to extend their trade truce for 6 months",
+              "url": "https://www.npr.org/2026/12/24/nx-s1-6091110/u-s-china-extend-trade-truce",
+              "summary": "The world's two largest economies agreed to keep tariff rates low and ease export restrictions, such as on China's rare earth elements that are essential to the manufacturing of products ranging from electric vehicles to fighter jets and missiles."
+            }
+          ],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-23T21:19:00Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "world_markets",
+      "title": "EU–Japan Trade & Supply Chains",
+      "subtitle": "world markets · geopolitics",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "U.S.-China trade stability persists while global surrogacy markets expand and Japanese courts navigate complex marriage equality legal precedents.",
+      "editorial_headline": "Global Markets Navigate Geopolitical and Social Shifts",
+      "editorial_paragraphs": [
+        "The six-month extension of the U.S.-China trade truce offers a necessary reprieve for industrial supply chains, maintaining low tariffs on critical rare earth elements essential for advanced manufacturing [[1]]. This stabilization is vital for high-tech sectors, though the broader security environment remains fraught. Modern defense challenges, particularly the proliferation of low-cost, mass-produced unmanned aerial systems, continue to complicate traditional interceptor economics, forcing a re-evaluation of current salvo regimes and defensive posture [[2]].",
+        "Social and demographic shifts are simultaneously reshaping regional landscapes. In Japan, the Amagasaki court’s recognition of overseas same-sex marriages highlights a growing tension between judicial progressivism and established administrative law [[3]]. Meanwhile, the surge in surrogacy demand—driven by geopolitical instability and local restrictions—has transformed Georgia into a critical hub for international intended parents, reflecting the complex, often precarious nature of global reproductive services in an increasingly mobile and interconnected world [[4]].",
+        "These developments underscore the fragility of current international norms. Whether through the lens of trade, defense, or human rights, systemic pressures are forcing nations to adapt their legislative and operational frameworks. As Meta faces regulatory hurdles in the Netherlands regarding privacy, the broader trend remains clear: technological and social integration is outpacing existing regulatory structures, necessitating more agile governance models [[6]]."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "25ca556b5ff5",
+          "title": "U.S. and China agree to extend their trade truce for 6 months",
+          "box_headline": "U.S. and China Extend Trade Truce",
+          "source": "NPR Business",
+          "domain": "world_markets",
+          "url": "https://www.npr.org/2026/12/24/nx-s1-6091110/u-s-china-extend-trade-truce",
+          "rss_summary": "The world's two largest economies agreed to keep tariff rates low and ease export restrictions, such as on China's rare earth elements that are essential to the manufacturing of products ranging from electric vehicles to fighter jets and missiles.",
+          "short_hook": "A six-month tariff freeze secures critical supply chains for rare earth elements and advanced manufacturing sectors globally.",
+          "summary_paragraphs": [
+            "The world's two largest economies agreed to keep tariff rates low and ease export restrictions, such as on China's rare earth elements that are essential to the manufacturing of products ranging from electric vehicles to fighter jets and missiles."
+          ],
+          "word_count": 39,
+          "corroborating_sources": [
+            {
+              "source": "BBC Business",
+              "title": "US and China agree to extend trade truce by six months",
+              "url": "https://www.bbc.co.uk/news/articles/cwr55m6j35r9o?at_medium=RSS&at_campaign=rss",
+              "summary": "The move comes as Trump considers tighter US chip restrictions, a move criticised by Beijing."
+            },
+            {
+              "source": "Nikkei Asia",
+              "title": "US and China extend trade truce by 6 months to July 10",
+              "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNc0Rhb2Z4TloxVk56UUtGSG1Ialk0VDdLMmcyUWdzMkF6TE83dEZ0RDhIVGMwUFJNT2NWUVpEYlZpblBlampBQzlQTS1TSTZycHI4R1hKUkJ2c3RVRUQySEdMYzNKMnBVWW1BSE1qcl9xejhELWhuZjRab2Z6bmVrZFR6QzNJMXI0S0x3eHdWMTlobTdYYjY2VUJ4ZTFWamVZVE5BT0V6QkhHeGRPMm1FZkNJMTJKcWNSRlJWLWFqZGY2RndKakRQWA?oc=5"
+            },
+            {
+              "source": "Supply Chain Dive",
+              "title": "US, China extend trade truce by six months as talks continue",
+              "url": "https://www.supplychaindive.com/news/us-china-extend-trade-truce-by-six-months-as-talks-continue/886770/",
+              "summary": "The two countries will extend the current trade truce to July 10, 2027, U.S. Treasury Secretary Scott Bessent said in a social media post."
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T06:33:05Z",
+          "why_selected": "Matched Robotics Engineer beat (NPR Business)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "e50c249accfe",
+          "title": "All I Want for Christmas Is Fungible Counter Drone Systems",
+          "box_headline": "The Rising Cost of Counter-Drone Defense",
+          "source": "War on the Rocks",
+          "domain": "geopolitics",
+          "url": "https://warontherocks.com/cogs-of-war/all-i-want-for-christmas-is-fungible-counter-drone-systems/",
+          "rss_summary": "As currently configured, the U.S. military would waste a $12 million dollar interceptor once the North American Aerospace Defense Command’s Santa Tracker configured Saint Nick was inbound with twelve reindeer showering one-way attack drones across the night sky.The reality of modern war is that precision mass is here and proliferated. Adversaries from Iran and its proxies to Russia, China, and North Korea can attack U.S. forces using swarms of unmanned systems, often intermixed with salvos of cruise and ballistic missiles to create multiple dilemmas.There is an emerging salvo regime that requires finding new ways of limiting the lower end of The post All I Want for Christmas Is Fungible Counter Drone Systems appeared first on War on the Rocks .",
+          "short_hook": "Modern warfare demands a shift from expensive interceptors to fungible systems capable of neutralizing mass-produced drone swarms efficiently.",
+          "summary_paragraphs": [
+            "As currently configured, the U.S. military would waste a $12 million dollar interceptor once the North American Aerospace Defense Command’s Santa Tracker configured Saint Nick was inbound with twelve reindeer showering one-way attack drones across the night sky. The reality of modern war is that precision mass is here and proliferated. Adversaries from Iran and its proxies to Russia, China, and North Korea can attack U.S. forces using swarms of unmanned systems, often intermixed with salvos of cruise and ballistic missiles to create multiple dilemmas.",
+            "There is an emerging salvo regime that requires finding new ways of limiting the lower end of The post All I Want for Christmas Is Fungible Counter Drone Systems appeared first on War on the Rocks ."
+          ],
+          "word_count": 122,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T09:00:45Z",
+          "why_selected": "Matched Robotics Engineer beat (War on the Rocks)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "b7609893a19d",
+          "title": "Why Japan's LGBTQ+ campaigners see resistance as progress",
+          "box_headline": "Japan's Legal Path to Marriage Equality",
+          "source": "Deutsche Welle World",
+          "domain": "geopolitics",
+          "url": "https://www.dw.com/en/why-japan-s-lgbtq-campaigners-see-resistance-as-progress/a-80292315?maca=en-rss-en-world-4025-xml-mrss",
+          "rss_summary": "When Amagasaki, a city near Osaka in western Japan, appealed a court ruling that recognized the overseas marriage of a same-sex couple as legally valid in the country, marriage equality campaigners said they were disappointed but not entirely surprised. \"The Amagasaki court issued a pioneering ruling, but I believe it put the city in a difficult position because it cannot implement it under the current law,\" Akikazu Takami, a marriage equality campaigner from Aichi Prefecture in central Japan, told DW. In its December 1 ruling, believed to be the first of its kind in Japan, the Amagasaki branch of the regional family court found that \"a marriage that is validly established in a foreign country is also valid\" under Japanese law. However, in a statement issued on behalf of Mayor Makoto Matsumoto, the city argued that differing \"interpretations\" of family matters \"could cause considerable confusion throughout society.\" Campaigners nevertheless remain convinced that Japan, the only G7 nation where same-sex marriage is not legal, is inching closer to change.",
+          "short_hook": "A landmark Amagasaki court ruling sparks national debate, signaling potential shifts in Japanese family law and social policy.",
+          "summary_paragraphs": [
+            "When Amagasaki, a city near Osaka in western Japan, appealed a court ruling that recognized the overseas marriage of a same-sex couple as legally valid in the country, marriage equality campaigners said they were disappointed but not entirely surprised. \"The Amagasaki court issued a pioneering ruling, but I believe it put the city in a difficult position because it cannot implement it under the current law,\" Akikazu Takami, a marriage equality campaigner from Aichi Prefecture in central Japan, told DW.",
+            "In its December 1 ruling, believed to be the first of its kind in Japan, the Amagasaki branch of the regional family court found that \"a marriage that is validly established in a foreign country is also valid\" under Japanese law. However, in a statement issued on behalf of Mayor Makoto Matsumoto, the city argued that differing \"interpretations\" of family matters \"could cause considerable confusion throughout society.\" Campaigners nevertheless remain convinced that Japan, the only G7 nation where same-sex marriage is not legal, is inching closer to change."
+          ],
+          "word_count": 168,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T12:55:00Z",
+          "why_selected": "Matched Robotics Engineer beat (Deutsche Welle World)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "2093cc009656",
+          "title": "Georgia's surrogacy industry is booming, but at what cost?",
+          "box_headline": "Georgia Becomes Global Surrogacy Hub",
+          "source": "Deutsche Welle World",
+          "domain": "geopolitics",
+          "url": "https://www.dw.com/en/georgia-s-surrogacy-industry-is-booming-but-at-what-cost/a-79629971?maca=en-rss-en-world-4025-xml-mrss",
+          "rss_summary": "Three years ago, Olga, 40, and Daniel (both names changed to protect their identities) from Hamburg decided to employ the services of a surrogate mother. But surrogacy is illegal in Germany, and people whose children are born through surrogacy must pursue the legal recognition of their parenthood in German courts. Olga is a German citizen but was born and raised in Russia. That's why the couple wanted to learn more about the surrogacy market in Russia. But foreign customers have been banned from signing Russian surrogacy contracts since 2022. After Russia's full-scale invasion of Ukraine, many international agencies that liaise between surrogates and intended parents moved to Georgia. So, Olga and Daniel traveled there. In recent years, Georgia, a mountainous country in the Caucasus region, has become a sort of surrogacy hub, with women traveling from all over the world to work as surrogates. According to Georgia's Public Service Development Agency, over 3,000 surrogate mothers were registered in 2023 across the country. Since 2012, they've given birth to over 5,000 children. Since the beginning of Russia's war in Ukraine, the number of children born to surrogate mothers has skyrocketed. While an estimated 300 surrogate mothers gave birth in 2021, that number leapt to over 1,100 by 2023. Anastasia, 39, is a surrogate mother from Russia working in Georgia. She has a grown daughter and has already seen through three surrogate pregnancies. Her first was in 2021, which she used to…",
+          "short_hook": "Surrogacy demand in Georgia skyrockets as international agencies relocate following Russia's invasion of Ukraine and domestic bans elsewhere.",
+          "summary_paragraphs": [
+            "Three years ago, Olga, 40, and Daniel (both names changed to protect their identities) from Hamburg decided to employ the services of a surrogate mother. But surrogacy is illegal in Germany, and people whose children are born through surrogacy must pursue the legal recognition of their parenthood in German courts. Olga is a German citizen but was born and raised in Russia. That's why the couple wanted to learn more about the surrogacy market in Russia. But foreign customers have been banned from signing Russian surrogacy contracts since 2022.",
+            "After Russia's full-scale invasion of Ukraine, many international agencies that liaise between surrogates and intended parents moved to Georgia. In recent years, Georgia, a mountainous country in the Caucasus region, has become a sort of surrogacy hub, with women traveling from all over the world to work as surrogates. According to Georgia's Public Service Development Agency, over 3,000 surrogate mothers were registered in 2023 across the country. Since 2012, they've given birth to over 5,000 children. Since the beginning of Russia's war in Ukraine, the number of children born to surrogate mothers has skyrocketed. While an estimated 300 surrogate mothers gave birth in 2021, that number leapt to over 1,100 by 2023. Anastasia, 39, is a surrogate mother from Russia working in Georgia. She has…"
+          ],
+          "word_count": 214,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-25T10:51:00Z",
+          "why_selected": "Matched Robotics Engineer beat (Deutsche Welle World)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "d47f5195ec82",
+          "title": "At Year’s End, How Much Ukrainian Endurance Is Left?",
+          "box_headline": "Ukrainian Endurance at Year's End",
+          "source": "War on the Rocks",
+          "domain": "geopolitics",
+          "url": "https://warontherocks.com/at-years-end-how-much-ukrainian-endurance-is-left/",
+          "rss_summary": "Welcome to The Ukraine Compass, a weekly digest of Ukrainian commentary and analysis from across the political spectrum, only for War on the Rocks members. Each week, we bring you a curated selection of articles from Ukrainian media offering insight into how Ukrainians themselves debate the issues shaping their country.Western coverage often narrows the view to the battlefield — these pieces widen it, revealing the texture of daily life, politics, and public argument in a nation at war. The perspectives gathered here are varied, candid, and often surprising, together forming a more complete picture of Ukraine as it really is.Frontline The post At Year’s End, How Much Ukrainian Endurance Is Left? appeared first on War on the Rocks .",
+          "short_hook": "War on the Rocks digest examines the multifaceted reality of Ukrainian life, politics, and public discourse during wartime.",
+          "summary_paragraphs": [
+            "Welcome to The Ukraine Compass, a weekly digest of Ukrainian commentary and analysis from across the political spectrum, only for War on the Rocks members. Each week, we bring you a curated selection of articles from Ukrainian media offering insight into how Ukrainians themselves debate the issues shaping their country.",
+            "Western coverage often narrows the view to the battlefield — these pieces widen it, revealing the texture of daily life, politics, and public argument in a nation at war. The perspectives gathered here are varied, candid, and often surprising, together forming a more complete picture of Ukraine as it really is. Frontline The post At Year’s End, How Much Ukrainian Endurance Is Left? appeared first on War on the Rocks ."
+          ],
+          "word_count": 121,
+          "corroborating_sources": [],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-21T19:15:18Z",
+          "why_selected": "Matched Robotics Engineer beat (War on the Rocks)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "e7ef8ad001ec",
+          "title": "Sale of Meta smart glasses banned in Netherlands",
+          "box_headline": "Meta Smart Glasses Banned in Netherlands",
+          "source": "BBC Business",
+          "domain": "world_markets",
+          "url": "https://www.bbc.co.uk/news/articles/cqdrrd642v36o?at_medium=RSS&at_campaign=rss",
+          "rss_summary": "Meta said it would appeal, saying the decision was based on \"an incorrect assessment\" of its products and privacy protections.",
+          "short_hook": "Dutch regulators halt Meta smart glasses sales, citing privacy concerns; the company plans a formal legal appeal.",
+          "summary_paragraphs": [
+            "Meta said it would appeal, saying the decision was based on \"an incorrect assessment\" of its products and privacy protections."
+          ],
+          "word_count": 20,
+          "corroborating_sources": [
+            {
+              "source": "The Verge",
+              "title": "Meta ordered to stop selling smart glasses in the Netherlands",
+              "url": "https://www.theverge.com/tech/1062676/meta-glasses-ban-sales-court-netherlands",
+              "summary": "A Dutch court today ordered Meta to halt sales of its smart glasses across the country. The judge found that Meta failed to implement safeguards that would protect the privacy of other people, and that it violates Europe's GDPR regulations while processing footage from the cameras. In addition to immediately…"
+            }
+          ],
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-24T16:40:54Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    },
+    {
+      "slug": "aviation_aerospace",
+      "title": "Aerospace, Rail & Design",
+      "subtitle": "aviation aerospace · urbanism transit",
+      "kind": "news",
+      "stories_limit": 6,
+      "hub_teaser": "SpaceX expands Starship infrastructure to Florida while European launch operations face technical delays and long-haul aviation routes return.",
+      "editorial_headline": "Aerospace Innovation Meets Operational Reality",
+      "editorial_paragraphs": [
+        "The aerospace sector is witnessing a significant geographic expansion in launch capabilities, exemplified by SpaceX’s strategic move to position a Super Heavy booster at Kennedy Space Center’s Launch Complex 39A [[1]]. This milestone, occurring alongside the grounding of the European Ariane 6 due to ground system failures, highlights the inherent volatility of complex launch operations [[2]]. For engineers, these events underscore the critical importance of robust ground infrastructure in supporting the next generation of heavy-lift vehicles.",
+        "Operational complexity remains a recurring theme across the industry. NASA’s emergency spacewalks to address thermal cooling issues on the ISS and the technical challenges facing the BepiColombo mission illustrate the persistent risks associated with intricate planetary and orbital systems [[3]], [[4]]. These incidents serve as a reminder that even the most advanced designs are subject to the unforgiving physics of space, requiring constant vigilance and rapid, adaptive engineering responses to maintain mission integrity.",
+        "Meanwhile, the aviation sector continues to optimize for efficiency, with Qantas reinstating ultra-long-haul routes despite airspace constraints [[5]]. Outside the immediate bubble, the Airbus A350’s performance metrics demonstrate how specialized wing design and weight-saving materials continue to redefine widebody operational limits, offering a glimpse into the future of sustainable, high-performance commercial transit in an increasingly interconnected global economy [[6]]."
+      ],
+      "articles": [
+        {
+          "index": 1,
+          "uid": "108c63b70a0a",
+          "title": "SpaceX places first Starship booster on Florida launch pad ahead of testing",
+          "box_headline": "SpaceX Starship Booster Arrives in Florida",
+          "source": "Spaceflight Now",
+          "domain": "aviation_aerospace",
+          "url": "https://spaceflightnow.com/2026/12/18/spacex-places-first-starship-booster-on-florida-launch-pad-ahead-of-testing/",
+          "rss_summary": "The Super Heavy booster mounted on its pad at the Kennedy Space Center’s Launch Complex 39A. Image: SpaceX. SpaceX moved the first Starship booster built for a Florida launch to Kennedy Space Center’s Launch Complex 39A early Thursday, marking the first time a Starship booster has rolled to a launch pad outside Texas. Super Heavy Booster 24 began to roll out from SpaceX’s hulking, all-black Gigabay processing hangar just after 12:35 a.m. EST (0535 UTC), standing upright for the trip to the pad, where crews succeeded in mounting it to the more than 400-foot-tall tower around 10:30 a.m. EST (1530 UTC). Lit by floodlights and followed by a throng of SpaceX employees, the roughly half-million-pound booster made the more than six mile journey in the dark of night, crawling north along Kennedy Parkway atop its multi-wheeled self-propelled modular transporters before turning east, passing NASA’s Vehicle Assembly Building and then continuing on to LC-39A. SpaceX shipped booster 24, the first stage of what is now the most powerful rocket ever flown, from its Starbase facility in South Texas to Florida’s Space Coast without its 33 Raptor engines, and the visit to the pad is for ground tests only ahead of a tentatively scheduled launch in early 2027.",
+          "short_hook": "SpaceX positions a Super Heavy booster at Kennedy Space Center, marking a major expansion of orbital launch infrastructure.",
+          "summary_paragraphs": [
+            "The Super Heavy booster mounted on its pad at the Kennedy Space Center’s Launch Complex 39A. Image: SpaceX. SpaceX moved the first Starship booster built for a Florida launch to Kennedy Space Center’s Launch Complex 39A early Thursday, marking the first time a Starship booster has rolled to a launch pad outside Texas.",
+            "Super Heavy Booster 24 began to roll out from SpaceX’s hulking, all-black Gigabay processing hangar just after 12:35 a.m. EST (0535 UTC), standing upright for the trip to the pad, where crews succeeded in mounting it to the more than 400-foot-tall tower around 10:30 a.m. EST (1530 UTC). Lit by floodlights and followed by a throng of SpaceX employees, the roughly half-million-pound booster made the more than six mile journey in the dark of night, crawling north along Kennedy Parkway atop its multi-wheeled self-propelled modular transporters before turning east, passing NASA’s Vehicle Assembly Building and then continuing on to LC-39A.",
+            "SpaceX shipped booster 24, the first stage of what is now the most powerful rocket ever flown, from its Starbase facility in South Texas to Florida’s Space Coast without its 33 Raptor engines, and the visit to the pad is for ground tests only ahead of a tentatively scheduled launch in early 2027."
+          ],
+          "word_count": 206,
+          "corroborating_sources": [
+            {
+              "source": "Ars Technica",
+              "title": "SpaceX’s Starship goes orbital, deploying first next-gen Starlinks",
+              "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQQ3Fsalc0ZlhsR1RyOTVxVkF2VDVXZFlBcFphNUFsbHZzY1VqWlpyZ3J1WkNIMlNQS1FYVWVaN2FNZm02a3lyTUg0QW5FWktYR2t6aHg3WGlCUnk1cTFvMXItNkkyTW5oNHBjS2cxQ2RjT0E4dF9OMF90Q0g4SGRLWjg5enZmVVZjRnVEcjkySk1Eb243eEpkYU1NU0dNdmFLOEJaZmhkV2NLdnZDTXMw?oc=5"
+            }
+          ],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-18T02:17:01Z",
+          "why_selected": "Matched Robotics Engineer beat (Spaceflight Now)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 2,
+          "uid": "c1c31c3b7c1d",
+          "title": "Ground system issue scrubs European Ariane 6 rocket launch of polar-orbiting weather satellite",
+          "box_headline": "Ariane 6 Launch Scrubbed by Ground Issue",
+          "source": "Spaceflight Now",
+          "domain": "aviation_aerospace",
+          "url": "https://spaceflightnow.com/2026/12/17/live-coverage-european-ariane-6-rocket-to-launch-polar-orbiting-weather-satellite/",
+          "rss_summary": "An Arianespace Ariane 6 rocket stands in the launch position in preparation of launching the Metop-SGB1 spacecraft. Image: ESA / S. Corvaja Update Dec. 17, 9:22 p.m. EST (0222 UTC): Arianespace scrubbed the launch due to a ground systems issue. A new launch date hasn’t been announced. Arianespace was preparing to launch an Ariane 6 rocket Thursday night with the second in a pair of weather satellites to provide high-precision measurement of winds, precipitation, soil moisture, ice clouds and sea ice coverage. But a technical issue grounded the flight for an undetermined amount of time. The Metop Second Generation B1 (Metop-SGB1) was developed by the European Space Agency and will be operated by the European Organisation for the Exploitation of Meteorological Satellites (Eumetsat). A new launch date for the flight from Kourou, French Guiana has not yet been announced.",
+          "short_hook": "Technical ground system failures delay the European Ariane 6 launch of the critical Metop-SGB1 weather satellite indefinitely.",
+          "summary_paragraphs": [
+            "An Arianespace Ariane 6 rocket stands in the launch position in preparation of launching the Metop-SGB1 spacecraft. Image: ESA / S. Corvaja Update Dec. 17, 9:22 p.m. EST (0222 UTC): Arianespace scrubbed the launch due to a ground systems issue. A new launch date hasn’t been announced.",
+            "Arianespace was preparing to launch an Ariane 6 rocket Thursday night with the second in a pair of weather satellites to provide high-precision measurement of winds, precipitation, soil moisture, ice clouds and sea ice coverage. But a technical issue grounded the flight for an undetermined amount of time. The Metop Second Generation B1 (Metop-SGB1) was developed by the European Space Agency and will be operated by the European Organisation for the Exploitation of Meteorological Satellites (Eumetsat). A new launch date for the flight from Kourou, French Guiana has not yet been announced."
+          ],
+          "word_count": 139,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-17T22:42:01Z",
+          "why_selected": "Matched Robotics Engineer beat (Spaceflight Now)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "46bd552a6547",
+          "title": "NASA schedules emergency spacewalks for space station due to thermal issue",
+          "box_headline": "NASA Orders Emergency Spacewalks",
+          "source": "Ars Technica Space",
+          "domain": "aviation_aerospace",
+          "url": "https://arstechnica.com/space/2026/12/nasa-schedules-emergency-spacewalks-for-space-station-due-to-thermal-issue/",
+          "rss_summary": "Historically, NASA has moved quickly to address issues with the cooling system.",
+          "short_hook": "NASA initiates emergency spacewalks to replace a critical cooling system pump on the International Space Station.",
+          "summary_paragraphs": [
+            "Historically, NASA has moved quickly to address issues with the cooling system."
+          ],
+          "word_count": 12,
+          "corroborating_sources": [
+            {
+              "source": "Spaceflight Now",
+              "title": "NASA orders emergency spacewalks to replace space station cooling system pump",
+              "url": "https://spaceflightnow.com/2026/12/24/nasa-orders-emergency-spacewalks-to-replace-space-station-cooling-system-pump/",
+              "summary": "An ammonia pump in one of the International Space Station's two primary cooling systems failed Monday, prompting power downs to prevent critical equipment from overheating. NASA managers Tuesday ordered a quick-response Christmas Eve spacewalk to begin a complex pump replacement."
+            }
+          ],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-22T23:14:44Z",
+          "why_selected": "Matched Robotics Engineer beat (Ars Technica Space)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 4,
+          "uid": "398464a5e78b",
+          "title": "One of the most intricate planetary missions ever stung by its own complexity",
+          "box_headline": "BepiColombo Mission Stung by Complexity",
+          "source": "Ars Technica Space",
+          "domain": "aviation_aerospace",
+          "url": "https://arstechnica.com/space/2026/12/europes-bepicolombo-spacecraft-finds-another-obstacle-on-rocky-ride-to-mercury/",
+          "rss_summary": "BepiColombo's failure to ditch its sunshield could have limited impacts on scientific return.",
+          "short_hook": "Intricate planetary mission faces potential scientific return limitations due to a failure in ditching its sunshield mechanism.",
+          "summary_paragraphs": [
+            "BepiColombo's failure to ditch its sunshield could have limited impacts on scientific return."
+          ],
+          "word_count": 13,
+          "corroborating_sources": [
+            {
+              "source": "Ars Science",
+              "title": "One of the most intricate planetary missions ever stung by its own complexity",
+              "url": "https://arstechnica.com/space/2026/12/europes-bepicolombo-spacecraft-finds-another-obstacle-on-rocky-ride-to-mercury/",
+              "summary": "BepiColombo's failure to ditch its sunshield could have limited impacts on scientific return."
+            }
+          ],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-23T19:00:10Z",
+          "why_selected": "Matched Robotics Engineer beat (Ars Technica Space)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 5,
+          "uid": "73c9ded558c6",
+          "title": "Qantas Is Bringing Back This 24-Hour Ultra-Long Route In 3 Months [Map]",
+          "box_headline": "Qantas Restores Ultra-Long-Haul Route",
+          "source": "Simple Flying",
+          "domain": "aviation_aerospace",
+          "url": "https://simpleflying.com/qantas-bringing-back-24-hour-route-3-months/",
+          "rss_summary": "A Middle East airspace detour added about five hours to the Perth-London trip and challenged the 787-9's range.",
+          "short_hook": "Qantas brings back its 24-hour Perth-London route, overcoming significant airspace detours and range challenges for the 787-9.",
+          "summary_paragraphs": [
+            "A Middle East airspace detour added about five hours to the Perth-London trip and challenged the 787-9's range."
+          ],
+          "word_count": 18,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-26T00:15:17Z",
+          "why_selected": "Matched Robotics Engineer beat (Simple Flying)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 6,
+          "uid": "617a31f3162d",
+          "title": "Why The Airbus A350 Has Remarkably Strong Short-Field Landing & Takeoff Performance As A Widebody Airliner",
+          "box_headline": "Airbus A350 Widebody Performance",
+          "source": "Simple Flying",
+          "domain": "aviation_aerospace",
+          "url": "https://simpleflying.com/why-airbus-a350-remarkably-strong-short-field-performace-widebody-airliner/",
+          "rss_summary": "Discover how the A350's innovative wing, adaptive flaps and weight-saving technology deliver impressive widebody runway performance.",
+          "short_hook": "The A350's innovative wing and flap technology enable superior short-field performance for a widebody airliner.",
+          "summary_paragraphs": [
+            "Discover how the A350's innovative wing, adaptive flaps and weight-saving technology deliver impressive widebody runway performance."
+          ],
+          "word_count": 16,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-26T01:00:17Z",
+          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "is_outside_bubble": true,
+          "podcast_brief": null
+        }
+      ]
+    }
+  ],
+  "llm_enhanced": true,
+  "llm_call_count": 3
+}

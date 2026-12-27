@@ -4041,7 +4041,9 @@ a {
   overflow-y: auto;
   margin: 0;
   padding: 20px 22px;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.3);
+  background: var(--paper, #faf8f3);
+  color: var(--ink, #141413);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.34);
 }
 
 .kindle-modal-head {
@@ -5071,32 +5073,31 @@ a {
   color: var(--ink-soft);
 }
 
-/* Accessible single-row tablist with border-block-end underline indicator */
+/* Accessible 3-column tablist that fits cleanly on both desktop and 390px mobile */
 .quick-sheet-tablist {
-  display: flex;
-  overflow-x: auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   border-bottom: 1px solid var(--hairline-strong);
   margin-bottom: 14px;
-  scroll-snap-type: inline proximity;
 }
 
 .quick-sheet-tab {
   position: relative;
-  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 10px 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 6px;
   background: transparent;
   border: none;
   color: var(--ink-soft);
   font-family: var(--font-sans);
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   font-weight: 600;
+  text-align: center;
   cursor: pointer;
-  white-space: nowrap;
-  scroll-snap-align: start;
 }
 
 .quick-sheet-tab[aria-selected="true"] {
