@@ -770,16 +770,13 @@ def _fetch_open_access_excerpt(url: str, timeout: float = 5.0) -> str:
 def _enrich_open_access_excerpts(
     items: list[dict[str, Any]],
     max_per_domain: int = 5,
-    max_total: int = 90,
+    max_total: int = 120,
     max_workers: int = 12,
     timeout: float = 5.0,
 ) -> int:
-    """Fill thin/empty snippets on open-access (full_text_allowed=True) articles only."""
-    targets: list[dict[str, Any]] = []
-    per_dom: dict[str, int] = {}
+    """Fill thin/empty snippets on open-access (full_text_allowed=True) articles round-robin across ALL domains."""
+    by_dom: dict[str, list[dict[str, Any]]] = {}
     for it in items:
-        if len(targets) >= max_total:
-            break
         if not it.get("full_text_allowed") or it.get("content_type") == "paper":
             continue
         if "example.org" in it["url"] or "news.google.com" in it["url"]:
@@ -788,10 +785,22 @@ def _enrich_open_access_excerpts(
         if word_cnt >= 85:
             continue
         dom = it["domain"]
-        if per_dom.get(dom, 0) >= max_per_domain:
-            continue
-        per_dom[dom] = per_dom.get(dom, 0) + 1
-        targets.append(it)
+        bucket = by_dom.setdefault(dom, [])
+        if len(bucket) < max_per_domain:
+            bucket.append(it)
+
+    # Round-robin across all domains so later domains (world_markets, urbanism_transit, sports)
+    # get equal excerpt depth instead of starving after max_total is hit.
+    targets: list[dict[str, Any]] = []
+    for slot_idx in range(max_per_domain):
+        for dom in sorted(by_dom.keys()):
+            if len(targets) >= max_total:
+                break
+            bucket = by_dom[dom]
+            if slot_idx < len(bucket):
+                targets.append(bucket[slot_idx])
+        if len(targets) >= max_total:
+            break
 
     if not targets:
         return 0
