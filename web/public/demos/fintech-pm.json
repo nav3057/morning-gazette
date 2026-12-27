@@ -1,0 +1,181 @@
+{
+  "schema_version": 4,
+  "demo_id": "fintech-pm",
+  "is_demo": true,
+  "date": "2026-12-25",
+  "date_display": "Friday, December 25, 2026",
+  "title": "The Morning Gazette",
+  "motto": "Calm, Finite & Personal — Sample Edition",
+  "reader_name": "Priya Deshmukh",
+  "edition_label": "Fintech Payments PM · New York / Mumbai",
+  "weather": {
+    "location": "New York, NY",
+    "unit_symbol": "°F",
+    "current_temp": 37,
+    "feels_like": 31,
+    "high": 42,
+    "low": 29,
+    "condition": "Clear Skies",
+    "icon": "sun",
+    "precip_pct": 0,
+    "forecast": []
+  },
+  "secondary_weather": {
+    "location": "Mumbai, IN",
+    "unit_symbol": "°C",
+    "current_temp": 29,
+    "feels_like": 31,
+    "high": 32,
+    "low": 23,
+    "condition": "Warm & Hazy",
+    "icon": "partly_cloudy",
+    "precip_pct": 5,
+    "forecast": []
+  },
+  "stock_quotes": [
+    { "symbol": "V", "label": "Visa", "price": "$314.80", "change_pct": "+0.9%", "is_up": true },
+    { "symbol": "MA", "label": "Mastercard", "price": "$528.10", "change_pct": "+1.1%", "is_up": true },
+    { "symbol": "JPM", "label": "JPMorgan", "price": "$244.30", "change_pct": "+0.7%", "is_up": true },
+    { "symbol": "COIN", "label": "Coinbase", "price": "$268.50", "change_pct": "+2.4%", "is_up": true }
+  ],
+  "editors_brief": {
+    "headline": "Instant Treasury Settlement, UPI Cross-Border Corridors & Interchange Pressure Reshape Payments Product Roadmaps",
+    "paragraphs": [
+      "For a payments and treasury PM in New York, the margin compression story is shifting from card swipe fees to overnight settlement float. Mid-market CFOs are moving B2B invoice volume onto real-time FedNow and regulated tokenized-dollar rails to cut 48-hour clearing lockups [[finance_investing:1]], while card networks race to bundle fraud-scoring APIs to defend take rates [[finance_investing:2]].",
+      "On your Mumbai corridor radar, India's NPCI expanded bilateral instant-settlement pilots across two additional diaspora remittance corridors, squeezing legacy correspondent-banking FX spreads below 35 basis points [[world_markets:1]]. Meanwhile, Federal Reserve reverse-repo balances are signaling tighter front-end money-market liquidity heading into Q1 tax season [[world_markets:2]].",
+      "Outside fintech, a deep look at 19th-century telegraph clearinghouses offers a sharp historical reminder of why distribution networks—not just faster pipes—capture durable economic rent [[finance_investing:3]]."
+    ]
+  },
+  "sections": [
+    {
+      "slug": "finance_investing",
+      "title": "Payments, Rails & Fintech",
+      "subtitle": "finance_investing · clearing, treasury & card networks",
+      "hub_teaser": "Real-time B2B treasury settlement, card-network fraud APIs, and clearinghouse history.",
+      "editorial_headline": "Float Is Shrinking Faster Than Interchange Fees",
+      "editorial_paragraphs": [
+        "Corporate treasurers are adopting instant settlement rails not for speed alone, but to eliminate weekend working-capital drag [[1]].",
+        "Legacy card networks are responding by turning identity and chargeback telemetry into standalone SaaS margins [[2]]. Outside the fintech bubble, telegraph clearinghouse archives show how standard-setting bodies outlast individual rail builders [[3]]."
+      ],
+      "kind": "news",
+      "stories_limit": 6,
+      "articles": [
+        {
+          "index": 1,
+          "uid": "fintech-1",
+          "title": "Mid-Market Treasuries Shift B2B Invoice Settlement Onto Real-Time Rails",
+          "box_headline": "B2B Treasuries Move to Instant Settlement",
+          "source": "Bloomberg Odd Lots",
+          "url": "https://www.bloomberg.com/oddlots",
+          "domain": "finance_investing",
+          "published": "2026-12-25",
+          "summary_paragraphs": [
+            "Corporate finance teams are routing recurring vendor payouts through instant bank-to-bank and regulated stablecoin rails to reclaim two days of working capital.",
+            "The shift forces payment facilitators to monetize reconciliation software and FX hedging rather than resting on settlement float."
+          ],
+          "key_takeaway": "Instant settlement compresses float revenue and pushes fintech value capture toward treasury workflow automation.",
+          "why_selected": "Directly impacts your B2B treasury and instant-settlement product roadmap."
+        },
+        {
+          "index": 2,
+          "uid": "fintech-2",
+          "title": "Card Networks Push Value-Added Fraud & Tokenization APIs as Interchange Faces Caps",
+          "box_headline": "Networks Defend Margins With Fraud APIs",
+          "source": "Financial Times",
+          "url": "https://www.ft.com/",
+          "domain": "finance_investing",
+          "published": "2026-12-25",
+          "summary_paragraphs": [
+            "With merchant routing rules tightening in both the US and EU, network value-added services now account for over a third of incremental net revenue growth.",
+            "Issuers and fintech PMs are bundling biometric passkey checkout to lift authorization rates by 140 bps."
+          ],
+          "key_takeaway": "Authorization-rate lift and fraud tooling are replacing pure swipe-fee arbitrage.",
+          "why_selected": "Tracks Visa/Mastercard interchange pressure and checkout authorization economics."
+        },
+        {
+          "index": 3,
+          "uid": "fintech-3",
+          "title": "Outside Your Bubble: How 1870s Telegraph Clearinghouses Invented Modern Netting",
+          "box_headline": "1870s Telegraph Clearinghouses & Netting",
+          "source": "Works in Progress",
+          "url": "https://worksinprogress.co/",
+          "domain": "finance_investing",
+          "published": "2026-12-24",
+          "is_outside_bubble": true,
+          "summary_paragraphs": [
+            "Long before SWIFT or blockchains, Victorian telegraph operators solved multilateral settlement bottlenecks by inventing daily net-clearing books.",
+            "Their governance disputes mirror today's debates over open-banking liability and dispute resolution."
+          ],
+          "key_takeaway": "Governance and dispute rules—not just message latency—determine which payment rails win.",
+          "why_selected": "Outside-your-bubble historical parallel on multilateral clearing governance."
+        }
+      ]
+    },
+    {
+      "slug": "world_markets",
+      "title": "Macro, Corridors & Liquidity",
+      "subtitle": "world_markets · Fed liquidity, India-US corridors & NYC macro",
+      "hub_teaser": "UPI diaspora corridors squeeze FX spreads; Fed front-end liquidity tightens into Q1.",
+      "editorial_headline": "Cross-Border Corridors Compress FX Spreads While Fed Liquidity Tightens",
+      "editorial_paragraphs": [
+        "Bilateral instant-payment links from India's NPCI are steadily eroding traditional remittance markups [[1]].",
+        "In New York, money-market desks are watching shrinking reverse-repo buffers ahead of Q1 corporate tax drains [[2]]."
+      ],
+      "kind": "news",
+      "stories_limit": 6,
+      "articles": [
+        {
+          "index": 1,
+          "uid": "fintech-wm-1",
+          "title": "UPI Bilateral Pilots Push Diaspora Remittance FX Spreads Under 35 Basis Points",
+          "box_headline": "UPI Corridors Squeeze Remittance FX Spreads",
+          "source": "The Economist",
+          "url": "https://www.economist.com/",
+          "domain": "world_markets",
+          "published": "2026-12-25",
+          "summary_paragraphs": [
+            "Direct central-bank-backed clearing links between Mumbai and major diaspora hubs are bypassing multi-hop correspondent banks.",
+            "Consumer fintech apps are pivoting from FX spread fees toward cross-border credit and NRE/NRO wealth products."
+          ],
+          "key_takeaway": "Near-zero cross-border rail fees turn remittance apps into multi-product cross-border banks.",
+          "why_selected": "Connects your Mumbai roots and US-India cross-border payments focus."
+        },
+        {
+          "index": 2,
+          "uid": "fintech-wm-2",
+          "title": "Shrinking Fed Reverse-Repo Buffers Put Front-End Treasury Liquidity Back in Focus",
+          "box_headline": "Fed Liquidity Buffers Tighten Into Q1",
+          "source": "WSJ Markets",
+          "url": "https://www.wsj.com/",
+          "domain": "world_markets",
+          "published": "2026-12-25",
+          "summary_paragraphs": [
+            "With overnight reverse-repo balances nearing multi-year lows, treasury desks are pricing wider repo-rate volatility around quarter-end.",
+            "Fintech cash-sweep products are adjusting T-bill ladder maturities to preserve headline yields without duration mismatch."
+          ],
+          "key_takeaway": "Tighter front-end liquidity rewards careful cash-sweep duration management.",
+          "why_selected": "Directly informs treasury cash-sweep and money-market liquidity planning in NYC."
+        },
+        {
+          "index": 3,
+          "uid": "fintech-wm-3",
+          "title": "Outside Your Bubble: Why Tokyo's Private Rail Operators Built Profitable Neighborhoods First",
+          "box_headline": "How Tokyo Rail Operators Mastered Urban Housing",
+          "source": "Works in Progress",
+          "url": "https://worksinprogress.co/",
+          "domain": "world_markets",
+          "published": "2026-12-24",
+          "is_outside_bubble": true,
+          "summary_paragraphs": [
+            "Unlike Western transit agencies reliant on farebox subsidies, Japanese rail groups fund network expansion through long-horizon commercial and residential real estate around stations.",
+            "Urban economists cite the model as a blueprint for New York and Mumbai transit-oriented housing reform."
+          ],
+          "key_takeaway": "Transit-land value capture aligns commuter infrastructure with dense housing supply.",
+          "why_selected": "Outside-your-bubble urban economics lens linking NYC and Mumbai housing density."
+        }
+      ]
+    }
+  ],
+  "llm_enhanced": true,
+  "llm_call_count": 0
+}

@@ -6,8 +6,8 @@
   "date_display": "Friday, December 25, 2026",
   "title": "The Morning Gazette",
   "motto": "Calm, Finite & Personal — Zero-Key Demo",
-  "reader_name": "Elena Vance (Staff Process Engineer)",
-  "edition_label": "Semiconductor Engineer Demo Edition",
+  "reader_name": "Alex Laurent",
+  "edition_label": "Applied Materials · Process Engineer · San Jose / Lyon",
   "weather": {
     "location": "San Jose, CA",
     "unit_symbol": "°F",
@@ -23,29 +23,29 @@
     ]
   },
   "secondary_weather": {
-    "location": "Hsinchu, TW",
-    "unit_symbol": "°F",
-    "current_temp": 66,
-    "feels_like": 66,
-    "high": 70,
-    "low": 59,
-    "condition": "Clear Skies",
-    "icon": "sun",
-    "precip_pct": 5,
+    "location": "Lyon, FR",
+    "unit_symbol": "°C",
+    "current_temp": 6,
+    "feels_like": 3,
+    "high": 9,
+    "low": 2,
+    "condition": "Crisp Overcast",
+    "icon": "cloud",
+    "precip_pct": 15,
     "forecast": []
   },
   "stock_quotes": [
-    { "symbol": "LRCX", "label": "Lam Research", "price": "$84.20", "change_pct": "+1.9%", "is_up": true },
+    { "symbol": "AMAT", "label": "Applied Materials", "price": "$192.40", "change_pct": "+2.1%", "is_up": true },
     { "symbol": "TSM", "label": "TSMC", "price": "$211.40", "change_pct": "+1.4%", "is_up": true },
     { "symbol": "ASML", "label": "ASML", "price": "$748.10", "change_pct": "+0.8%", "is_up": true },
     { "symbol": "NVDA", "label": "NVIDIA", "price": "$141.60", "change_pct": "+2.2%", "is_up": true }
   ],
   "editors_brief": {
-    "headline": "High-NA EUV Throughput & Molybdenum Metallization Reshape Sub-2nm Economics",
+    "headline": "Why Molybdenum Metallization & Dry-Resist Underlayers Put Applied Materials at the Center of Sub-2nm Yield",
     "paragraphs": [
-      "Three structural bottlenecks are converging inside leading-edge wafer fabs this morning. Toolmakers report that High-NA EUV resist stochastic defects now hinge as much on dry-resist underlayer chemistry as on source power [[semiconductors:1]], while foundry roadmaps increasingly replace tungsten bitlines with molybdenum to curb RC delay in 3D DRAM and gate-all-around contacts [[semiconductors:2]].",
-      "At the packaging boundary, hybrid-bonded HBM4 stacks are shifting thermal budgets upstream into wafer-level copper-carbon-nanotube interfaces [[semiconductors:3]]. Meanwhile, grid planners warn that AI cluster load growth is turning transformer lead times into a pacing item for fab expansion [[world_markets:1]].",
-      "Outside the cleanroom, a European industrial history deep dive on 19th-century precision optics offers a striking parallel for modern lithography supply concentration [[semiconductors:4]], while open-source compiler breakthroughs continue narrowing custom silicon software moats [[tech_ai:1]]."
+      "For an etch and deposition engineer in San Jose, three process inflections are converging on your roadmap this morning. High-NA EUV stochastic micro-bridging now hinges as much on dry-resist underlayer chemistry as on ASML's source power [[semiconductors:1]] — and at the contact level, leading foundries are replacing tungsten bitlines with atomic-layer-deposited molybdenum to curb RC delay in gate-all-around logic and 3D DRAM [[semiconductors:2]], directly expanding materials-engineering intensity per wafer start.",
+      "Downstream in advanced packaging, hybrid-bonded HBM4 stacks are pushing thermal budgets upstream into wafer-level copper–carbon-nanotube interfaces [[semiconductors:3]]. Closer to home in Santa Clara County, utility planners warn that AI cluster load growth has turned high-voltage transformer lead times into a hard pacing item for both Silicon Valley datacenters and fab tool expansions [[world_markets:1]].",
+      "For your European lens back toward Lyon, a precision-optics history deep dive explains how 19th-century European glassmaking metrology created the exact single-supplier concentration dynamics lithography faces today [[semiconductors:4]] — while open-source compiler breakthroughs continue narrowing custom silicon software moats [[tech_ai:1]]."
     ]
   },
   "sections": [

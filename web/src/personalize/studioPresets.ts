@@ -15,6 +15,9 @@ export interface DemoOption {
   title: string;
   subtitle: string;
   file: string;
+  readerName?: string;
+  locationTag?: string;
+  summary?: string;
 }
 
 export interface StarterCombo {

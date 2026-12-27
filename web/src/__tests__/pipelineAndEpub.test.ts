@@ -353,7 +353,7 @@ describe("Browser Pipeline, IndexedDB State, EPUB 3 Export, Demos & Resume Mappe
     const idxData = JSON.parse(fs.readFileSync(path.join(WEB_PUBLIC_DEMOS, "index.json"), "utf-8")) as {
       demos: Array<{ id: string; file: string }>;
     };
-    expect(idxData.demos).toHaveLength(3);
+    expect(idxData.demos).toHaveLength(4);
 
     for (const entry of idxData.demos) {
       const demoFile = path.join(WEB_PUBLIC_DEMOS, `${entry.id}.json`);

@@ -3,20 +3,38 @@
     {
       "id": "semiconductor-engineer",
       "title": "Semiconductor Engineer",
-      "subtitle": "Wafer fab physics, HBM packaging, foundry economics & macro policy",
+      "readerName": "Alex Laurent",
+      "locationTag": "Applied Materials · San Jose / Lyon",
+      "summary": "PhD process engineer at Applied Materials in San Jose, originally from Lyon, France. Tracking sub-2nm molybdenum deposition, High-NA EUV resist chemistry, HBM4 hybrid bonding, Bay Area grid power, and European industrial precision.",
+      "subtitle": "Applied Materials etch/deposition, HBM4 packaging, San Jose power & Lyon/European optics",
       "file": "./demos/semiconductor-engineer.json"
     },
     {
       "id": "biotech-researcher",
       "title": "Biotech Researcher",
-      "subtitle": "Protein design, CRISPR clinical readouts, bioRxiv & translational medicine",
+      "readerName": "Dr. Maya Lin",
+      "locationTag": "Translational Biology · Boston / Basel",
+      "summary": "Translational biologist in Boston with roots in Basel, Switzerland. Tracking non-cutting epigenetic editors, closed-loop wet-lab robotics, flow electrochemistry, and cryo-EM physics.",
+      "subtitle": "Epigenetic editing, wet-lab robotics, bioRxiv preprints & translational chemistry",
       "file": "./demos/biotech-researcher.json"
     },
     {
       "id": "ai-founder",
-      "title": "AI Founder",
+      "title": "AI Infra Founder",
+      "readerName": "Arjun Mehta",
+      "locationTag": "Seed AI Startup · San Francisco",
+      "summary": "Seed-stage AI infrastructure founder in San Francisco. Obsessed with test-time verifier loops, disaggregated prefill-decode latency, inference SaaS gross margins, and operations research.",
       "subtitle": "Inference economics, open-weight models, systems infra & venture capital",
       "file": "./demos/ai-founder.json"
+    },
+    {
+      "id": "fintech-pm",
+      "title": "Fintech Payments PM",
+      "readerName": "Priya Deshmukh",
+      "locationTag": "Payments & Treasury · NYC / Mumbai",
+      "summary": "Payments and treasury PM at a New York fintech, originally from Mumbai. Tracking real-time B2B settlement rails, UPI cross-border corridors, interchange regulation, and Fed liquidity.",
+      "subtitle": "Real-time settlement rails, UPI corridors, card networks & Fed liquidity",
+      "file": "./demos/fintech-pm.json"
     }
   ]
 }

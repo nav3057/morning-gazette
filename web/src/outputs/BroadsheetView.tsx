@@ -34,6 +34,7 @@ import {
 } from "./audioPlayer";
 import { PrintBroadsheet } from "./PrintBroadsheet";
 import { FiniteEditionFooter } from "./FiniteEditionFooter";
+import type { DemoOption } from "../personalize/studioPresets";
 
 export type BroadsheetScreen =
   | { view: "front" }
@@ -53,6 +54,10 @@ interface BroadsheetViewProps {
   verifiedModel?: string;
   onBackToSetup?: () => void;
   onStartPersonalOnboarding?: () => void;
+  demos?: DemoOption[];
+  activeDemoId?: string;
+  onSelectDemo?: (demo: DemoOption) => void;
+  onQuickBuildFromSentences?: (sentences: string) => Promise<void>;
   onShuffleDemo?: () => void;
   nextDemoLabel?: string;
   onOpenAiKeySetup?: () => void;
@@ -104,6 +109,10 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   verifiedModel,
   onBackToSetup,
   onStartPersonalOnboarding,
+  demos,
+  activeDemoId,
+  onSelectDemo,
+  onQuickBuildFromSentences,
   onShuffleDemo,
   nextDemoLabel,
   onOpenAiKeySetup,
@@ -128,6 +137,8 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   onSectionVisit,
 }) => {
   const [screen, setScreen] = useState<BroadsheetScreen>({ view: "front" });
+  const [twoSentenceDraft, setTwoSentenceDraft] = useState("");
+  const [twoSentenceBusy, setTwoSentenceBusy] = useState(false);
   const [epubBusy, setEpubBusy] = useState(false);
   const [audioBusy, setAudioBusy] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
@@ -571,30 +582,60 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
 
         <main className="main-container">
           {edition.is_demo && onStartPersonalOnboarding && (
-            <div className="paper-first-strip no-print" role="region" aria-label="Sample edition controls">
-              <p className="paper-first-line">
-                This is today&apos;s paper, edited for one reader.{" "}
-                <strong>Make it yours in 30 seconds.</strong>
-              </p>
-              <div className="paper-first-actions">
-                {onShuffleDemo && (
+            <section
+              className="persona-switcher-bar no-print"
+              aria-label="Switch between 4 sample personal newspapers"
+            >
+              <div className="persona-switcher-head">
+                <p className="paper-first-line">
+                  Same day&apos;s news, edited for <strong>one specific reader</strong>. Tap any
+                  person to watch the paper reshuffle:
+                </p>
+                <div className="paper-first-actions">
+                  {onShuffleDemo && (
+                    <button type="button" className="btn btn-sm" onClick={onShuffleDemo}>
+                      ↻ Shuffle{nextDemoLabel ? `: ${nextDemoLabel}` : ""} →
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className="btn btn-sm"
-                    onClick={onShuffleDemo}
+                    className="btn btn-sm btn-dark"
+                    onClick={() => {
+                      const el = document.getElementById("inline-two-sentence-maker");
+                      if (el) {
+                        el.scrollIntoView({ behavior: "smooth", block: "center" });
+                      } else {
+                        onStartPersonalOnboarding();
+                      }
+                    }}
                   >
-                    ↻ See it edited for someone else{nextDemoLabel ? ` (${nextDemoLabel})` : ""} →
+                    Make Yours in 2 Sentences →
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-sm btn-dark"
-                  onClick={onStartPersonalOnboarding}
-                >
-                  Make It Yours →
-                </button>
+                </div>
               </div>
-            </div>
+
+              {demos && demos.length > 0 && onSelectDemo && (
+                <div className="persona-switcher-grid" role="group" aria-label="Sample readers">
+                  {demos.map((d) => {
+                    const isActive = (activeDemoId || edition.demo_id) === d.id;
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        className={`persona-pill-card ${isActive ? "is-active" : ""}`}
+                        aria-pressed={isActive}
+                        onClick={() => onSelectDemo(d)}
+                      >
+                        <span className="persona-pill-name">{d.readerName || d.title}</span>
+                        <span className="persona-pill-meta">
+                          {d.locationTag || d.title}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           )}
 
           {/* SCREEN 1: FRONT EDITORIAL MORNING SUMMARY */}
@@ -615,6 +656,23 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                       : ""}
                   </div>
                 </div>
+
+                {edition.is_demo &&
+                  demos?.find((d) => d.id === (activeDemoId || edition.demo_id))?.summary && (
+                    <div className="persona-summary-quote">
+                      <span className="kicker" style={{ marginBottom: 4 }}>
+                        Generated From This 2-Sentence Reader Profile
+                      </span>
+                      <p className="persona-summary-text">
+                        &ldquo;
+                        {
+                          demos.find((d) => d.id === (activeDemoId || edition.demo_id))
+                            ?.summary
+                        }
+                        &rdquo;
+                      </p>
+                    </div>
+                  )}
 
                 {/* 1-Tap Editorial Mood Strip (Understands Time, Weather, Tempo & Energy) */}
                 {!edition.is_demo && onChangeMood && (
@@ -770,6 +828,57 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   <h2 className="headline">{edition.editors_brief.headline}</h2>
                   {renderCitedBlock(edition.editors_brief.paragraphs || [])}
                 </div>
+
+                {edition.is_demo && onQuickBuildFromSentences && (
+                  <form
+                    id="inline-two-sentence-maker"
+                    className="inline-two-sentence-box no-print"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!twoSentenceDraft.trim() || twoSentenceBusy) return;
+                      setTwoSentenceBusy(true);
+                      try {
+                        await onQuickBuildFromSentences(twoSentenceDraft);
+                        setTwoSentenceDraft("");
+                      } finally {
+                        setTwoSentenceBusy(false);
+                      }
+                    }}
+                  >
+                    <div className="kicker" style={{ marginBottom: 4 }}>
+                      Now Make Yours · Just 2 Sentences
+                    </div>
+                    <h3 className="inline-two-sentence-title">
+                      Describe yourself in two sentences and watch today&apos;s paper rewrite for you.
+                    </h3>
+                    <textarea
+                      className="text-input inline-two-sentence-input"
+                      rows={3}
+                      aria-label="Describe yourself in two sentences"
+                      placeholder="e.g., I'm a process engineer at Applied Materials in San Jose, originally from Lyon, France. I follow sub-2nm chips, HBM4 packaging, Bay Area housing, and European energy."
+                      value={twoSentenceDraft}
+                      onChange={(e) => setTwoSentenceDraft(e.target.value)}
+                    />
+                    <div className="inline-two-sentence-actions">
+                      <button
+                        type="submit"
+                        className="btn btn-dark"
+                        disabled={twoSentenceBusy || isRefreshing || !twoSentenceDraft.trim()}
+                      >
+                        {twoSentenceBusy ? "Printing your edition…" : "Print My Personal Paper →"}
+                      </button>
+                      {onStartPersonalOnboarding && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={onStartPersonalOnboarding}
+                        >
+                          Or use AI Prompt / Resume PDF →
+                        </button>
+                      )}
+                    </div>
+                  </form>
+                )}
 
                 {newsSections.length > 0 && (
                   <section className="front-headlines-strip" aria-label="Today's front-page headlines">
