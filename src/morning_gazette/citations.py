@@ -30,6 +30,18 @@ def _normalize_malformed_citations(text: str, known_slugs: set[str]) -> str:
     if not slug_alt:
         return text
 
+    # 0. Flatten nested Gemini bracket bursts like `[[slug:2], [slug:5]]` -> `[[slug:2, slug:5]]`
+    def _repl_nested(m: re.Match[str]) -> str:
+        refs = re.findall(r"[a-z0-9_]+:\d+", m.group(0), flags=re.IGNORECASE)
+        return "[[" + ", ".join(refs) + "]]" if refs else m.group(0)
+
+    text = re.sub(
+        r"\[\[\s*[a-z0-9_]+:\d+(?:\s*,\s*[a-z0-9_]+:\d+)*\s*\](?:\s*,\s*\[\s*[a-z0-9_]+:\d+(?:\s*,\s*[a-z0-9_]+:\d+)*\s*\])+\s*\]",
+        _repl_nested,
+        text,
+        flags=re.IGNORECASE,
+    )
+
     # 1. `science_chem {1}` or `science_chem {1, 2}` -> `[[science_chem:1, science_chem:2]]`
     def _repl_slug_braces(m: re.Match[str]) -> str:
         slug = m.group(1)

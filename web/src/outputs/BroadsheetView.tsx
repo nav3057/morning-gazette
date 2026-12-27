@@ -534,7 +534,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
           {edition.is_demo && onStartPersonalOnboarding && (
             <section
               className="persona-switcher-bar no-print"
-              aria-label="Switch between 4 sample personal newspapers"
+              aria-label={`Switch between ${demos?.length || 10} sample personal newspapers`}
             >
               <div className="persona-switcher-head">
                 <p className="paper-first-line">

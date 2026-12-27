@@ -2279,6 +2279,14 @@ export function resolveCitations(
 
   const normalizeRawCitations = (text: string): string => {
     let out = text;
+    // Flatten nested Gemini bracket bursts like `[[slug:2], [slug:5]]` -> `[[slug:2, slug:5]]`
+    out = out.replace(
+      /\[\[\s*([a-z0-9_]+:\d+(?:\s*,\s*[a-z0-9_]+:\d+)*)\s*\](?:\s*,\s*\[\s*([a-z0-9_]+:\d+(?:\s*,\s*[a-z0-9_]+:\d+)*)\s*\])+\s*\]/gi,
+      (full) => {
+        const refs = full.match(/[a-z0-9_]+:\d+/gi) || [];
+        return refs.length > 0 ? `[[${refs.join(", ")}]]` : full;
+      }
+    );
     if (slugBracesRe) {
       out = out.replace(slugBracesRe, (_m, slug: string, numsRaw: string) => {
         const nums = numsRaw

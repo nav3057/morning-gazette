@@ -4034,6 +4034,7 @@ a {
    SEND-TO-KINDLE DELIVERY MODAL (3 PATHS: INSTANT, CLOUD RELAY, APPS SCRIPT)
    ========================================================================= */
 
+.paper-box.kindle-modal,
 .kindle-modal {
   width: 100%;
   max-width: 780px;
@@ -4041,8 +4042,9 @@ a {
   overflow-y: auto;
   margin: 0;
   padding: 20px 22px;
-  background: var(--paper, #faf8f3);
-  color: var(--ink, #141413);
+  background: var(--bg-card, #fffefb) !important;
+  color: var(--ink, #161513);
+  opacity: 1 !important;
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.34);
 }
 
