@@ -33,6 +33,7 @@ import {
   synthesizeMorningAudioUrl,
 } from "./audioPlayer";
 import { PrintBroadsheet } from "./PrintBroadsheet";
+import { FiniteEditionFooter } from "./FiniteEditionFooter";
 
 export type BroadsheetScreen =
   | { view: "front" }
@@ -52,6 +53,8 @@ interface BroadsheetViewProps {
   verifiedModel?: string;
   onBackToSetup?: () => void;
   onStartPersonalOnboarding?: () => void;
+  onShuffleDemo?: () => void;
+  nextDemoLabel?: string;
   onOpenAiKeySetup?: () => void;
   onSaveApiKeyInline?: (key: string) => Promise<void>;
   onChangePoliticsBusiness?: (bias: PoliticsBusinessBias) => Promise<void>;
@@ -101,6 +104,8 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   verifiedModel,
   onBackToSetup,
   onStartPersonalOnboarding,
+  onShuffleDemo,
+  nextDemoLabel,
   onOpenAiKeySetup,
   onSaveApiKeyInline,
   onChangePoliticsBusiness,
@@ -566,18 +571,29 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
 
         <main className="main-container">
           {edition.is_demo && onStartPersonalOnboarding && (
-            <div className="demo-cta-ribbon">
-              <span>
-                <strong>Sample Edition Preview:</strong> Like the format? Drop your Resume PDF or
-                AI context to print your own personal edition in 15 seconds.
-              </span>
-              <button
-                type="button"
-                className="btn btn-sm btn-dark"
-                onClick={onStartPersonalOnboarding}
-              >
-                Build My Personal Edition →
-              </button>
+            <div className="paper-first-strip no-print" role="region" aria-label="Sample edition controls">
+              <p className="paper-first-line">
+                This is today&apos;s paper, edited for one reader.{" "}
+                <strong>Make it yours in 30 seconds.</strong>
+              </p>
+              <div className="paper-first-actions">
+                {onShuffleDemo && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={onShuffleDemo}
+                  >
+                    ↻ See it edited for someone else{nextDemoLabel ? ` (${nextDemoLabel})` : ""} →
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-sm btn-dark"
+                  onClick={onStartPersonalOnboarding}
+                >
+                  Make It Yours →
+                </button>
+              </div>
             </div>
           )}
 
@@ -586,10 +602,14 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
             <>
               <article className="paper-box">
                 <div className="masthead">
+                  <div className="masthead-circulation">
+                    CIRCULATION: 1 · EDITED FOR{" "}
+                    {(edition.reader_name || "YOU").toUpperCase()}
+                  </div>
                   <h1>{edition.title.toUpperCase()}</h1>
                   <div className="masthead-sub">
-                    {edition.edition_label} · {edition.date_display} · {edition.motto}
-                    {edition.is_demo ? " · Zero-Key Sample Edition" : ""}
+                    {edition.date_display} · {edition.edition_label}
+                    {edition.is_demo ? " · Sample Edition" : ""}
                     {autoLearn && autoLearn.enabled && autoLearn.totalReads > 0
                       ? ` · 🧠 Auto-Learning (${autoLearn.totalReads} reads)`
                       : ""}
@@ -734,16 +754,15 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   <div className="api-upgrade-banner">
                     <div>
                       <strong>Key-Free Basic Mode:</strong> You are reading raw RSS excerpts. Add a{" "}
-                      <strong>100% free Gemini or Groq API key</strong> (stored only in your
-                      browser) to unlock full Economist-grade rewritten editorials, mood-aware
-                      synthesis &amp; distilled Podcast Pulse debates.
+                      <strong>free Gemini or Groq API key</strong> later at the Editor&apos;s Desk
+                      (stored only in your browser) for AI-rewritten editorials.
                     </div>
                     <button
                       type="button"
                       className="btn btn-sm btn-dark"
                       onClick={() => setShowDeskDrawer(true)}
                     >
-                      Enable Free AI Editor →
+                      Editor&apos;s Desk →
                     </button>
                   </div>
                 )}
@@ -752,12 +771,47 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   {renderCitedBlock(edition.editors_brief.paragraphs || [])}
                 </div>
 
+                {newsSections.length > 0 && (
+                  <section className="front-headlines-strip" aria-label="Today's front-page headlines">
+                    <div className="kicker" style={{ marginBottom: 8 }}>
+                      Today&apos;s Front-Page Dispatches · {newsSections.length} Sections
+                    </div>
+                    <div className="front-headlines-grid">
+                      {newsSections.slice(0, 4).map((sec) => {
+                        const lead = sec.articles?.[0];
+                        return (
+                          <button
+                            key={sec.slug}
+                            type="button"
+                            className="front-headline-card"
+                            onClick={() =>
+                              lead
+                                ? setScreen({ view: "article", slug: sec.slug, index: lead.index })
+                                : setScreen({ view: "section", slug: sec.slug })
+                            }
+                          >
+                            <span className="front-headline-sec">{sec.title}</span>
+                            <strong className="front-headline-title">
+                              {lead?.box_headline || lead?.title || sec.editorial_headline}
+                            </strong>
+                            <span className="front-headline-why">
+                              {sec.hub_teaser || lead?.summary_paragraphs?.[0] || ""}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+
                 <div className="screen-nav-footer">
                   <span className="kicker" style={{ margin: 0 }}>
                     {newsSections.length} Curated Sections ·{" "}
                     {edition.llm_enhanced
                       ? `✓ AI Edited${verifiedModel ? ` (${verifiedModel})` : ""}`
-                      : "Deterministic Local Mode"}
+                      : edition.is_demo
+                        ? "AI-Edited Sample Edition"
+                        : "Key-Free Basic Mode"}
                   </span>
                   <button
                     type="button"
@@ -770,6 +824,20 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
               </article>
 
               {sundayCheckInSlot}
+
+              <FiniteEditionFooter
+                edition={edition}
+                blueprint={blueprint}
+                isPersonalized={Boolean(blueprint && !edition.is_demo)}
+                onOpenPersonalize={() => onStartPersonalOnboarding?.()}
+                onOpenDesk={() => {
+                  if (onBackToSetup) {
+                    onBackToSetup();
+                  } else {
+                    setShowDeskDrawer(true);
+                  }
+                }}
+              />
             </>
           )}
 

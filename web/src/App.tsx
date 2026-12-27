@@ -36,6 +36,7 @@ import {
 } from "./onboarding/resumePdf";
 import { parseAiContextResponse } from "./onboarding/aiContextPrompt";
 import { FirstRunLanding } from "./onboarding/FirstRunLanding";
+import { QuickPersonalizeSheet } from "./onboarding/QuickPersonalizeSheet";
 import {
   fuseBlueprintsCumulatively,
   type FusedSignalSummary,
@@ -160,6 +161,8 @@ export const App: React.FC = () => {
   const [bootSlow, setBootSlow] = useState<boolean>(false);
   const [showStudio, setShowStudio] = useState<boolean>(false);
   const [studioTab, setStudioTab] = useState<StudioTab>("start");
+  const [activeDemoIndex, setActiveDemoIndex] = useState<number>(0);
+  const [quickPersonalizeOpen, setQuickPersonalizeOpen] = useState<boolean>(false);
   const [historyPreview, setHistoryPreview] = useState<HistoryAnalysisResult | null>(null);
   const [signalSummary, setSignalSummary] = useState<FusedSignalSummary>({
     hasResume: false,
@@ -167,6 +170,7 @@ export const App: React.FC = () => {
     hasBio: false,
   });
   const compileRunIdRef = useRef<number>(0);
+  const demoCacheRef = useRef<Record<string, Edition>>({});
 
   const activeBlueprint = useMemo(() => {
     if (blueprint) return blueprint;
@@ -408,6 +412,23 @@ export const App: React.FC = () => {
           })();
           return;
         }
+
+        // Paper-first landing: first-time visitors see today's real front page immediately (0–5s)
+        const initialDemo = FALLBACK_DEMOS[0];
+        if (initialDemo) {
+          try {
+            const resp = await fetch(initialDemo.file);
+            if (resp.ok) {
+              const demoEdition = (await resp.json()) as Edition;
+              demoCacheRef.current[initialDemo.id] = demoEdition;
+              setActiveDemoIndex(0);
+              setEdition(demoEdition);
+              setShowStudio(false);
+            }
+          } catch {
+            // If offline and demo fails, fall through gracefully to FirstRunLanding
+          }
+        }
       } catch {
         // Safe startup fallback
       } finally {
@@ -509,6 +530,15 @@ export const App: React.FC = () => {
   };
 
   const handleOpenDemo = async (demo: DemoOption) => {
+    const demoIdx = demos.findIndex((d) => d.id === demo.id);
+    if (demoIdx >= 0) setActiveDemoIndex(demoIdx);
+    const cached = demoCacheRef.current[demo.id];
+    if (cached) {
+      setEdition(cached);
+      setShowStudio(false);
+      setStatusMsg(null);
+      return;
+    }
     setBusy(true);
     setErrorMsg(null);
     setStatusMsg(null);
@@ -516,13 +546,25 @@ export const App: React.FC = () => {
       const resp = await fetch(demo.file);
       if (!resp.ok) throw new Error(`Failed to load demo (${resp.status})`);
       const demoEdition = (await resp.json()) as Edition;
+      demoCacheRef.current[demo.id] = demoEdition;
       setEdition(demoEdition);
       setShowStudio(false);
-      setStatusMsg(`Loaded zero-key sample edition: ${demo.title}. Click "Customize" anytime to personalize it.`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleShuffleDemo = async () => {
+    if (demos.length === 0) return;
+    const nextIdx = (activeDemoIndex + 1) % demos.length;
+    setActiveDemoIndex(nextIdx);
+    await handleOpenDemo(demos[nextIdx]);
+    try {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch {
+      // ignore scroll errors
     }
   };
 
@@ -1169,9 +1211,12 @@ export const App: React.FC = () => {
             setShowStudio(true);
           }}
           onStartPersonalOnboarding={() => {
-            setEdition(null);
-            setShowStudio(false);
+            setQuickPersonalizeOpen(true);
           }}
+          onShuffleDemo={demos.length > 1 ? handleShuffleDemo : undefined}
+          nextDemoLabel={
+            demos.length > 1 ? demos[(activeDemoIndex + 1) % demos.length]?.title : undefined
+          }
           onOpenAiKeySetup={() => {
             setStudioTab("ai");
             setShowStudio(true);
@@ -1243,6 +1288,18 @@ export const App: React.FC = () => {
           onArticleRead={handleArticleRead}
           onArticleDwell={handleArticleDwell}
           onSectionVisit={handleSectionVisit}
+        />
+        <QuickPersonalizeSheet
+          open={quickPersonalizeOpen}
+          onClose={() => setQuickPersonalizeOpen(false)}
+          catalog={catalog}
+          currentBlueprint={blueprint}
+          isPersonalized={Boolean(blueprint && !edition.is_demo)}
+          busy={busy}
+          onParsePdf={handleFirstRunParsePdf}
+          onParseAiContext={handleFirstRunParseAiContext}
+          onApplyBlueprint={(bp) => compileWithBlueprint(bp, true, Boolean(blueprint))}
+          onForgetMe={handleResetLocal}
         />
       </div>
     );
