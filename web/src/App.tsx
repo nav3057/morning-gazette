@@ -49,7 +49,10 @@ import {
   type HistoryAnalysisResult,
 } from "./onboarding/historyImport";
 import { runFreshOnOpen } from "./engine/pipeline";
-import { testAiApiKey } from "./engine/geminiClient";
+import {
+  resolveEffectiveApiKey,
+  testAiApiKey,
+} from "./engine/geminiClient";
 import { BroadsheetView } from "./outputs/BroadsheetView";
 import { AskEditorBar } from "./editor/AskEditorBar";
 import { SundayCheckIn } from "./editor/SundayCheckIn";
@@ -607,8 +610,16 @@ export const App: React.FC = () => {
     setBusy(true);
     setBgRefreshing(false);
     setErrorMsg(null);
-    const effectiveKey = (apiKeyOverride !== undefined ? apiKeyOverride : apiKey).trim();
-    const hadNoEdition = !edition || showStudio;
+    const effectiveKey = resolveEffectiveApiKey(
+      apiKeyOverride !== undefined ? apiKeyOverride : apiKey
+    );
+    if (!effectiveKey) {
+      setBusy(false);
+      setErrorMsg(
+        "Paste a free Gemini (AIza…) or Groq (gsk_…) API key to print your personal AI-edited edition — we never serve raw RSS. You can keep reading all 10 daily AI-edited editions anytime!"
+      );
+      return;
+    }
     try {
       if (recordSnapshot && blueprint) {
         await pushSnapshot(blueprint, "Editorial Desk update");
@@ -621,25 +632,13 @@ export const App: React.FC = () => {
         setSetting("active_theme", bp.presentation.theme),
       ]);
       const { edition: compiled } = await runFreshOnOpen(bp, {
-        apiKey: effectiveKey || undefined,
+        apiKey: effectiveKey,
         forceRebuild,
         onProgress: (msg) => {
           if (compileRunIdRef.current === runId) {
             setStatusMsg(`✨ ${msg}`);
           }
         },
-        onInterimEdition:
-          hadNoEdition && effectiveKey
-            ? (interim) => {
-                if (compileRunIdRef.current !== runId) return;
-                setEdition(interim);
-                setShowStudio(false);
-                setSharedBanner(null);
-                setStatusMsg(
-                  "✨ Your paper is live — AI Editor is polishing briefs in the background…"
-                );
-              }
-            : undefined,
       });
       if (compileRunIdRef.current !== runId) return;
       setEdition(compiled);
@@ -649,8 +648,8 @@ export const App: React.FC = () => {
         compiled.llm_enhanced
           ? `Compiled your AI-edited edition (${compiled.mood_label || "Auto"}).`
           : compiled.llm_error
-            ? `Key issue: ${compiled.llm_error}`
-            : "Compiled personalized edition locally (key-free basic mode)."
+            ? `${compiled.llm_error}`
+            : "AI Editor did not respond — please check your API key and retry."
       );
     } catch (err) {
       if (compileRunIdRef.current !== runId) return;

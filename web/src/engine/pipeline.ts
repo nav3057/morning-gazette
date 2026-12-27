@@ -2072,14 +2072,17 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
         year: "numeric",
       });
 
+  const localHour = new Date().getHours();
+  const editionPeriod = localHour >= 15 ? "Evening Edition" : "Morning Edition";
+
   return {
     schema_version: 4,
     date: todayStr,
     date_display: dateDisplay,
     title: "The Morning Gazette",
-    motto: "Calm, Finite & Personal — Local-First Edition",
+    motto: `Calm, Finite & Personal — ${editionPeriod}`,
     reader_name: blueprint.profile.name,
-    edition_label: `${blueprint.profile.name}'s Morning Edition`,
+    edition_label: `${blueprint.profile.name}'s ${editionPeriod}`,
     weather,
     secondary_weather: secondaryWeather,
     extra_weather: extraWeather,

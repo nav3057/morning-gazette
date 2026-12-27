@@ -7,7 +7,11 @@ import {
   type SourcesCatalog,
 } from "../schema/blueprint";
 import { TOPIC_TILES, type DemoOption } from "../personalize/studioPresets";
-import { testAiApiKey, type ApiKeyTestResult } from "../engine/geminiClient";
+import {
+  hasEffectiveAiAccess,
+  testAiApiKey,
+  type ApiKeyTestResult,
+} from "../engine/geminiClient";
 import { CAREER_STAGE_LABELS } from "./resumePdf";
 import { fuseBlueprintsCumulatively } from "./dossierFusion";
 import {
@@ -1973,27 +1977,17 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
               ← Back
             </button>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-              {!keyDraft.trim() && (
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={busy}
-                  onClick={() => void handlePrintEdition(false)}
-                >
-                  {busy ? "Printing…" : "Print Basic Edition (No API Key)"}
-                </button>
-              )}
               <button
                 type="button"
                 className="btn btn-dark btn-lg"
-                disabled={busy}
-                onClick={() => void handlePrintEdition(Boolean(keyDraft.trim()))}
+                disabled={busy || (!keyDraft.trim() && !hasEffectiveAiAccess(apiKey))}
+                onClick={() => void handlePrintEdition(true)}
               >
                 {busy
-                  ? "Typesetting Today's Edition…"
-                  : keyDraft.trim()
+                  ? "Typesetting Today's AI Edition…"
+                  : keyDraft.trim() || hasEffectiveAiAccess(apiKey)
                     ? "Print My AI-Edited Edition →"
-                    : "Print My First Edition →"}
+                    : "Paste Free AI Key Above to Print →"}
               </button>
             </div>
           </div>

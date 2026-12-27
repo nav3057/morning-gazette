@@ -14,10 +14,46 @@ export const TTS_FALLBACK_MODELS = [
   "gemini-3.8-flash-lite-tts",
 ] as const;
 
-export type AiProviderId = "gemini" | "groq" | "openrouter";
+export type AiProviderId = "gemini" | "groq" | "openrouter" | "house_proxy";
+
+export const HOUSE_PROXY_SENTINEL = "__HOUSE_TRIAL__";
+
+export function getHouseProxyUrl(): string {
+  const raw =
+    ((import.meta as unknown as { env?: Record<string, string | undefined> }).env
+      ?.VITE_HOUSE_AI_PROXY_URL || "").trim();
+  return raw.replace(/\/+$/, "");
+}
+
+export function hasEffectiveAiAccess(apiKey?: string): boolean {
+  const k = (apiKey || "").trim();
+  return Boolean(k) || Boolean(getHouseProxyUrl());
+}
+
+export function resolveEffectiveApiKey(apiKey?: string): string {
+  const k = (apiKey || "").trim();
+  if (k) return k;
+  return getHouseProxyUrl() ? HOUSE_PROXY_SENTINEL : "";
+}
+
+function getOrCreateAnonymousClientId(): string {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return "anon";
+    const key = "mg_anon_trial_id";
+    let id = window.localStorage.getItem(key);
+    if (!id) {
+      id = `mg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      window.localStorage.setItem(key, id);
+    }
+    return id;
+  } catch {
+    return "anon";
+  }
+}
 
 export function detectAiProvider(apiKey: string): AiProviderId {
   const k = (apiKey || "").trim();
+  if (k === HOUSE_PROXY_SENTINEL) return "house_proxy";
   if (k.startsWith("gsk_")) return "groq";
   if (k.startsWith("sk-or-")) return "openrouter";
   return "gemini";
@@ -25,6 +61,7 @@ export function detectAiProvider(apiKey: string): AiProviderId {
 
 export function getProviderDisplayName(apiKey: string): string {
   const p = detectAiProvider(apiKey);
+  if (p === "house_proxy") return "House AI Trial (Free)";
   if (p === "groq") return "Groq Free (Llama 3.3 70B)";
   if (p === "openrouter") return "OpenRouter Free";
   return "Google Gemini";
@@ -125,11 +162,14 @@ async function generateOpenAiCompatJson<T = Record<string, unknown>>(
 export function formatFriendlyAiError(err: unknown, apiKey?: string): string {
   const raw = err instanceof Error ? err.message : String(err || "Unknown AI error");
   const provider = getProviderDisplayName(apiKey || "");
+  if (/HOUSE_LIMIT_REACHED/i.test(raw)) {
+    return "You've reached today's free House Editor trial limit (10 calls/user or 200/day). Paste your own free Gemini or Groq API key (30 sec, no credit card) to continue printing AI-edited editions.";
+  }
   if (/API_KEY_INVALID|401|403|invalid api key|incorrect api key/i.test(raw)) {
     return `${provider} rejected this API key — double-check you copied the full key cleanly.`;
   }
   if (/429|RESOURCE_EXHAUSTED|rate limit|quota/i.test(raw)) {
-    return `${provider} free quota hit (429). Wait a minute, try a free Groq key (gsk_…), or read in key-free mode.`;
+    return `${provider} free quota hit (429). Wait a minute or paste a free Groq key (gsk_…).`;
   }
   if (/404|NOT_FOUND/i.test(raw)) {
     return `${provider} model unavailable for this key (404) — fell back cleanly to local edition.`;
@@ -262,6 +302,38 @@ export async function generateGeminiJson<T = Record<string, unknown>>(
     throw new Error("Missing API key.");
   }
   const provider = detectAiProvider(trimmedKey);
+  if (provider === "house_proxy") {
+    const proxyUrl = getHouseProxyUrl();
+    if (!proxyUrl) {
+      throw new Error("HOUSE_LIMIT_REACHED: House AI proxy is not configured.");
+    }
+    const resp = await fetchWithTimeout(
+      `${proxyUrl}/v1/generate`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-MG-Client-Id": getOrCreateAnonymousClientId(),
+        },
+        body: JSON.stringify({
+          prompt,
+          temperature: options?.temperature ?? 0.4,
+          maxOutputTokens: options?.maxOutputTokens ?? 8192,
+        }),
+      },
+      30_000
+    );
+    if (!resp.ok) {
+      const errBody = await resp.text().catch(() => "");
+      if (resp.status === 429 || /HOUSE_LIMIT_REACHED/i.test(errBody)) {
+        throw new Error(`HOUSE_LIMIT_REACHED: ${errBody.slice(0, 160)}`);
+      }
+      throw new Error(`House AI Proxy HTTP ${resp.status}: ${errBody.slice(0, 160)}`);
+    }
+    const data = (await resp.json()) as { text?: string; json?: T };
+    if (data.json && typeof data.json === "object") return data.json;
+    return extractJsonObject<T>(data.text || "");
+  }
   if (provider === "groq" || provider === "openrouter") {
     return generateOpenAiCompatJson<T>(trimmedKey, prompt, provider, options?.temperature ?? 0.4);
   }

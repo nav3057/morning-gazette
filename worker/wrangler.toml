@@ -1,0 +1,15 @@
+name = "morning-gazette-ai-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+# Create a free KV namespace once via:
+#   npx wrangler kv namespace create MG_QUOTA
+# and paste its `id` below before running `npx wrangler deploy`.
+[[kv_namespaces]]
+binding = "MG_QUOTA"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[vars]
+USER_DAILY_LIMIT = "10"
+GLOBAL_DAILY_LIMIT = "200"
+ALLOWED_ORIGINS = "https://nav3057.github.io,http://localhost:4173,http://localhost:5173"

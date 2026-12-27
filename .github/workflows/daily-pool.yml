@@ -2,8 +2,11 @@ name: Build Daily Pool & Deploy Pages
 
 on:
   schedule:
-    - cron: "0 5 * * *"
-    - cron: "0 11 * * *"
+    # 2x Daily: Morning & Evening Editions
+    # 14:00 UTC = 6:00 AM PT / 9:00 AM ET / 2:00 PM UK / 7:30 PM IST
+    # 02:00 UTC = 6:00 PM PT / 9:00 PM ET / 7:30 AM IST (next morning) / 11:00 AM Tokyo
+    - cron: "0 14 * * *"
+    - cron: "0 2 * * *"
   workflow_dispatch:
   push:
     branches:
@@ -68,6 +71,7 @@ jobs:
         working-directory: web
         env:
           VITE_BASE_PATH: "./"
+          VITE_HOUSE_AI_PROXY_URL: ${{ vars.VITE_HOUSE_AI_PROXY_URL }}
         run: |
           if [ -f package-lock.json ]; then
             npm ci

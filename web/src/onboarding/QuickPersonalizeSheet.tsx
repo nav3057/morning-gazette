@@ -6,7 +6,11 @@ import {
 } from "../schema/blueprint";
 import { AI_CONTEXT_PROMPT, evaluateContextGaps } from "./aiContextPrompt";
 import { buildBlueprintFromResumeOrBio } from "./resumePdf";
-import { testAiApiKey, type ApiKeyTestResult } from "../engine/geminiClient";
+import {
+  hasEffectiveAiAccess,
+  testAiApiKey,
+  type ApiKeyTestResult,
+} from "../engine/geminiClient";
 
 const QUICK_ROOTS_CHIPS = ["India", "France", "Switzerland", "UK", "East Asia", "Canada"];
 const QUICK_FAV_CHIPS = [
@@ -1002,11 +1006,22 @@ export const QuickPersonalizeSheet: React.FC<QuickPersonalizeSheetProps> = ({
                       type="button"
                       className="btn btn-dark"
                       disabled={busy}
-                      onClick={() => void handleConfirmDraft()}
+                      onClick={() => {
+                        if (!hasEffectiveAiAccess(apiKey)) {
+                          setShowKeyBox(true);
+                          setLocalError(
+                            "Paste a free Gemini (AIza…) or Groq (gsk_…) API key above (30 sec, no credit card) — we only print AI-edited broadsheets, never raw RSS."
+                          );
+                          return;
+                        }
+                        void handleConfirmDraft();
+                      }}
                     >
                       {busy
-                        ? "Printing your edition…"
-                        : `Print My ${pct}% Personal Paper →`}
+                        ? "Typesetting your AI edition…"
+                        : hasEffectiveAiAccess(apiKey)
+                          ? `Print My ${pct}% AI-Edited Paper →`
+                          : "🔑 Paste Free AI Key Above to Print →"}
                     </button>
                     <button
                       type="button"
