@@ -5947,3 +5947,132 @@ a {
   background: #9b262a;
   border-color: #9b262a;
 }
+
+/* ==================== DEDICATED PERSONAL PAPER BUILDER PAGE ==================== */
+.mg-builder-page {
+  min-height: 100vh;
+  background: var(--bg-page);
+  color: var(--ink);
+  padding: 18px 16px 56px;
+}
+
+.mg-builder-inner {
+  max-width: 1020px;
+  margin: 0 auto;
+}
+
+.mg-builder-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.mg-privacy-ribbon {
+  background: rgba(31, 111, 67, 0.08);
+  border: 1px solid rgba(31, 111, 67, 0.28);
+  border-left: 3px solid #1f6f43;
+  border-radius: 5px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.mg-richness-card {
+  margin-bottom: 14px;
+}
+
+.mg-richness-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.mg-richness-track {
+  position: relative;
+  height: 10px;
+  background: #e2dcd0;
+  border-radius: 999px;
+  overflow: visible;
+  margin-bottom: 22px;
+}
+
+.mg-richness-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #9b262a 0%, #1f6f43 100%);
+  border-radius: 999px;
+  transition: width 280ms ease;
+}
+
+.mg-richness-min-mark {
+  position: absolute;
+  top: 13px;
+  transform: translateX(-50%);
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.mg-gamify-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.mg-builder-3grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 860px) {
+  .mg-builder-3grid {
+    grid-template-columns: 1fr;
+  }
+  .mg-gamify-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mg-builder-style-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+}
+
+.mg-builder-style-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mg-builder-style-row .select-input {
+  width: auto;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}
+
+.mg-provider-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.mg-provider-guide-box {
+  background: var(--bg-page);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 5px;
+  padding: 12px 14px;
+  font-family: var(--font-sans);
+}

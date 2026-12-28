@@ -656,14 +656,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 <button
                   type="button"
                   className="btn btn-sm btn-dark"
-                  onClick={() => {
-                    const el = document.getElementById("inline-two-sentence-maker");
-                    if (el) {
-                      el.scrollIntoView({ behavior: "smooth", block: "center" });
-                    } else {
-                      onStartPersonalOnboarding();
-                    }
-                  }}
+                  onClick={() => onStartPersonalOnboarding()}
                 >
                   Build &amp; Save Your Paper →
                 </button>

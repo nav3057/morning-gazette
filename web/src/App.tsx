@@ -43,6 +43,7 @@ import {
   MAX_SAMPLE_SHUFFLES,
   SampleLandingOverlay,
 } from "./onboarding/SampleLandingOverlay";
+import { PersonalPaperBuilder } from "./onboarding/PersonalPaperBuilder";
 import {
   fuseBlueprintsCumulatively,
   type FusedSignalSummary,
@@ -201,6 +202,7 @@ export const App: React.FC = () => {
   const [bootProgress, setBootProgress] = useState<string>("Opening your local newspaper…");
   const [bootSlow, setBootSlow] = useState<boolean>(false);
   const [showStudio, setShowStudio] = useState<boolean>(false);
+  const [showBuilderPage, setShowBuilderPage] = useState<boolean>(false);
   const [studioTab, setStudioTab] = useState<StudioTab>("start");
   const [activeDemoIndex, setActiveDemoIndex] = useState<number>(0);
   const [sampleOverlayMode, setSampleOverlayMode] = useState<"select" | "reveal" | null>(null);
@@ -1332,6 +1334,26 @@ export const App: React.FC = () => {
     );
   }
 
+  if (showBuilderPage) {
+    return (
+      <PersonalPaperBuilder
+        catalog={catalog}
+        existingBlueprint={blueprint}
+        apiKey={apiKey}
+        theme={theme}
+        busy={busy}
+        onBack={() => setShowBuilderPage(false)}
+        onThemeChange={handleThemeChange}
+        onSaveApiKey={handleSaveApiKey}
+        onBuildAndSave={async (builtBp) => {
+          setShowBuilderPage(false);
+          setSampleOverlayMode(null);
+          await compileWithBlueprint(builtBp, true, Boolean(blueprint));
+        }}
+      />
+    );
+  }
+
   if (!showStudio && edition) {
     const activeSampleDemo = demos[activeDemoIndex] || demos[0];
     if (sampleOverlayMode === "select" && edition.is_demo && activeSampleDemo) {
@@ -1350,7 +1372,7 @@ export const App: React.FC = () => {
           onEnterPaper={() => setSampleOverlayMode(null)}
           onSkipToPersonalSetup={() => {
             setSampleOverlayMode(null);
-            setQuickPersonalizeOpen(true);
+            setShowBuilderPage(true);
           }}
         />
       );
@@ -1403,7 +1425,7 @@ export const App: React.FC = () => {
             setShowStudio(true);
           }}
           onStartPersonalOnboarding={() => {
-            setQuickPersonalizeOpen(true);
+            setShowBuilderPage(true);
           }}
           demos={demos}
           activeDemoId={edition.demo_id || demos[activeDemoIndex]?.id}
