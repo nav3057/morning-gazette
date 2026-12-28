@@ -475,39 +475,58 @@ export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
     if (!proxyUrl) {
       throw new Error("HOUSE_LIMIT_REACHED: House AI proxy is not configured.");
     }
-    const resp = await fetchWithTimeout(
-      `${proxyUrl}/v1/generate`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-MG-Client-Id": getOrCreateAnonymousClientId(),
-          ...(activeHouseBuildId ? { "X-MG-Build-Id": activeHouseBuildId } : {}),
-        },
-        body: JSON.stringify({
-          prompt,
-          temperature: options?.temperature ?? 0.4,
-          maxOutputTokens: options?.maxOutputTokens ?? 8192,
-        }),
-      },
-      timeoutMs
-    );
-    if (!resp.ok) {
-      const errBody = await resp.text().catch(() => "");
-      if (resp.status === 429 || /HOUSE_LIMIT_REACHED/i.test(errBody)) {
-        throw new Error(`HOUSE_LIMIT_REACHED: ${errBody.slice(0, 160)}`);
+    let lastProxyErr: unknown = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const resp = await fetchWithTimeout(
+          `${proxyUrl}/v1/generate`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-MG-Client-Id": getOrCreateAnonymousClientId(),
+              ...(activeHouseBuildId ? { "X-MG-Build-Id": activeHouseBuildId } : {}),
+            },
+            body: JSON.stringify({
+              prompt,
+              temperature: options?.temperature ?? 0.4,
+              maxOutputTokens: options?.maxOutputTokens ?? 8192,
+            }),
+          },
+          timeoutMs
+        );
+        if (!resp.ok) {
+          const errBody = await resp.text().catch(() => "");
+          if (resp.status === 429 || /HOUSE_LIMIT_REACHED/i.test(errBody)) {
+            throw new Error(`HOUSE_LIMIT_REACHED: ${errBody.slice(0, 160)}`);
+          }
+          const httpErr = new Error(
+            `House AI Proxy HTTP ${resp.status}: ${errBody.slice(0, 160)}`
+          ) as Error & { status?: number };
+          httpErr.status = resp.status;
+          throw httpErr;
+        }
+        const data = (await resp.json()) as { text?: string; json?: T; model?: string };
+        const parsed =
+          data.json && typeof data.json === "object"
+            ? data.json
+            : extractJsonObject<T>(data.text || "");
+        return {
+          data: parsed,
+          provider,
+          providerLabel,
+          model: data.model || "house-proxy",
+        };
+      } catch (err) {
+        lastProxyErr = err;
+        const st = (err as { status?: number } | null)?.status;
+        if (attempt === 0 && (err instanceof SyntaxError || st === 500 || st === 502 || st === 503 || st === 504)) {
+          continue;
+        }
+        throw err;
       }
-      throw new Error(`House AI Proxy HTTP ${resp.status}: ${errBody.slice(0, 160)}`);
     }
-    const data = (await resp.json()) as { text?: string; json?: T; model?: string };
-    const parsed =
-      data.json && typeof data.json === "object" ? data.json : extractJsonObject<T>(data.text || "");
-    return {
-      data: parsed,
-      provider,
-      providerLabel,
-      model: data.model || "house-proxy",
-    };
+    throw lastProxyErr instanceof Error ? lastProxyErr : new Error(String(lastProxyErr));
   }
   if (provider === "groq" || provider === "openrouter") {
     const res = await generateOpenAiCompatJson<T>(

@@ -216,11 +216,16 @@ export default {
     }
 
     const prompt = String(body.prompt || "").trim();
-    if (!prompt || prompt.length > 45_000) {
-      return new Response(JSON.stringify({ error: "Prompt missing or too large" }), {
-        status: 400,
-        headers,
-      });
+    if (!prompt || prompt.length > 180_000) {
+      return new Response(
+        JSON.stringify({
+          error: `Prompt missing or too large (${prompt.length} chars, max 180000)`,
+        }),
+        {
+          status: 400,
+          headers,
+        }
+      );
     }
 
     // Record build usage (30-day TTL per user) and global daily usage (36-hour TTL)
