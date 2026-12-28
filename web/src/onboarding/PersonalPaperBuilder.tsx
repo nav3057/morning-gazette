@@ -13,6 +13,7 @@ import {
 import { AI_CONTEXT_PROMPT, parseAiContextResponse } from "./aiContextPrompt";
 import { fuseBlueprintsCumulatively } from "./dossierFusion";
 import {
+  beginHouseTrialBuild,
   getProviderDisplayName,
   hasEffectiveAiAccess,
   resolveEffectiveApiKey,
@@ -214,20 +215,45 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
   onSaveApiKey,
   onBuildAndSave,
 }) => {
-  // 3 cumulative intake channels (use 1, 2, or all 3 together!)
-  const [bioText, setBioText] = useState("");
+  // 3 cumulative intake channels (prefill bioText from localStorage when reopening builder!)
+  const [bioText, setBioText] = useState(() => {
+    if (!existingBlueprint) return "";
+    try {
+      return window.localStorage.getItem("mg_last_bio_text") || "";
+    } catch {
+      return "";
+    }
+  });
   const [aiText, setAiText] = useState("");
   const [pdfText, setPdfText] = useState("");
   const [pdfName, setPdfName] = useState("");
   const [pdfBusy, setPdfBusy] = useState(false);
   const [promptCopied, setPromptCopied] = useState(false);
 
-  // Quick gamified context boosters
-  const [roleQuick, setRoleQuick] = useState("");
-  const [cityQuick, setCityQuick] = useState("");
-  const [homeCountryQuick, setHomeCountryQuick] = useState("");
-  const [almaMaterQuick, setAlmaMaterQuick] = useState("");
-  const [interestsQuick, setInterestsQuick] = useState("");
+  // Quick gamified context boosters (prefilled from existingBlueprint when reopening builder!)
+  const [roleQuick, setRoleQuick] = useState(() => {
+    if (!existingBlueprint) return "";
+    const parts = [
+      existingBlueprint.profile.role,
+      existingBlueprint.profile.current_employer,
+    ].filter((x) => x && x !== "Builder & Lifelong Learner");
+    return parts.join(", ");
+  });
+  const [cityQuick, setCityQuick] = useState(() => {
+    const cur = existingBlueprint?.profile.cities?.find((c) => c.role === "current") || existingBlueprint?.profile.cities?.[0];
+    return cur?.name || "";
+  });
+  const [homeCountryQuick, setHomeCountryQuick] = useState(
+    () => existingBlueprint?.profile.roots_country || ""
+  );
+  const [almaMaterQuick, setAlmaMaterQuick] = useState(
+    () => (existingBlueprint?.profile.alma_mater || []).join(", ")
+  );
+  const [interestsQuick, setInterestsQuick] = useState(() => {
+    const favs = existingBlueprint?.profile.personal_favorites || [];
+    const tickers = existingBlueprint?.profile.watchlist || [];
+    return [...favs, ...tickers].join(", ");
+  });
 
   // Save Your Style controls
   const [tone, setTone] = useState<EditorialTone>(
@@ -314,8 +340,19 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
 
     setBuilding(true);
     try {
+      if (bioText.trim()) {
+        try {
+          window.localStorage.setItem("mg_last_bio_text", bioText.trim());
+        } catch {
+          // ignore storage quota errors
+        }
+      }
       const effectiveAiKey = resolveEffectiveApiKey(apiKey);
       const canRefine = hasEffectiveAiAccess(apiKey);
+      // Start a single House AI build ID BEFORE profile refinement so profile + edition = 1 build (not 2)
+      if (canRefine) {
+        beginHouseTrialBuild();
+      }
       let fused: Blueprint | null = null;
 
       if (pdfText.trim()) {
@@ -393,7 +430,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
   const activeGuide = PROVIDER_GUIDES[guideTab];
 
   return (
-    <div className="mg-builder-page">
+    <main className="mg-builder-page" aria-label="Personal Edition Studio">
       <div className="mg-builder-inner">
         {/* Top Bar */}
         <div className="mg-builder-topbar">
@@ -462,36 +499,41 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
               <input
                 type="text"
                 className="input-text input-compact"
-                placeholder="+18% Role, company & years (e.g. Etch Engineer, Lam Research, 7 yrs)"
+                aria-label="Role, company and years of experience"
+                placeholder="+18% Role & company (e.g. Nurse, Analyst, Owner)"
                 value={roleQuick}
                 onChange={(e) => setRoleQuick(e.target.value)}
               />
               <input
                 type="text"
                 className="input-text input-compact"
-                placeholder="+14% Current city (e.g. Fremont, CA or Boston, MA)"
+                aria-label="Current city"
+                placeholder="+14% Current city (e.g. Columbus, OH or Oslo)"
                 value={cityQuick}
                 onChange={(e) => setCityQuick(e.target.value)}
               />
               <input
                 type="text"
                 className="input-text input-compact"
-                placeholder="+16% Home country / ties (e.g. India / Delhi, France / Lyon)"
+                aria-label="Home country or roots city"
+                placeholder="+16% Home country / ties (e.g. Mexico, India)"
                 value={homeCountryQuick}
                 onChange={(e) => setHomeCountryQuick(e.target.value)}
               />
               <input
                 type="text"
                 className="input-text input-compact"
-                placeholder="+10% Alma mater / roots (e.g. Stanford, IIT Roorkee)"
+                aria-label="Alma mater or academic roots"
+                placeholder="+10% Alma mater (e.g. Stanford, IIT)"
                 value={almaMaterQuick}
                 onChange={(e) => setAlmaMaterQuick(e.target.value)}
               />
               <input
                 type="text"
                 className="input-text input-compact"
+                aria-label="Interests outside work and watchlist tickers"
                 style={{ gridColumn: "1 / -1" }}
-                placeholder="+12% Things you follow outside work & watchlist tickers (e.g. clean energy, cricket, LRCX, NVDA)"
+                placeholder="+12% Interests & tickers (e.g. energy, cricket, NVDA)"
                 value={interestsQuick}
                 onChange={(e) => setInterestsQuick(e.target.value)}
               />
@@ -510,6 +552,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
             </p>
             <textarea
               className="text-input"
+              aria-label="Describe yourself in two or more sentences"
               rows={5}
               style={{ width: "100%", resize: "vertical" }}
               placeholder="e.g., I'm a process engineer in San Jose with 7 years in semiconductor equipment, originally from Delhi (IIT Roorkee & Stanford). I track CHIPS Act rules, HBM4 memory, Bay Area energy, and US–India tech ties."
@@ -537,6 +580,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
             </button>
             <textarea
               className="text-input"
+              aria-label="Paste summary from ChatGPT, Claude, or Gemini"
               rows={4}
               style={{ width: "100%", resize: "vertical" }}
               placeholder="Paste the reply from ChatGPT, Claude, or Gemini here…"
@@ -762,6 +806,6 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
           </div>
         </section>
       </div>
-    </div>
+    </main>
   );
 };

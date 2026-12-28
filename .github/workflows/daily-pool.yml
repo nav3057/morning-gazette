@@ -2,11 +2,11 @@ name: Build Daily Pool & Deploy Pages
 
 on:
   schedule:
-    # 2x Daily: Morning & Evening Editions (scheduled 2h early to buffer GitHub Actions cron jitter)
-    # 12:00 UTC = 4:00 AM PT (ready for Morning Edition)
-    # 00:00 UTC = 4:00 PM PT (ready for Evening Edition)
-    - cron: "0 12 * * *"
-    - cron: "0 0 * * *"
+    # 2x Daily: Morning & Evening Editions (offset to :17 to avoid top-of-hour GitHub Actions cron drops)
+    # 12:17 UTC = 4:17 AM PT (ready for Morning Edition)
+    # 00:17 UTC = 4:17 PM PT (ready for Evening Edition)
+    - cron: "17 12 * * *"
+    - cron: "17 0 * * *"
   workflow_dispatch:
   push:
     branches:

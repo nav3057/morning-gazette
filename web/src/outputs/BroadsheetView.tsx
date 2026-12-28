@@ -257,6 +257,27 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
     (effectiveBlueprint.editorial.muted_podcasts || []).map((p) => p.toLowerCase())
   );
 
+  // Close Editorial Desk drawer on Escape key
+  useEffect(() => {
+    if (!showDeskDrawer) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowDeskDrawer(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showDeskDrawer]);
+
+  // Always scroll to top when navigating between sections, grids, or articles
+  const screenSlug = "slug" in screen ? screen.slug : "";
+  const screenIndex = "index" in screen ? screen.index : 0;
+  useEffect(() => {
+    if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+  }, [screen.view, screenSlug, screenIndex]);
+
   useEffect(() => {
     if (screen.view === "section" || screen.view === "stories" || screen.view === "article") {
       setVisitedSectionSlugs((prev) => (prev.includes(screen.slug) ? prev : [...prev, screen.slug]));
@@ -755,9 +776,13 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                         {activeDemo.role ? `, ${activeDemo.role}` : ""}
                         {activeDemo.field ? ` in ${activeDemo.field}` : ""}
                         {activeDemo.employer
-                          ? ` (${activeDemo.employer}${activeDemo.tenure ? ` · ${activeDemo.tenure} yrs` : ""})`
+                          ? ` (${activeDemo.employer}${
+                              activeDemo.tenure
+                                ? ` · ${/\byrs?\b|\byears?\b/i.test(String(activeDemo.tenure)) ? activeDemo.tenure : `${activeDemo.tenure} yrs`}`
+                                : ""
+                            })`
                           : activeDemo.tenure
-                            ? ` (${activeDemo.tenure} yrs experience)`
+                            ? ` (${/\byrs?\b|\byears?\b/i.test(String(activeDemo.tenure)) ? activeDemo.tenure : `${activeDemo.tenure} yrs`} experience)`
                             : ""}
                         .
                         {primaryCity ? ` Currently based in ${primaryCity}` : ""}
@@ -1619,6 +1644,9 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   <span className="badge badge-journal">PEER-REVIEWED JOURNAL</span>
                 )}
                 {currentArticle.is_wire_only && <span className="badge">PAYWALL WIRE</span>}
+                <span className="badge">
+                  {edition.llm_enhanced ? "AI-EDITED BRIEF" : "FEED SUMMARY"}
+                </span>
                 <span className="kicker" style={{ margin: 0 }}>
                   {currentArticle.source}
                   {currentArticle.published_at
@@ -1627,7 +1655,18 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 </span>
               </div>
 
-              <h2 className="headline">{currentArticle.title}</h2>
+              <h2 className="headline">{currentArticle.box_headline || currentArticle.title}</h2>
+              {currentArticle.title &&
+                currentArticle.box_headline &&
+                currentArticle.title.trim().toLowerCase() !==
+                  currentArticle.box_headline.trim().toLowerCase() && (
+                  <p
+                    className="muted-meta"
+                    style={{ margin: "-6px 0 12px 0", fontSize: "0.84rem" }}
+                  >
+                    Original headline: {currentArticle.title}
+                  </p>
+                )}
 
               <div className="why-banner">
                 <strong>Why selected:</strong> {currentArticle.why_selected}

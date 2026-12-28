@@ -389,6 +389,7 @@ export interface Edition {
   llm_error?: string;
   blueprint_hash?: string;
   pool_generated_at?: string;
+  compiled_at?: string;
   mood_label?: string;
   mood_note?: string;
   is_demo?: boolean;

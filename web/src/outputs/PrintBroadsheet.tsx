@@ -9,7 +9,11 @@ interface PrintBroadsheetProps {
 export const PrintBroadsheet: React.FC<PrintBroadsheetProps> = ({ edition }) => {
   const newsSections = (edition.sections || []).filter((s) => s.kind === "news");
   const frontParagraphs = (edition.editors_brief.paragraphs || []).map((p) =>
-    p.replace(/\[\[[^\[\]]+\]\]/g, "").replace(/\s+/g, " ").trim()
+    p
+      .replace(/\s*\[\[[^\[\]]+\]\]/g, "")
+      .replace(/\s+([.,;:!?])/g, "$1")
+      .replace(/\s+/g, " ")
+      .trim()
   );
 
   return (

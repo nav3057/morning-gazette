@@ -268,10 +268,25 @@ async function generateOpenAiCompatJson<T = Record<string, unknown>>(
 }
 
 let activeHouseBuildId = "";
+let activeHouseBuildStartedAt = 0;
 
 export function beginHouseTrialBuild(): string {
   activeHouseBuildId = `bld_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  activeHouseBuildStartedAt = Date.now();
   return activeHouseBuildId;
+}
+
+/** Reuse an in-flight build ID (e.g., started during profile refinement) so 1 paper = 1 build. */
+export function ensureHouseTrialBuild(): string {
+  if (activeHouseBuildId && Date.now() - activeHouseBuildStartedAt < 180_000) {
+    return activeHouseBuildId;
+  }
+  return beginHouseTrialBuild();
+}
+
+export function clearHouseTrialBuild(): void {
+  activeHouseBuildId = "";
+  activeHouseBuildStartedAt = 0;
 }
 
 export function formatFriendlyAiError(err: unknown, apiKey?: string): string {

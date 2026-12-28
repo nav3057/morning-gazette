@@ -109,12 +109,12 @@
           "lang": "en"
         },
         {
-          "id": "nikkei_asia_semis",
-          "name": "Nikkei Asia Semis",
-          "url": "https://news.google.com/rss/search?q=site:asia.nikkei.com+(chip+OR+semiconductor+OR+TSMC+OR+foundry)+when:7d&hl=en-US&gl=US&ceid=US:en",
+          "id": "chips_and_cheese",
+          "name": "Chips and Cheese",
+          "url": "https://chipsandcheese.com/feed/",
           "kind": "rss",
-          "tier": "tier_1_primary",
-          "full_text_allowed": false,
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
           "lang": "en"
         },
         {
@@ -136,11 +136,11 @@
           "lang": "en"
         },
         {
-          "id": "gnews_lam",
-          "name": "GNews Lam",
-          "url": "https://news.google.com/rss/search?q=(%22Lam+Research%22+OR+LRCX+OR+%22wafer+fab+equipment%22)+when:7d&hl=en-US&gl=US&ceid=US:en",
+          "id": "edn_semis",
+          "name": "EDN Network",
+          "url": "https://www.edn.com/feed/",
           "kind": "rss",
-          "tier": "tier_3_wire",
+          "tier": "tier_2_trade",
           "full_text_allowed": true,
           "lang": "en"
         }
@@ -618,12 +618,12 @@
           "lang": "en"
         },
         {
-          "id": "reuters_biz",
-          "name": "Reuters Biz",
-          "url": "https://news.google.com/rss/search?q=site:reuters.com+(markets+OR+semiconductors+OR+economy)+when:3d&hl=en-US&gl=US&ceid=US:en",
+          "id": "guardian_business",
+          "name": "The Guardian Business",
+          "url": "https://www.theguardian.com/uk/business/rss",
           "kind": "rss",
           "tier": "tier_1_primary",
-          "full_text_allowed": false,
+          "full_text_allowed": true,
           "lang": "en"
         },
         {
@@ -1055,15 +1055,6 @@
           "kind": "rss",
           "tier": "tier_2_trade",
           "full_text_allowed": false,
-          "lang": "en"
-        },
-        {
-          "id": "calculated_risk",
-          "name": "Calculated Risk",
-          "url": "https://www.calculatedriskblog.com/feeds/posts/default",
-          "kind": "rss",
-          "tier": "tier_2_trade",
-          "full_text_allowed": true,
           "lang": "en"
         },
         {

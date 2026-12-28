@@ -193,7 +193,7 @@ def test_daily_pool_github_workflow_structure() -> None:
 
     schedules = on_block.get("schedule") or []
     crons = {s.get("cron") for s in schedules if isinstance(s, dict)}
-    assert "0 12 * * *" in crons and "0 0 * * *" in crons
+    assert "17 12 * * *" in crons and "17 0 * * *" in crons
     assert "workflow_dispatch" in on_block
 
     perms = wf.get("permissions") or {}

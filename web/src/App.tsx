@@ -1177,6 +1177,13 @@ export const App: React.FC = () => {
   };
 
   const handleResetLocal = async () => {
+    if (
+      typeof window !== "undefined" &&
+      typeof window.confirm === "function" &&
+      !window.confirm("Reset all local Morning Gazette profile data, saved editions, and preferences on this device?")
+    ) {
+      return;
+    }
     await clearAllState();
     setBlueprint(null);
     setSnapshots([]);
