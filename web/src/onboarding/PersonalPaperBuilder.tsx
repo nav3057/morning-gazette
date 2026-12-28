@@ -8,7 +8,9 @@ import type {
 } from "../schema/blueprint";
 import {
   buildBlueprintFromResumeOrBio,
+  detectNonEnglishRequest,
   extractTextFromPdfFile,
+  geocodeCityViaOpenMeteo,
 } from "./resumePdf";
 import { AI_CONTEXT_PROMPT, parseAiContextResponse } from "./aiContextPrompt";
 import { fuseBlueprintsCumulatively } from "./dossierFusion";
@@ -272,6 +274,11 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
 
   const [buildError, setBuildError] = useState<string | null>(null);
   const [building, setBuilding] = useState(false);
+  // Step 2 verification checkpoint ("Confirm What Your Editor Heard")
+  const [pendingBlueprint, setPendingBlueprint] = useState<Blueprint | null>(null);
+  const [nonEnglishNote, setNonEnglishNote] = useState<string | null>(null);
+  const [cityAddInput, setCityAddInput] = useState("");
+  const [cityAddBusy, setCityAddBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const richness = useMemo(
@@ -338,6 +345,22 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
       return;
     }
 
+    const effectiveAiKey = resolveEffectiveApiKey(apiKey);
+    const canRefine = hasEffectiveAiAccess(apiKey);
+    if (!canRefine || !effectiveAiKey) {
+      setBuildError(
+        "AI API key required to build a personal edition. Paste a free Google Gemini, Groq, or OpenRouter key below (takes 30 seconds, <1% of free daily quota)."
+      );
+      return;
+    }
+
+    const detectedLang = detectNonEnglishRequest([combinedBio, aiText].join(" "));
+    setNonEnglishNote(
+      detectedLang
+        ? `Morning Gazette is currently English-only (${detectedLang} output is not yet supported). Your paper will be edited in English.`
+        : null
+    );
+
     setBuilding(true);
     try {
       if (bioText.trim()) {
@@ -347,12 +370,8 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
           // ignore storage quota errors
         }
       }
-      const effectiveAiKey = resolveEffectiveApiKey(apiKey);
-      const canRefine = hasEffectiveAiAccess(apiKey);
       // Start a single House AI build ID BEFORE profile refinement so profile + edition = 1 build (not 2)
-      if (canRefine) {
-        beginHouseTrialBuild();
-      }
+      beginHouseTrialBuild();
       let fused: Blueprint | null = null;
 
       if (pdfText.trim()) {
@@ -418,12 +437,51 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
       fused.presentation.theme = selectedTheme;
       fused.presentation.audio_style = audioStyle;
 
+      // Show Verification Checkpoint so reader confirms exact cities, beats & exclusions before compiling!
+      setPendingBlueprint(fused);
+    } catch (err) {
+      setBuildError(err instanceof Error ? err.message : "Unable to analyze your profile right now.");
+    } finally {
+      setBuilding(false);
+    }
+  };
+
+  const handleConfirmPendingBuild = async () => {
+    if (!pendingBlueprint) return;
+    setBuilding(true);
+    setBuildError(null);
+    try {
       onThemeChange(selectedTheme);
-      await onBuildAndSave(fused);
+      await onBuildAndSave(pendingBlueprint);
+      setPendingBlueprint(null);
     } catch (err) {
       setBuildError(err instanceof Error ? err.message : "Unable to build your edition right now.");
     } finally {
       setBuilding(false);
+    }
+  };
+
+  const handleAddVerifiedCity = async () => {
+    if (!pendingBlueprint || !cityAddInput.trim()) return;
+    setCityAddBusy(true);
+    try {
+      const geo = await geocodeCityViaOpenMeteo(cityAddInput.trim(), "current");
+      if (!geo) {
+        setBuildError(`Could not find "${cityAddInput.trim()}". Try "City, State" or "City, Country".`);
+        return;
+      }
+      const next = structuredClone(pendingBlueprint);
+      next.profile.cities = [
+        geo,
+        ...next.profile.cities.filter(
+          (c) => c.name.split(",")[0].trim().toLowerCase() !== geo.name.split(",")[0].trim().toLowerCase()
+        ),
+      ].slice(0, 4);
+      setPendingBlueprint(next);
+      setCityAddInput("");
+      setBuildError(null);
+    } finally {
+      setCityAddBusy(false);
     }
   };
 
@@ -500,7 +558,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
                 type="text"
                 className="input-text input-compact"
                 aria-label="Role, company and years of experience"
-                placeholder="+18% Role & company (e.g. Nurse, Analyst, Owner)"
+                placeholder="+18% Role (e.g. Owner, Nurse, Analyst)"
                 value={roleQuick}
                 onChange={(e) => setRoleQuick(e.target.value)}
               />
@@ -508,7 +566,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
                 type="text"
                 className="input-text input-compact"
                 aria-label="Current city"
-                placeholder="+14% Current city (e.g. Columbus, OH or Oslo)"
+                placeholder="+14% Current city (e.g. Columbus, OH)"
                 value={cityQuick}
                 onChange={(e) => setCityQuick(e.target.value)}
               />
@@ -516,7 +574,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
                 type="text"
                 className="input-text input-compact"
                 aria-label="Home country or roots city"
-                placeholder="+16% Home country / ties (e.g. Mexico, India)"
+                placeholder="+16% Home country (e.g. Mexico, India)"
                 value={homeCountryQuick}
                 onChange={(e) => setHomeCountryQuick(e.target.value)}
               />
@@ -533,7 +591,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
                 className="input-text input-compact"
                 aria-label="Interests outside work and watchlist tickers"
                 style={{ gridColumn: "1 / -1" }}
-                placeholder="+12% Interests & tickers (e.g. energy, cricket, NVDA)"
+                placeholder="+12% Interests & tickers (e.g. cricket, NVDA)"
                 value={interestsQuick}
                 onChange={(e) => setInterestsQuick(e.target.value)}
               />
@@ -678,27 +736,127 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
             </label>
           </div>
 
+          {nonEnglishNote && (
+            <div className="api-upgrade-banner" role="status" style={{ marginTop: 10 }}>
+              {nonEnglishNote}
+            </div>
+          )}
+
           {buildError && (
             <div className="api-upgrade-banner api-error-banner" role="alert" style={{ marginTop: 10 }}>
               {buildError}
             </div>
           )}
 
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 14 }}>
-            <button
-              type="button"
-              className="btn btn-dark mg-sl-primary-btn"
-              disabled={building || busy}
-              onClick={() => void handleSubmitBuild()}
+          {pendingBlueprint ? (
+            <div
+              className="paper-box"
+              style={{ marginTop: 12, border: "2px solid var(--ink)", padding: 14 }}
+              aria-label="Confirm your editor profile"
             >
-              {building || busy
-                ? "Connecting Hidden Dots & Typesetting…"
-                : "Build & Save My Personal Paper →"}
-            </button>
-            <span className="muted-meta" style={{ fontSize: "0.8rem" }}>
-              Includes <strong>3 complimentary AI-edited editions on the house</strong> — no API key needed to start.
-            </span>
-          </div>
+              <div className="kicker" style={{ margin: "0 0 4px 0" }}>
+                Step 2 · Verify What Your Editor Understood
+              </div>
+              <h3 style={{ margin: "0 0 8px 0", fontSize: "1.05rem" }}>
+                {pendingBlueprint.profile.role} · {pendingBlueprint.profile.field}
+              </h3>
+
+              <div style={{ marginBottom: 10 }}>
+                <strong style={{ fontSize: "0.84rem" }}>Verified Locations (Weather &amp; Local News):</strong>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+                  {pendingBlueprint.profile.cities.map((c, idx) => (
+                    <span key={`${c.name}-${idx}`} className="badge" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      {c.role === "roots" ? "Roots: " : idx === 0 ? "Primary: " : ""}
+                      {c.name}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${c.name}`}
+                        style={{ border: "none", background: "transparent", cursor: "pointer", padding: "0 2px", fontWeight: 700 }}
+                        onClick={() => {
+                          const next = structuredClone(pendingBlueprint);
+                          next.profile.cities = next.profile.cities.filter((_, i) => i !== idx);
+                          setPendingBlueprint(next);
+                        }}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="inline-add-row" style={{ marginTop: 8 }}>
+                  <input
+                    type="text"
+                    className="input-text input-compact"
+                    aria-label="Add or replace primary city"
+                    placeholder="Add exact city (e.g. Columbus, OH or Oslo, Norway)"
+                    value={cityAddInput}
+                    onChange={(e) => setCityAddInput(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={cityAddBusy || !cityAddInput.trim()}
+                    onClick={() => void handleAddVerifiedCity()}
+                  >
+                    {cityAddBusy ? "Looking up…" : "+ Set Primary City"}
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 10, fontSize: "0.84rem" }}>
+                <strong>Sections:</strong>{" "}
+                {pendingBlueprint.sections.map((s) => s.title).join(" · ")}
+                {pendingBlueprint.profile.roots_country && (
+                  <>
+                    {" "}· <strong>Home/Ties:</strong> {pendingBlueprint.profile.roots_country}
+                  </>
+                )}
+                {pendingBlueprint.editorial.mute_entities.length > 0 && (
+                  <div style={{ marginTop: 4 }}>
+                    <strong>Exclusions (Hard Filter):</strong>{" "}
+                    {pendingBlueprint.editorial.mute_entities.join(", ")}
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                <button
+                  type="button"
+                  className="btn btn-dark mg-sl-primary-btn"
+                  disabled={building || busy}
+                  onClick={() => void handleConfirmPendingBuild()}
+                >
+                  {building || busy
+                    ? "Fetching Live News & Editing Your Paper…"
+                    : "Looks Good — Build My Paper →"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={building || busy}
+                  onClick={() => setPendingBlueprint(null)}
+                >
+                  ← Edit Bio
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 14 }}>
+              <button
+                type="button"
+                className="btn btn-dark mg-sl-primary-btn"
+                disabled={building || busy}
+                onClick={() => void handleSubmitBuild()}
+              >
+                {building || busy
+                  ? "Analyzing Your Profile & Locations…"
+                  : "Review & Build My Personal Paper →"}
+              </button>
+              <span className="muted-meta" style={{ fontSize: "0.8rem" }}>
+                Includes <strong>3 complimentary AI-edited editions on the house</strong> — AI key required after trial.
+              </span>
+            </div>
+          )}
         </section>
 
         {/* Transparent 3-On-The-House + Free BYOK Provider Guide */}

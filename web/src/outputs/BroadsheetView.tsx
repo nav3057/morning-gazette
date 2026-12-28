@@ -257,6 +257,12 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
     (effectiveBlueprint.editorial.muted_podcasts || []).map((p) => p.toLowerCase())
   );
 
+  // Reset per-edition reading progress whenever a new edition is compiled or switched
+  useEffect(() => {
+    setVisitedSectionSlugs([]);
+    setDeepDiveMap({});
+  }, [edition.compiled_at, edition.blueprint_hash, edition.reader_name, edition.demo_id]);
+
   // Close Editorial Desk drawer on Escape key
   useEffect(() => {
     if (!showDeskDrawer) return;
@@ -688,14 +694,22 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
           {/* SCREEN 1: FRONT EDITORIAL MORNING SUMMARY */}
           {screen.view === "front" && (() => {
             const freshness = formatPoolFreshness(edition.pool_generated_at);
+            const builtTimeStr = edition.compiled_at
+              ? (() => {
+                  const d = new Date(edition.compiled_at);
+                  return Number.isNaN(d.getTime())
+                    ? ""
+                    : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+                })()
+              : "";
             const honestDateDisplay = freshness ? freshness.mastheadDate : edition.date_display;
             const aiBadgeLabel = edition.llm_enhanced
               ? `✨ AI-Edited · ${edition.llm_provider || (apiKey ? getProviderDisplayName(apiKey) : "AI")}${
                   edition.llm_model || verifiedModel ? ` (${edition.llm_model || verifiedModel})` : ""
-                }`
+                }${builtTimeStr ? ` · Built ${builtTimeStr}` : ""}`
               : edition.is_demo
-                ? "Key-Free Sample Edition"
-                : "Local Key-Free Mode";
+                ? "Sample Edition"
+                : "AI Key Required";
             return (
             <>
               <article className="paper-box">
@@ -816,8 +830,9 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 <div className="audio-bar">
                   <div>
                     <div className="kicker" style={{ marginBottom: 2 }}>
-                      Morning Audio Briefing (~{compiledScript.estimatedMinutes} min ·{" "}
-                      {AUDIO_STYLE_LABELS[audioStyle] || "Executive"})
+                      {isLocalSpeechSupported() || audioUrl
+                        ? `Morning Audio Briefing (~${compiledScript.estimatedMinutes} min · ${AUDIO_STYLE_LABELS[audioStyle] || "Executive"})`
+                        : `Morning Script (~${compiledScript.estimatedMinutes} min · Device voice unavailable in this browser)`}
                     </div>
                     {audioModel ? (
                       <span style={{ fontSize: "0.75rem", fontFamily: "var(--font-sans)" }}>

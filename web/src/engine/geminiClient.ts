@@ -308,15 +308,18 @@ export function formatFriendlyAiError(err: unknown, apiKey?: string): string {
     return `${provider} is temporarily rate-limited. Please wait a moment and retry, or switch providers in the Editor's Desk.`;
   }
   if (/404|NOT_FOUND/i.test(raw)) {
-    return `The selected ${provider} model is currently unavailable for this key. Showing your local edition instead.`;
+    return `The selected ${provider} model is currently unavailable for this key. Add or switch your API key in the Editor's Desk.`;
   }
   if (/timed out|TimeoutError|AbortError/i.test(raw)) {
-    return `${provider} took longer than expected to respond. Showing your local edition instead.`;
+    return `${provider} timed out while editing your paper. Please retry or switch providers in the Editor's Desk.`;
+  }
+  if (/HTTP 5\d\d|HTTP 4\d\d|House AI Proxy/i.test(raw)) {
+    return `${provider} returned a service error (${raw.slice(0, 80)}). Please retry in a moment or add your own API key in the Editor's Desk.`;
   }
   if (/Failed to fetch|NetworkError|CORS|TypeError: Load failed/i.test(raw)) {
-    return `Unable to reach ${provider} right now. Please check your connection — showing your local edition instead.`;
+    return `Could not reach ${provider}. Check your connection or add a direct API key in the Editor's Desk.`;
   }
-  return `Editorial AI encountered an unexpected issue. Showing your local edition instead.`;
+  return `Editorial AI could not complete this build. Add a free Gemini, Groq, or OpenRouter key in the Editor's Desk and retry.`;
 }
 
 function extractJsonObject<T = Record<string, unknown>>(text: string): T {
@@ -602,6 +605,83 @@ export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
     }
   }
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
+}
+
+export interface LiveNewsQuerySpec {
+  query: string;
+  domain: string;
+  label?: string;
+}
+
+export interface LiveFetchedItem {
+  id: string;
+  title: string;
+  source: string;
+  url: string;
+  domain: string;
+  topic_key: string;
+  tier: "tier_1_primary" | "tier_2_trade" | "tier_3_wire";
+  full_text_allowed: boolean;
+  content_type: "article";
+  published_at: string;
+  snippet: string;
+  query_label?: string;
+}
+
+/**
+ * Fetch live persona-targeted news via our stateless Cloudflare Worker RSS proxy.
+ * Gracefully returns [] if proxy URL is not configured or offline.
+ */
+export async function fetchLivePersonaNews(
+  queries: LiveNewsQuerySpec[],
+  maxPerQuery = 8
+): Promise<LiveFetchedItem[]> {
+  const proxyUrl = getHouseProxyUrl();
+  if (!proxyUrl || !Array.isArray(queries) || queries.length === 0) return [];
+  try {
+    const resp = await fetchWithTimeout(
+      `${proxyUrl}/v1/fetch-news`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ queries: queries.slice(0, 6), maxPerQuery }),
+      },
+      10_000
+    );
+    if (!resp.ok) return [];
+    const data = (await resp.json()) as { items?: LiveFetchedItem[] };
+    return Array.isArray(data.items) ? data.items : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Fetch live market quotes for AI-chosen watchlist tickers via our stateless Worker.
+ */
+export async function fetchLiveQuotes(
+  symbols: string[]
+): Promise<Record<string, { price: string; change_pct: string; is_up: boolean }>> {
+  const proxyUrl = getHouseProxyUrl();
+  if (!proxyUrl || !Array.isArray(symbols) || symbols.length === 0) return {};
+  try {
+    const resp = await fetchWithTimeout(
+      `${proxyUrl}/v1/quotes`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ symbols: symbols.slice(0, 15) }),
+      },
+      6_000
+    );
+    if (!resp.ok) return {};
+    const data = (await resp.json()) as {
+      quotes?: Record<string, { price: string; change_pct: string; is_up: boolean }>;
+    };
+    return data.quotes && typeof data.quotes === "object" ? data.quotes : {};
+  } catch {
+    return {};
+  }
 }
 
 export async function generateGeminiJson<T = Record<string, unknown>>(

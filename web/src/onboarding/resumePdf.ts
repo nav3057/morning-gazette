@@ -539,6 +539,13 @@ function guessRoleAndField(rawText: string, topRules: DomainMatchRule[]): { role
   let role = li.headline ? li.headline.slice(0, 96) : "Builder & Lifelong Learner";
   if (!li.headline) {
     const rolePatterns: Array<[RegExp, string]> = [
+      [/restaurant\s+owner|own(?:s)?\s+(?:and\s+run(?:s)?\s+)?a\s+[\w\s-]{0,24}restaurant/i, "Restaurant Owner & Operator"],
+      [/municipal\s+bond\s+analyst|muni\s+bond\s+analyst|fixed\s+income\s+analyst/i, "Municipal Bond Analyst"],
+      [/pediatric\s+nurse\s+practitioner|nurse\s+practitioner|\bnp\b/i, "Nurse Practitioner"],
+      [/maritime\s+(?:insurance\s+)?underwriter|insurance\s+underwriter|underwriter/i, "Insurance Underwriter"],
+      [/freight\s+(?:logistics\s+)?manager|logistics\s+manager|supply\s+chain\s+manager/i, "Freight & Logistics Manager"],
+      [/(high\s+school\s+teacher|teacher|educator|professor)/i, "Educator"],
+      [/beekeeper/i, "Beekeeper & Small Producer"],
       [/process\s+engineer\s*[-–]?\s*[ivx0-9]+/i, "Senior Process Engineer"],
       [/staff\s+[\w\s-]{2,26}engineer/i, "Staff Engineer"],
       [/principal\s+[\w\s-]{2,26}engineer/i, "Principal Engineer"],
@@ -1155,6 +1162,41 @@ interface ExtractedCityPhrase {
   role: BlueprintCity["role"];
 }
 
+const NON_CITY_BLOCKLIST = new Set([
+  // Nationality adjectives
+  "norwegian", "mexican", "indian", "brazilian", "dutch", "german", "french", "british", "english",
+  "spanish", "chinese", "japanese", "korean", "american", "canadian", "australian", "italian",
+  "swedish", "irish", "swiss", "polish", "russian", "ukrainian", "israeli", "turkish", "nigerian",
+  "taiwanese", "singaporean", "vietnamese", "thai", "indonesian", "colombian", "argentine",
+  // Bare country names (these set roots_country, not a city weather pin!)
+  "mexico", "norway", "brazil", "india", "germany", "france", "spain", "italy", "canada", "japan",
+  "china", "taiwan", "australia", "sweden", "ireland", "switzerland", "netherlands", "uk", "usa",
+  "united states", "united kingdom", "south korea", "nigeria", "south africa", "argentina", "colombia",
+  "israel", "poland", "turkey", "ukraine", "russia", "europe", "asia", "africa", "latin america",
+  // Bare US state names
+  "alabama", "alaska", "arizona", "arkansas", "california", "colorado", "connecticut", "delaware",
+  "florida", "georgia", "hawaii", "idaho", "illinois", "indiana", "iowa", "kansas", "kentucky",
+  "louisiana", "maine", "maryland", "massachusetts", "michigan", "minnesota", "mississippi", "missouri",
+  "montana", "nebraska", "nevada", "new hampshire", "new jersey", "new mexico", "new york",
+  "north carolina", "north dakota", "ohio", "oklahoma", "oregon", "pennsylvania", "rhode island",
+  "south carolina", "south dakota", "tennessee", "texas", "utah", "vermont", "virginia", "washington",
+  "west virginia", "wisconsin", "wyoming",
+]);
+
+export function detectNonEnglishRequest(rawText: string): string | null {
+  const t = rawText || "";
+  if (/[\u0900-\u097F]/.test(t) || /\b(?:in\s+hindi|read\s+in\s+hindi|hindi\s+edition|in\s+marathi)\b/i.test(t)) {
+    return "Hindi / Marathi";
+  }
+  if (/\b(?:in\s+spanish|read\s+in\s+spanish|en\s+espa[nñ]ol|restaurante|noticias\s+de)\b/i.test(t)) {
+    return "Spanish";
+  }
+  if (/\b(?:in\s+french|read\s+in\s+french|en\s+fran[cç]ais)\b/i.test(t)) return "French";
+  if (/\b(?:in\s+german|read\s+in\s+german|auf\s+deutsch)\b/i.test(t)) return "German";
+  if (/\b(?:in\s+portuguese|read\s+in\s+portuguese|em\s+portugu[eê]s)\b/i.test(t)) return "Portuguese";
+  return null;
+}
+
 export function extractMentionedCityPhrases(rawText: string): ExtractedCityPhrase[] {
   const out: ExtractedCityPhrase[] = [];
   const seen = new Set<string>();
@@ -1163,6 +1205,10 @@ export function extractMentionedCityPhrases(rawText: string): ExtractedCityPhras
     const clean = raw.replace(/[.;:!?]+$/, "").trim();
     if (clean.length < 3 || clean.length > 52) return;
     if (/^(?:the|a|an|my|our|your|this|that|local|remote|hybrid|global|world|tech|ai|us|usa|uk|eu)\b/i.test(clean)) return;
+    const basePart = clean.split(",")[0].trim().toLowerCase();
+    // Never geocode a nationality adjective, bare country name, or bare US state name as a city
+    if (!clean.includes(",") && NON_CITY_BLOCKLIST.has(basePart)) return;
+    if (NON_CITY_BLOCKLIST.has(clean.toLowerCase())) return;
     const key = clean.toLowerCase();
     if (!seen.has(key)) {
       seen.add(key);
@@ -1170,26 +1216,29 @@ export function extractMentionedCityPhrases(rawText: string): ExtractedCityPhras
     }
   };
 
-  // Match "City, State/Country" patterns (e.g., "Columbus, Ohio", "Guadalajara, Mexico", "Rotterdam, NL", "Oslo, NO")
+  // 1. Match explicit "City, State/Country" patterns FIRST (e.g., "Paris, Texas", "Portland, Maine", "Columbus, Ohio", "Guadalajara, Mexico")
   const cityCommaRe = /\b([A-Z\u00C0-\u024F][a-zA-Z\u00C0-\u024F'.-]+(?:\s+[A-Z\u00C0-\u024F][a-zA-Z\u00C0-\u024F'.-]+){0,2}),\s*([A-Z]{2}|[A-Z][a-zA-Z\u00C0-\u024F]+(?:\s+[A-Z][a-zA-Z\u00C0-\u024F]+)?)\b/g;
   for (const m of text.matchAll(cityCommaRe)) {
     const idx = m.index ?? 0;
-    const before = text.slice(Math.max(0, idx - 55), idx);
-    const isRoots = /\b(parents|family|originally from|roots|grew up|born in|hometown|ties to|live in|lives in)\b/i.test(before);
+    const before = text.slice(Math.max(0, idx - 60), idx);
+    // Do NOT treat "family-owned" as hometown roots!
+    const isRoots = /\b(parents\s+(?:still\s+)?live|originally\s+from|roots\s+in|grew\s+up|born\s+in|hometown|ties\s+to|family\s+(?:still\s+)?(?:in|lives))\b/i.test(before);
     push(`${m[1]}, ${m[2]}`, isRoots ? "roots" : "current");
   }
 
-  // Match "in <City>" / "from <City>" / "based in <City>"
+  // 2. Match "in <City>" / "based in <City>" / "from <City>"
   const prepCityRe = /\b(?:based in|located in|living in|live in|lives in|from|in)\s+([A-Z\u00C0-\u024F][a-zA-Z\u00C0-\u024F'.-]+(?:\s+[A-Z\u00C0-\u024F][a-zA-Z\u00C0-\u024F'.-]+){0,2})\b/g;
   for (const m of text.matchAll(prepCityRe)) {
     const idx = m.index ?? 0;
-    const before = text.slice(Math.max(0, idx - 45), idx);
-    const isRoots = /\b(parents|family|originally|roots|grew up|born|hometown|ties)\b/i.test(before);
+    const before = text.slice(Math.max(0, idx - 55), idx);
+    const isRoots = /\b(parents\s+(?:still\s+)?live|originally\s+from|roots\s+in|grew\s+up|born\s+in|hometown|ties\s+to|family\s+(?:still\s+)?(?:in|lives))\b/i.test(before);
     const cand = m[1].trim();
-    // Skip obvious non-city phrases
-    if (/\b(Research|University|College|Institute|School|Bank|Group|Capital|Labs|Inc|Corp|Tech|Health|Policy|Science|Engineering|Markets|News|English|Hindi|Spanish|French|German)\b/.test(cand)) {
+    // Skip obvious non-city phrases, currencies, or phrases starting with a nationality adjective
+    if (/\b(Research|University|College|Institute|School|Bank|Group|Capital|Labs|Inc|Corp|Tech|Health|Policy|Science|Engineering|Markets|News|English|Hindi|Spanish|French|German|Kroner|Dollars|Euros|Pesos|Yen|Rupees)\b/i.test(cand)) {
       continue;
     }
+    const firstWord = cand.split(/\s+/)[0].toLowerCase();
+    if (NON_CITY_BLOCKLIST.has(firstWord)) continue;
     push(cand, isRoots ? "roots" : "current");
   }
 
@@ -1208,9 +1257,9 @@ const US_STATE_ABBR: Record<string, string> = {
   washington: "WA", "west virginia": "WV", wisconsin: "WI", wyoming: "WY", "district of columbia": "DC",
 };
 
-async function geocodeCityViaOpenMeteo(
+export async function geocodeCityViaOpenMeteo(
   query: string,
-  role: BlueprintCity["role"]
+  role: BlueprintCity["role"] = "current"
 ): Promise<BlueprintCity | null> {
   if (typeof fetch !== "function") return null;
   const parts = query.split(",").map((p) => p.trim()).filter(Boolean);
@@ -1296,13 +1345,31 @@ export function inferSmartCitiesAndRoots(
     }
   };
 
-  // 1. Direct city mentions in text (detect whether mentioned near high school/hometown/parents -> roots)
+  // 1. Direct city mentions in text — SKIP if the same city name appears with a DIFFERENT explicit state/country qualifier (e.g. "Paris, Texas" or "Portland, Maine")
   for (const entry of CITY_LOOKUP) {
     const matchedPat = entry.patterns.find((p) => keywordMatches(lower, p));
     if (!matchedPat) continue;
+    const escapedPat = matchedPat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const explicitQualifierMatch = rawText.match(
+      new RegExp(`\\b${escapedPat},\\s*([A-Za-z][A-Za-z ]{1,20})\\b`, "i")
+    );
+    if (explicitQualifierMatch) {
+      const qual = explicitQualifierMatch[1].trim().toLowerCase();
+      const expectedSuffix = (entry.city.name.split(",")[1] || "").trim().toLowerCase();
+      const isExplicitUsState = Boolean(US_STATE_ABBR[qual]) || Object.values(US_STATE_ABBR).some((a) => a.toLowerCase() === qual);
+      const isUsLookupCity = Object.values(US_STATE_ABBR).some((a) => a.toLowerCase() === expectedSuffix) && expectedSuffix !== "in";
+      // Defer to Open-Meteo ONLY when an explicit US state qualifier conflicts with the lookup entry
+      // (e.g. "Paris, Texas" vs "Paris, FR" or "Portland, Maine" vs "Portland, OR")
+      if (isExplicitUsState) {
+        const qualAbbr = (US_STATE_ABBR[qual] || qual).toLowerCase();
+        if (!isUsLookupCity || qualAbbr !== expectedSuffix) {
+          continue;
+        }
+      }
+    }
     const isIndiaCity = entry.city.name.endsWith(", IN");
     const nearRootsRe = new RegExp(
-      `(?:high school|secondary school|vidyalaya|jr\\.? college|hometown|born in|grew up|roots|native|parents|family).{0,60}${matchedPat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}|${matchedPat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.{0,60}(?:high school|secondary school|vidyalaya|jr\\.? college|hometown)`,
+      `(?:high school|secondary school|vidyalaya|jr\\.? college|hometown|born in|grew up|roots in|native|parents\\s+(?:still\\s+)?live|family\\s+(?:still\\s+)?(?:in|lives)).{0,60}${escapedPat}|${escapedPat}.{0,60}(?:high school|secondary school|vidyalaya|jr\\.? college|hometown)`,
       "i"
     );
     const role: BlueprintCity["role"] =
@@ -1434,8 +1501,8 @@ export function extractHardExclusions(rawText: string): {
   const text = rawText || "";
   const localOnly = /\b(?:local[\s-]?only|only\s+local(?:\s+news)?|just\s+local(?:\s+news)?)\b/i.test(text);
 
-  // Match phrases like "no tech, politics, sports, or business" / "no tech/politics/sports/business" / "avoid crypto"
-  const clauseRe = /\b(?:no|avoid|skip|mute|without|drop|exclude)\s+([^.!?\n]{2,90})/gi;
+  // Match phrases like "no tech, politics, sports, or business" / "nothing about technology, politics, sports, or business" / "don't want crypto"
+  const clauseRe = /\b(?:nothing\s+about|don'?t\s+want|do\s+not\s+want|not\s+interested\s+in|keep\s+out|zero|no|avoid|skip|mute|without|drop|exclude)\s+([^.!?\n]{2,110})/gi;
   for (const m of text.matchAll(clauseRe)) {
     const clause = m[1].trim();
     const parts = clause.split(/[,;/]|\band\b|\bor\b/i).map((p) => p.trim()).filter(Boolean);
@@ -1697,7 +1764,16 @@ export function inferBlueprintFromText(
   const starterPods = inferStarterPodcastPreferences(matchedDomainIds, rawText);
 
   const coreSections = sections.slice(0, 5);
-  if (!localOnly && !excludedDomains.has("podcast_pulse") && !coreSections.some((s) => s.slug === "podcast_pulse")) {
+  const explicitlyWantsPodcasts =
+    /\b(podcast|podcasts|audio|interviews|longform audio|favorite_podcasts|tracked_voices|asianometry|acquired|dwarkesh|lex fridman|odd lots|all-in)\b/i.test(
+      rawText
+    );
+  if (
+    explicitlyWantsPodcasts &&
+    !localOnly &&
+    !excludedDomains.has("podcast_pulse") &&
+    !coreSections.some((s) => s.slug === "podcast_pulse")
+  ) {
     const podDomains = Array.from(
       new Set([
         ...matchedDomainIds.slice(0, 4),
@@ -1985,7 +2061,12 @@ export async function buildBlueprintFromResumeOrBio(
           : deterministic.blueprint.profile.cities;
         const mergedCities: BlueprintCity[] = [];
         const seen = new Set<string>();
-        for (const c of [...resolved, ...baseCities]) {
+        // Keep `current` cities FIRST so a geocoded `roots` city (e.g. São Paulo) never displaces the primary city (e.g. Austin)!
+        const allCands = [...baseCities, ...resolved].sort((a, b) => {
+          const rank = (r?: string) => (r === "current" ? 0 : r === "work" ? 1 : 2);
+          return rank(a.role) - rank(b.role);
+        });
+        for (const c of allCands) {
           const k = c.name.split(",")[0].trim().toLowerCase();
           if (!seen.has(k) && mergedCities.length < 4) {
             seen.add(k);
@@ -2081,4 +2162,86 @@ Return ONLY valid JSON:
     refinedByAi: false,
     matchedDomains: deterministic.matchedDomains,
   };
+}
+
+/**
+ * Build 3-6 targeted live news search queries from a confirmed Blueprint so the Cloudflare
+ * Worker can fetch fresh same-day local & niche stories beyond the static daily_pool.json.
+ */
+export function buildLiveQueriesForBlueprint(
+  bp: Blueprint
+): Array<{ query: string; domain: string; label: string }> {
+  const queries: Array<{ query: string; domain: string; label: string }> = [];
+  const mutedLow = new Set((bp.editorial.mute_entities || []).map((m) => m.toLowerCase()));
+  const isMuted = (txt: string) => {
+    const low = txt.toLowerCase();
+    for (const m of mutedLow) {
+      if (m.length >= 3 && low.includes(m)) return true;
+    }
+    return false;
+  };
+
+  // 1. Primary current city local query
+  const curCity = bp.profile.cities.find((c) => c.role === "current") || bp.profile.cities[0];
+  if (curCity?.name) {
+    const cityShort = curCity.name.split(",")[0].trim();
+    const stateOrCountry = (curCity.name.split(",")[1] || "").trim();
+    const localQuery = `${cityShort} ${stateOrCountry} local news`.trim();
+    if (!isMuted(localQuery)) {
+      queries.push({
+        query: localQuery,
+        domain: "local_news",
+        label: `${cityShort} Local`,
+      });
+    }
+  }
+
+  // 2. Roots country / bilateral corridor query (if distinct from current city)
+  const rootsCity = bp.profile.cities.find((c) => c.role === "roots");
+  if (bp.profile.roots_country || rootsCity) {
+    const rootsPlace = rootsCity?.name.split(",")[0].trim() || bp.profile.roots_country || "";
+    if (rootsPlace && (!curCity || !curCity.name.toLowerCase().includes(rootsPlace.toLowerCase()))) {
+      const q = `${rootsPlace} ${bp.profile.roots_country || ""} economy OR news`.trim();
+      if (!isMuted(q)) {
+        queries.push({
+          query: q,
+          domain: "local_news",
+          label: `${rootsPlace} Corridor`,
+        });
+      }
+    }
+  }
+
+  // 3. Per-section beat queries combining reader's specific boost_entities & role/field
+  const boosts = (bp.editorial.boost_entities || [])
+    .filter((b) => b.length >= 3 && !isMuted(b))
+    .slice(0, 6);
+  for (const sec of bp.sections) {
+    if (queries.length >= 5) break;
+    if (sec.slug === "podcast_pulse" || sec.slug === "local_news") continue;
+    const dom = sec.source_domains[0] || "world_markets";
+    const beatHint = boosts.length > 0 ? boosts.slice(0, 2).join(" OR ") : sec.title;
+    const q = `${sec.title.replace(/&/g, "")} ${beatHint}`.replace(/\s+/g, " ").trim().slice(0, 110);
+    if (!isMuted(q)) {
+      queries.push({
+        query: q,
+        domain: dom,
+        label: sec.title,
+      });
+    }
+  }
+
+  // 4. Role/field anchor query if we have room
+  if (queries.length < 5 && bp.profile.role && bp.profile.role !== "Builder & Lifelong Learner") {
+    const q = `${bp.profile.role} ${bp.profile.field}`.replace(/&/g, "").trim().slice(0, 100);
+    if (!isMuted(q)) {
+      queries.push({
+        query: q,
+        domain: bp.sections[0]?.source_domains[0] || "world_markets",
+        label: bp.profile.role,
+      });
+    }
+  }
+
+  return queries.slice(0, 5);
 }

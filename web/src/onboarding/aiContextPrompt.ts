@@ -375,6 +375,24 @@ export function parseAiContextResponse(
     ).slice(0, 15);
   }
 
+  if (
+    (favPods.length > 0 || voices.length > 0) &&
+    !next.sections.some((s) => s.slug === "podcast_pulse") &&
+    next.sections.length < 6
+  ) {
+    next.sections.push({
+      slug: "podcast_pulse",
+      title: "Podcast Pulse",
+      source_domains: Array.from(
+        new Set(next.sections.flatMap((s) => s.source_domains).concat(["tech_ai", "world_markets"]))
+      ).slice(0, 5),
+      stories: 5,
+      include_podcasts: true,
+      outside_bubble_slot: true,
+      expires_at: null,
+    });
+  }
+
   const check = validateBlueprint(next);
   return {
     blueprint: check.valid ? next : base.blueprint,

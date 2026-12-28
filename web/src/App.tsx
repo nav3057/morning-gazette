@@ -1185,6 +1185,18 @@ export const App: React.FC = () => {
       return;
     }
     await clearAllState();
+    try {
+      if (typeof window !== "undefined" && window.localStorage) {
+        const toRemove: string[] = [];
+        for (let i = 0; i < window.localStorage.length; i += 1) {
+          const k = window.localStorage.key(i);
+          if (k && k.startsWith("mg_")) toRemove.push(k);
+        }
+        for (const k of toRemove) window.localStorage.removeItem(k);
+      }
+    } catch {
+      // ignore storage errors
+    }
     setBlueprint(null);
     setSnapshots([]);
     setTasteProfile(createEmptyTasteProfile());

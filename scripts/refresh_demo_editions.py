@@ -730,17 +730,17 @@ def build_persona_demo_edition(
 Reader profile: {ctx_line}
 Current city & ties: {home_cities} | Home country / roots: {home_country or 'Not specified'}
 Alma mater / academic ties: {alma_line or 'Not specified'}
-Real-world stakes (company, role, pay/equity, personal finances, laws): {stakes_line or 'Career & industry trajectory'}
+Sector & regional focus: {stakes_line or persona['field']}
 Watchlist tape: {markets_line or 'Not specified'}
 Sections:
 {json.dumps(front_inputs, ensure_ascii=False)}
 
-Write an authoritative, publication-grade 220–280 word 3-paragraph FRONT PAGE EDITORIAL following a strict **75% analytical synthesis → 25% personal lens** arc:
-- VOICE & TONE: Poised, introspective, Economist/Financial Times-caliber journalism — intelligent, measured, and clear-eyed. Zero generic filler, zero grammatical mistakes, every sentence earning its place.
-- HIDDEN-DOT INFERENCE & HOME-COUNTRY BRIDGE: Do NOT merely summarize isolated headlines. Infer the **non-obvious second-order connections** across the last 24 hours of feeds — e.g., how national legislation (CHIPS Act, tariffs, central-bank moves, energy or healthcare policy) ripples into their industry, their personal interests, AND the political/economic/societal corridor between their current country and their **home country ({home_country or 'roots'})**. Always ground every claim strictly in the provided sections (never invent facts).
-- FIRST 75% (Paragraphs 1 & 2 — ~170–210 words): Connect today's biggest stories to each other across {persona['readerName']}'s sector, national politics, geopolitics, home-country corridor ({home_country or 'international ties'}), and societal implications. Keep it deeply analytical and introspective, with inline [[slug:index]] citations.
-- FINAL 25% (Paragraph 3 — ~60–75 words): Pivot smoothly to the **personal layer** — translating those hidden connections into what they mean for {persona['readerName']}'s own role, compensation/equity trajectory, primary city, and home-country/alma-mater ties as they begin the day, with inline [[slug:index]] citations.
-- CITATION RULE: Use STRICT double-bracket tokens like [[{sections[0]['slug']}:1]] — NEVER curly braces or single brackets. Cite 5–8 articles naturally. Never invent facts not in the provided sections.
+Write an authoritative, publication-grade 220–280 word 3-paragraph FRONT PAGE EDITORIAL in poised third-person journalism:
+- VOICE & TONE: Poised, analytical, Economist/Financial Times-caliber third-person journalism — intelligent, measured, and clear-eyed. NEVER give second-person career/compensation/RSU/equity/bonus advice ("For your role...", "your RSUs...", "As you manage...") unless explicitly requested. Zero generic filler.
+- HIDDEN-DOT INFERENCE & REGIONAL BRIDGE: Do NOT merely summarize isolated headlines. Infer the **non-obvious second-order connections** across the last 24–72 hours of reporting — how policy, trade, central-bank moves, or scientific shifts ripple across {persona['field']}, {home_cities}, and {home_country or 'cross-border markets'}. Ground every claim strictly in the provided sections (never invent facts).
+- PARAGRAPHS 1 & 2 (~160–195 words): Weave today's biggest stories together across the reader's core beats, policy/markets, and regional corridor, with inline [[slug:index]] citations.
+- PARAGRAPH 3 (~60–80 words): Synthesize what to watch next across the week's structural tensions and the outside-the-bubble angle — strictly analytical third-person reporting, with inline [[slug:index]] citations.
+- CITATION RULE: Use STRICT double-bracket tokens like [[{sections[0]['slug']}:1]] — NEVER curly braces or single brackets. Cite EVERY populated section at least once (5–8 articles total). Never invent facts not in the provided sections.
 
 Return ONLY valid JSON:
 {{

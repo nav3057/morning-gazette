@@ -88,6 +88,246 @@ async function callUpstreamGemini(
   return resp;
 }
 
+function decodeXmlEntities(s: string): string {
+  return (s || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n)))
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractXmlTag(block: string, tag: string): string {
+  const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i");
+  const m = block.match(re);
+  return m ? decodeXmlEntities(m[1]) : "";
+}
+
+function unwrapRedirectUrl(rawUrl: string): string {
+  const u = (rawUrl || "").trim();
+  if (!u) return "";
+  try {
+    const parsed = new URL(u);
+    if (parsed.hostname.includes("bing.com") && parsed.searchParams.get("url")) {
+      const target = parsed.searchParams.get("url") || "";
+      if (/^https?:\/\//i.test(target)) return target;
+    }
+    return parsed.href;
+  } catch {
+    return u;
+  }
+}
+
+interface LiveNewsItem {
+  id: string;
+  title: string;
+  source: string;
+  url: string;
+  domain: string;
+  topic_key: string;
+  tier: "tier_1_primary" | "tier_2_trade" | "tier_3_wire";
+  full_text_allowed: boolean;
+  content_type: "article";
+  published_at: string;
+  snippet: string;
+  query_label?: string;
+}
+
+const LIVE_JUNK_RE =
+  /\b(?:daily\s+deal|guitar\s+lessons|mukbang|promo\s+code|coupon\s+code|horoscope|astrology|wordle\s+hint|crossword|gift\s+guide|happy\s+holidays|merry\s+christmas|obituary|obituaries|donate\s+to\s+streetsblog)\b|\breplay\s*:/i;
+
+const QUERY_STOPWORDS = new Set([
+  "the", "and", "for", "with", "from", "news", "local", "city", "latest", "today", "update", "updates",
+]);
+
+function extractQueryTerms(query: string): string[] {
+  return Array.from(
+    new Set(
+      (query || "")
+        .toLowerCase()
+        .replace(/\b(?:or|and|not)\b/g, " ")
+        .match(/[a-z0-9\u00c0-\u024f]{3,}/g) || []
+    )
+  ).filter((w) => !QUERY_STOPWORDS.has(w));
+}
+
+function parseRssItems(
+  xml: string,
+  domain: string,
+  queryLabel: string,
+  maxItems: number,
+  queryTerms: string[] = []
+): LiveNewsItem[] {
+  const nowMs = Date.now();
+  const maxAgeMs = 72 * 3_600_000;
+  const out: LiveNewsItem[] = [];
+  const itemMatches = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
+
+  for (let i = 0; i < itemMatches.length && out.length < maxItems; i += 1) {
+    const blk = itemMatches[i];
+    let title = extractXmlTag(blk, "title");
+    const rawLink = extractXmlTag(blk, "link");
+    const url = unwrapRedirectUrl(rawLink);
+    let source = extractXmlTag(blk, "News:Source") || extractXmlTag(blk, "source");
+    const pubRaw = extractXmlTag(blk, "pubDate");
+    const snippet = extractXmlTag(blk, "description").slice(0, 420);
+
+    if (!title || !url || !/^https?:\/\//i.test(url)) continue;
+    // Strip trailing " - Source Name" from Google News titles if source wasn't parsed
+    if (!source && title.includes(" - ")) {
+      const idx = title.lastIndexOf(" - ");
+      const tail = title.slice(idx + 3).trim();
+      if (tail.length >= 2 && tail.length <= 45) {
+        source = tail;
+        title = title.slice(0, idx).trim();
+      }
+    }
+    if (!source) {
+      try {
+        source = new URL(url).hostname.replace(/^www\./, "");
+      } catch {
+        source = "Live News";
+      }
+    }
+    if (LIVE_JUNK_RE.test(`${title} ${snippet}`)) continue;
+    // Prevent Bing/Google fallback-to-top-news pollution: require at least 1 query term match
+    if (queryTerms.length > 0) {
+      const hay = `${title} ${snippet}`.toLowerCase();
+      if (!queryTerms.some((t) => hay.includes(t))) continue;
+    }
+
+    const pubMs = pubRaw ? Date.parse(pubRaw) : NaN;
+    if (Number.isNaN(pubMs)) continue;
+    if (pubMs > nowMs + 3_600_000) continue; // Reject future-dated
+    if (nowMs - pubMs > maxAgeMs) continue; // Strict 72h cap
+
+    const publishedIso = new Date(pubMs).toISOString();
+    out.push({
+      id: `live_${domain}_${i}_${Math.abs(pubMs).toString(36)}`,
+      title,
+      source,
+      url,
+      domain,
+      topic_key: `live_${domain}`,
+      tier: "tier_2_trade",
+      full_text_allowed: true,
+      content_type: "article",
+      published_at: publishedIso,
+      snippet: snippet || title,
+      query_label: queryLabel,
+    });
+  }
+  return out;
+}
+
+const BROWSER_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+async function fetchRssWithTimeout(rssUrl: string, timeoutMs = 5500): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(rssUrl, {
+      signal: controller.signal,
+      headers: {
+        "User-Agent": BROWSER_UA,
+        "Accept-Language": "en-US,en;q=0.9",
+        Accept: "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+      },
+    });
+    if (!resp.ok) return "";
+    return await resp.text();
+  } catch {
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchLiveNewsForQuery(
+  query: string,
+  domain: string,
+  label: string,
+  maxItems: number
+): Promise<LiveNewsItem[]> {
+  const cleanQ = query.trim().slice(0, 140);
+  if (!cleanQ) return [];
+  const qTerms = extractQueryTerms(cleanQ);
+  // Primary: Google News RSS (fast, clean XML, fresh 3-day window for any city or niche beat)
+  const gnewsUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(
+    `${cleanQ} when:3d`
+  )}&hl=en-US&gl=US&ceid=US:en`;
+  const gXml = await fetchRssWithTimeout(gnewsUrl, 5500);
+  let items = gXml ? parseRssItems(gXml, domain, label, maxItems, qTerms) : [];
+
+  // Fallback: Bing News RSS if Google News returned fewer than 3 items
+  if (items.length < 3) {
+    const bingUrl = `https://www.bing.com/news/search?q=${encodeURIComponent(
+      cleanQ
+    )}&format=rss&qft=interval%3d%227%22`;
+    const bingXml = await fetchRssWithTimeout(bingUrl, 4500);
+    if (bingXml) {
+      const more = parseRssItems(bingXml, domain, label, maxItems, qTerms);
+      const seen = new Set(items.map((x) => x.url));
+      for (const m of more) {
+        if (!seen.has(m.url) && items.length < maxItems) {
+          seen.add(m.url);
+          items.push(m);
+        }
+      }
+    }
+  }
+  return items;
+}
+
+async function fetchLiveQuote(
+  symbol: string
+): Promise<{ symbol: string; price: string; change_pct: string; is_up: boolean } | null> {
+  const sym = symbol.trim().toUpperCase();
+  if (!/^[A-Z0-9^.=_-]{1,12}$/.test(sym)) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  try {
+    const resp = await fetch(
+      `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=2d`,
+      {
+        signal: controller.signal,
+        headers: { "User-Agent": BROWSER_UA, Accept: "application/json" },
+      }
+    );
+    if (!resp.ok) return null;
+    const data = (await resp.json()) as {
+      chart?: {
+        result?: Array<{
+          meta?: { regularMarketPrice?: number; chartPreviousClose?: number; currency?: string };
+        }>;
+      };
+    };
+    const meta = data.chart?.result?.[0]?.meta;
+    const price = Number(meta?.regularMarketPrice);
+    const prev = Number(meta?.chartPreviousClose);
+    if (!Number.isFinite(price) || price <= 0) return null;
+    const pct = Number.isFinite(prev) && prev > 0 ? ((price - prev) / prev) * 100 : 0;
+    const isUp = pct >= 0;
+    const prefix = sym.startsWith("^") || sym.includes("=X") ? "" : "$";
+    const formattedPrice =
+      price >= 1000
+        ? `${prefix}${Math.round(price).toLocaleString("en-US")}`
+        : `${prefix}${price.toFixed(2)}`;
+    const changePct = `${isUp ? "+" : ""}${pct.toFixed(2)}%`;
+    return { symbol: sym, price: formattedPrice, change_pct: changePct, is_up: isUp };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const origin = request.headers.get("Origin") || "";
@@ -117,6 +357,75 @@ export default {
           global_calls_today: gCount,
           global_calls_remaining: isTestMode ? "unlimited_test_mode" : Math.max(0, globalLimit - gCount),
         }),
+        { status: 200, headers }
+      );
+    }
+
+    if (request.method === "POST" && url.pathname === "/v1/fetch-news") {
+      let body: {
+        queries?: Array<{ query?: string; domain?: string; label?: string }>;
+        maxPerQuery?: number;
+      };
+      try {
+        body = (await request.json()) as typeof body;
+      } catch {
+        return new Response(JSON.stringify({ error: "Invalid JSON body" }), { status: 400, headers });
+      }
+      const queries = Array.isArray(body.queries) ? body.queries.slice(0, 6) : [];
+      if (queries.length === 0) {
+        return new Response(JSON.stringify({ items: [], fetched_at: new Date().toISOString() }), {
+          status: 200,
+          headers,
+        });
+      }
+      const maxPerQuery = Math.max(3, Math.min(12, Number(body.maxPerQuery || 8)));
+      const batches = await Promise.all(
+        queries.map((q) =>
+          fetchLiveNewsForQuery(
+            String(q?.query || ""),
+            String(q?.domain || "world_markets").replace(/[^a-z0-9_]/gi, "_").toLowerCase() || "world_markets",
+            String(q?.label || q?.query || "").slice(0, 60),
+            maxPerQuery
+          )
+        )
+      );
+      const deduped: LiveNewsItem[] = [];
+      const seenUrls = new Set<string>();
+      for (const batch of batches) {
+        for (const item of batch) {
+          if (!seenUrls.has(item.url)) {
+            seenUrls.add(item.url);
+            deduped.push(item);
+          }
+        }
+      }
+      return new Response(
+        JSON.stringify({
+          items: deduped,
+          query_count: queries.length,
+          fetched_at: new Date().toISOString(),
+        }),
+        { status: 200, headers }
+      );
+    }
+
+    if (request.method === "POST" && url.pathname === "/v1/quotes") {
+      let body: { symbols?: string[] };
+      try {
+        body = (await request.json()) as typeof body;
+      } catch {
+        return new Response(JSON.stringify({ error: "Invalid JSON body" }), { status: 400, headers });
+      }
+      const symbols = Array.isArray(body.symbols)
+        ? Array.from(new Set(body.symbols.map((s) => String(s || "").trim().toUpperCase()).filter(Boolean))).slice(0, 15)
+        : [];
+      const results = await Promise.all(symbols.map((s) => fetchLiveQuote(s)));
+      const quotes: Record<string, { price: string; change_pct: string; is_up: boolean }> = {};
+      for (const r of results) {
+        if (r) quotes[r.symbol] = { price: r.price, change_pct: r.change_pct, is_up: r.is_up };
+      }
+      return new Response(
+        JSON.stringify({ quotes, fetched_at: new Date().toISOString() }),
         { status: 200, headers }
       );
     }
