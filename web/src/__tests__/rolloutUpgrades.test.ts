@@ -295,13 +295,13 @@ describe("Mood Engine, Free Multi-Provider Keys & Live Market Quotes", () => {
     expect(sanitizeApiKey("  AQ.Fake\nKey\t123  ")).toBe("AQ.FakeKey123");
   });
 
-  it("uses 2x daily schedule (6 AM / 6 PM) and grammatically clean audio greeting", () => {
+  it("uses 2x daily Morning/Evening schedule and grammatically clean audio greeting", () => {
     const morning = getNextEditionSchedule(new Date("2026-12-27T09:00:00"));
     expect(morning.currentWindow).toBe("Morning");
-    expect(morning.nextLabel).toContain("6:00 PM");
+    expect(morning.nextLabel).toContain("Evening Edition");
     const evening = getNextEditionSchedule(new Date("2026-12-27T19:00:00"));
     expect(evening.currentWindow).toBe("Evening");
-    expect(evening.nextLabel).toContain("6:00 AM");
+    expect(evening.nextLabel).toContain("Morning Edition");
 
     const script = compileMorningAudioScript(
       {

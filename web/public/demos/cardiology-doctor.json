@@ -2,34 +2,35 @@
   "schema_version": 4,
   "demo_id": "cardiology-doctor",
   "is_demo": true,
-  "date": "2026-12-26",
-  "date_display": "Saturday, December 26, 2026",
+  "date": "2026-12-28",
+  "date_display": "Monday, December 28, 2026",
+  "pool_generated_at": "2026-12-28T05:29:10.183532Z",
   "title": "The Morning Gazette",
   "motto": "Calm, Finite & Personal — Daily Sample Edition",
   "reader_name": "Dr. Ananya Rao",
   "edition_label": "Cardiology Doctor · Boston / Hyderabad",
   "weather": {
     "location": "Boston, MA",
-    "unit_symbol": "°C",
-    "current_temp": 16,
-    "feels_like": 15,
-    "high": 20,
-    "low": 11,
-    "condition": "Clear Skies",
-    "icon": "sun",
-    "precip_pct": 10,
+    "unit_symbol": "°F",
+    "current_temp": 35,
+    "feels_like": 29,
+    "high": 50,
+    "low": 35,
+    "condition": "Partly Cloudy",
+    "icon": "partly_cloudy",
+    "precip_pct": 100,
     "forecast": []
   },
   "secondary_weather": {
     "location": "Hyderabad, IN",
     "unit_symbol": "°C",
-    "current_temp": 22,
-    "feels_like": 22,
-    "high": 26,
-    "low": 17,
-    "condition": "Partly Cloudy",
-    "icon": "partly_cloudy",
-    "precip_pct": 15,
+    "current_temp": 25,
+    "feels_like": 27,
+    "high": 28,
+    "low": 19,
+    "condition": "Clear Skies",
+    "icon": "sun",
+    "precip_pct": 2,
     "forecast": []
   },
   "stock_quotes": [
@@ -57,121 +58,123 @@
     {
       "symbol": "^NSEI",
       "label": "^NSEI",
-      "price": "25,280",
-      "change_pct": "-0.96%",
-      "is_up": false
+      "price": "25,333",
+      "change_pct": "+0.21%",
+      "is_up": true
     }
   ],
   "editors_brief": {
-    "headline": "Navigating the Convergence of Molecular Precision and Global Volatility",
-    "body": "The clinical landscape is undergoing a profound transformation as spatial transcriptomics redefines diagnostic precision, mapping cellular niches with unprecedented granularity [[biotech_medicine:1]]. For practitioners at the intersection of preventive cardiology and longevity research, this molecular shift mirrors the broader volatility in healthcare policy and pharmaceutical markets. While LLY continues to command investor confidence, the systemic challenge remains the transition from reactive care to proactive, data-driven prevention [[biotech_medicine:4]]. As federal debates regarding healthcare reform persist, the clinical imperative to move beyond single-biomarker diagnostics toward multi-marker strategies becomes the defining hurdle for resource-constrained health systems globally [[biotech_medicine:2]]. Technological acceleration is simultaneously reshaping the boundaries of autonomous discovery. The CASCADE framework’s mastery of complex materials science benchmarks signals a shift toward agentic intelligence that promises to expedite scientific breakthroughs, provided that verification crises are addressed through expert-verified benchmarks like FantasticML [[tech_ai:2]]. This momentum in AI-driven medical imaging, exemplified by the scaling of diabetic retinopathy screenings, faces a complex geopolitical backdrop [[tech_ai:1]]. As the United States and China maintain a fragile trade truce to stabilize rare earth supply chains, the global dependency on these technological corridors underscores the precarious nature of modern scientific advancement [[world_markets:6]]. The pulse of this dual-geography reality is felt acutely in the friction between South Asian regional instability and the pursuit of universal human health. While political tensions between India and Pakistan escalate, the intellectual discourse remains anchored in the search for authentic human-centered narratives that balance rapid digital transformation [[world_markets:3], [books_essays:4]]. Whether examining the biological thresholds of life or the philosophical boundaries of AI personhood, the necessity for a balanced, evidence-based perspective has never been more critical to navigating the year’s end with clinical and cultural clarity [[books_essays:3], [books_essays:5]].",
+    "headline": "Cardiology Doctor: Today's Morning Briefing",
+    "body": "On the Clinical Medicine & Longevity desk, Fight Aging! (2026-12-27) sets today's pace [[biotech_medicine:1]]: Fight Aging! publishes news and commentary relevant to the goal of ending all age-related disease, to be achieved by bringing the mechanisms of aging under the control of modern medicine. Additional coverage from Nature Communications expands the picture [[biotech_medicine:2]]. Turning to Clinical AI & Frontier Tech, WSJ Tech (2026-12-26) highlights a key shift [[tech_ai:1]]: Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash. Additional coverage from Nature Machine Intelligence expands the picture [[tech_ai:2]]. Rounding out US–India Health Policy & Economy, EFF Deeplinks (2026-12-27) tracks fresh movement [[world_markets:1]]: We live in a world where corporations and the government are constantly collecting information about us and developing new ways to extract even more of our data. Additional coverage from Financial Times expands the picture [[world_markets:2]].",
     "paragraphs": [
-      "The clinical landscape is undergoing a profound transformation as spatial transcriptomics redefines diagnostic precision, mapping cellular niches with unprecedented granularity [[biotech_medicine:1]]. For practitioners at the intersection of preventive cardiology and longevity research, this molecular shift mirrors the broader volatility in healthcare policy and pharmaceutical markets. While LLY continues to command investor confidence, the systemic challenge remains the transition from reactive care to proactive, data-driven prevention [[biotech_medicine:4]]. As federal debates regarding healthcare reform persist, the clinical imperative to move beyond single-biomarker diagnostics toward multi-marker strategies becomes the defining hurdle for resource-constrained health systems globally [[biotech_medicine:2]].",
-      "Technological acceleration is simultaneously reshaping the boundaries of autonomous discovery. The CASCADE framework’s mastery of complex materials science benchmarks signals a shift toward agentic intelligence that promises to expedite scientific breakthroughs, provided that verification crises are addressed through expert-verified benchmarks like FantasticML [[tech_ai:2]]. This momentum in AI-driven medical imaging, exemplified by the scaling of diabetic retinopathy screenings, faces a complex geopolitical backdrop [[tech_ai:1]]. As the United States and China maintain a fragile trade truce to stabilize rare earth supply chains, the global dependency on these technological corridors underscores the precarious nature of modern scientific advancement [[world_markets:6]].",
-      "The pulse of this dual-geography reality is felt acutely in the friction between South Asian regional instability and the pursuit of universal human health. While political tensions between India and Pakistan escalate, the intellectual discourse remains anchored in the search for authentic human-centered narratives that balance rapid digital transformation [[world_markets:3], [books_essays:4]]. Whether examining the biological thresholds of life or the philosophical boundaries of AI personhood, the necessity for a balanced, evidence-based perspective has never been more critical to navigating the year’s end with clinical and cultural clarity [[books_essays:3], [books_essays:5]]."
+      "On the Clinical Medicine & Longevity desk, Fight Aging! (2026-12-27) sets today's pace [[biotech_medicine:1]]: Fight Aging! publishes news and commentary relevant to the goal of ending all age-related disease, to be achieved by bringing the mechanisms of aging under the control of modern medicine. Additional coverage from Nature Communications expands the picture [[biotech_medicine:2]].",
+      "Turning to Clinical AI & Frontier Tech, WSJ Tech (2026-12-26) highlights a key shift [[tech_ai:1]]: Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash. Additional coverage from Nature Machine Intelligence expands the picture [[tech_ai:2]].",
+      "Rounding out US–India Health Policy & Economy, EFF Deeplinks (2026-12-27) tracks fresh movement [[world_markets:1]]: We live in a world where corporations and the government are constantly collecting information about us and developing new ways to extract even more of our data. Additional coverage from Financial Times expands the picture [[world_markets:2]]."
     ]
   },
   "sections": [
     {
       "slug": "biotech_medicine",
       "title": "Clinical Medicine & Longevity",
-      "subtitle": "biotech medicine · longevity neuro",
+      "subtitle": "Biotech Medicine · Longevity Neuro",
       "kind": "news",
-      "stories_limit": 6,
-      "hub_teaser": "Advancements in skin transcriptomics, TB diagnostic strategies, and gastric cancer vaccines redefine the landscape of preventive clinical medicine.",
-      "editorial_headline": "Precision Frontiers in Preventive Clinical Medicine",
+      "stories_limit": 5,
+      "hub_teaser": "Fight Aging! Newsletter, December 28th 2026 · Large population sizes reduce growth and collateral sensitivity trade-offs during antibiotic resistance development in an antibiotic-specific manner",
+      "editorial_headline": "Clinical Medicine & Longevity: Key Dispatches",
       "editorial_paragraphs": [
-        "The integration of spatial transcriptomics with histopathology is fundamentally altering diagnostic precision, as evidenced by the mapping of 3.7 million skin cells to identify novel pathological niches [[1]]. This molecular granularity reveals immune-active roles for skin appendages, offering new targets for inflammatory disease management. Simultaneously, the clinical focus on tuberculosis prevention highlights the limitations of single-biomarker diagnostics, necessitating robust, multi-marker strategies to meet World Health Organization sensitivity thresholds in high-burden, resource-constrained settings [[2]].",
-        "Beyond diagnostics, the pursuit of longevity and disease prevention is shifting toward proactive intervention. Research into Helicobacter pylori-specific vaccines aims to intercept gastric cancer at its primary risk factor, leveraging natural immune defense mechanisms observed in asymptomatic populations [[3]]. Meanwhile, the discourse on longevity medicine emphasizes that genetic variance plays a secondary role to systemic physiological health, prioritizing mitochondrial function and aerobic capacity as the essential, modifiable targets for extending human healthspan [[4]], [[5]].",
-        "These developments underscore a transition toward personalized, data-driven prevention. While federal policy debates regarding healthcare reform continue to create uncertainty for clinical practitioners and researchers alike [[6]], the scientific trajectory remains clear. By synthesizing high-resolution molecular atlases with targeted immunological interventions, the medical community is moving beyond reactive care, aiming to secure long-term health outcomes through precise, early-stage clinical strategies that address the root causes of chronic disease."
+        "Across Clinical Medicine & Longevity, Fight Aging! reports on Fight Aging! Newsletter, December 28th 2026 [[1]]. Fight Aging! publishes news and commentary relevant to the goal of ending all age-related disease, to be achieved by bringing the mechanisms of aging under the control of modern medicine. In parallel, Nature Communications weighs in on Large population sizes reduce growth and collateral sensitivity trade-offs during antibiotic resistance development in an antibiotic-specific manner [[2]].",
+        "Elsewhere on the beat, Nature Communications highlights SETDB1 suppresses very-long-chain fatty acid accumulation to preserve brown adipose tissue thermoneutral thermogenesis [[3]]. Fight Aging! adds context with Age Acceleration in Clinical Chemistry Clocks Correlates with Low Muscle Mass [[4]].",
+        "Broadening the lens, Fight Aging! offers an outside-your-bubble angle on Age Acceleration in Clinical Chemistry Clocks Correlates with Low Muscle Mass [[4]]."
       ],
       "articles": [
         {
           "index": 1,
-          "uid": "38112489fbc5",
-          "title": "Single-cell and spatial transcriptomic atlas of skin pathological niches",
-          "box_headline": "Decoding Skin Niches Through Spatial Transcriptomics",
-          "source": "Nature Medicine",
-          "domain": "biotech_medicine",
-          "url": "https://www.nature.com/articles/s41591-026-04738-3.pdf",
-          "rss_summary": "Histopathological features are widely used for diagnostics in clinical practice. However, despite its widespread use, histopathology does not reveal the full cellular and molecular composition of known pathological niches. Here we generated a spatially resolved molecular atlas of approximately 3.7 million human skin cells to decode 26 skin niches in health and disease. Several disease-associated niches corresponded to known histopathological features, and we defined their cellular and molecular features, co-localizations and interactions. Additionally, we identify niches not recognized from standard histopathological analysis, including an immunologically active role for skin appendageal structures that potentially contribute to inflammatory memory and a resident memory T cell-rich niche in the sebaceous gland and a plasma cell-rich niche in the sweat gland. Finally, we illustrate how our atlas can be used to generate high-resolution representations using transfer learning. Overall, our study integrates histopathology, atlas-scale genomics and artificial intelligence to reveal insights into inflammatory disease pathogenesis and provides a rich resource for the community.",
-          "short_hook": "New molecular atlas reveals hidden cellular niches, enhancing diagnostic accuracy and providing insights into inflammatory disease pathogenesis.",
+          "uid": "b8f3667ae6ef",
+          "title": "Fight Aging! Newsletter, December 28th 2026",
+          "box_headline": "Fight Aging! Newsletter, December 28th 2026",
+          "source": "Fight Aging!",
+          "domain": "longevity_neuro",
+          "url": "https://www.fightaging.org/archives/2026/12/fight-aging-newsletter-december-28th-2026/",
+          "rss_summary": "Fight Aging! publishes news and commentary relevant to the goal of ending all age-related disease, to be achieved by bringing the mechanisms of aging under the control of modern medicine. This weekly newsletter is sent to thousands of interested subscribers. To subscribe to the newsletter, please visit: To unsubscribe, send email or reply to this email at [redacted] with \"unsubscribe\" in the subject or body. Longevity Industry Consulting Services Reason, the founder of Fight Aging! and Repair Biotechnologies, offers strategic consulting services to investors, entrepreneurs, and others interested in the longevity industry and its complexities. To find out more: Contents cGAS-STING Inflammatory Signaling in Osteoarthritis FGF21 and SIRT1 Gene Therapies Improve Health in Aged Mice Epigenetic Age Acceleration Predicts Faster Cognitive Decline and […]",
+          "short_hook": "Fight Aging! publishes news and commentary relevant to the goal of ending all age-related disease, to be achieved by bringing the mechanisms of aging under the control of modern medicine.",
           "summary_paragraphs": [
-            "Traditional histopathology often fails to capture the full molecular complexity of skin disease. By generating a spatially resolved atlas of 3.7 million cells, researchers have successfully decoded 26 distinct skin niches, identifying specific cellular interactions previously unrecognized in standard clinical practice.",
-            "The study highlights the immunologically active role of skin appendageal structures, including resident memory T cell-rich niches in sebaceous glands. These findings provide a high-resolution framework for understanding inflammatory memory and disease progression.",
-            "Integrating artificial intelligence with atlas-scale genomics allows for sophisticated transfer learning, offering the clinical community a powerful new resource for precision diagnostics and the development of targeted therapies for complex dermatological conditions."
+            "publishes news and commentary relevant to the goal of ending all age-related disease, to be achieved by bringing the mechanisms of aging under the control of modern medicine. This weekly newsletter is sent to thousands of interested subscribers.",
+            "To subscribe to the newsletter, please visit: To unsubscribe, send email or reply to this email at [redacted] with \"unsubscribe\" in the subject or body. Longevity Industry Consulting Services Reason, the founder of Fight Aging!"
           ],
-          "word_count": 106,
+          "word_count": 73,
           "corroborating_sources": [],
-          "tier": "tier_1_primary",
+          "tier": "tier_2_trade",
           "full_text_allowed": true,
           "is_wire_only": false,
-          "content_type": "paper",
-          "published_at": "2026-12-10T00:00:00Z",
-          "why_selected": "Matched Cardiology Doctor beat (Nature Medicine)",
+          "content_type": "article",
+          "published_at": "2026-12-27T12:33:20Z",
+          "why_selected": "Matched Cardiology Doctor beat (Fight Aging!)",
           "is_outside_bubble": false,
           "podcast_brief": null
         },
         {
           "index": 2,
-          "uid": "3892b97e0ecc",
-          "title": "Accuracy and clinical utility of near-point-of-care blood tests for predicting incident tuberculosis in exposed contacts in high-burden settings",
-          "box_headline": "Accuracy and clinical utility of near-point-of-care blood tests for predicting…",
-          "source": "Nature Medicine",
+          "uid": "43ad112b0c1c",
+          "title": "Large population sizes reduce growth and collateral sensitivity trade-offs during antibiotic resistance development in an antibiotic-specific manner",
+          "box_headline": "Large population sizes reduce growth and collateral sensitivity trade-offs during antibiotic resistance development in an antibiotic-specific manner",
+          "source": "Nature Communications",
           "domain": "biotech_medicine",
-          "url": "https://www.nature.com/articles/s41591-026-04766-z.pdf",
-          "rss_summary": "Tuberculosis (TB) preventive treatment is a global priority. Identifying which exposed individuals are most likely to develop the disease remains challenging. Blood-based biomarkers could enable more targeted prevention, yet their predictive performance under programmatic conditions has been insufficiently established. Here we show the accuracy and clinical utility of three blood-based near-point-of-care tests among household contacts of people with bacteriologically confirmed tuberculosis in a prospective, multi-country cohort (ClinicalTrials.gov identifier: NCT04825327 ) observational study. Among 3,031 contacts without TB at enrollment, 66 developed incident TB during the 12-month follow-up. At the minimum World Health Organization (WHO) specificity threshold of 75% for prediction within 6 months, sensitivity was 61% (95% confidence interval 48-74) for Xpert MTB Host Response, 37% (25-51) for hemoglobin. C-reactive protein achieved 52% (38-65) at 71% specificity (69-72). No individual test met the WHO target product profile (TPP) criteria. However, combining the Xpert MTB Host Response and C-reactive protein in parallel increased sensitivity to 76% (62-87), with 59% specificity (58-61), yielding the greatest clinical benefit. This work suggests that single biomarkers are insufficient for TB risk prediction and supports the development of multi-marker and personalized risk prediction strategies for targeted TB prevention. ClinicalTrials.gov identifier: NCT04825327.",
-          "short_hook": "Tuberculosis (TB) preventive treatment is a global priority. Identifying which exposed individuals are most likely to develop the disease remains…",
+          "url": "https://www.nature.com/articles/s41467-026-80066-x_reference.pdf",
+          "rss_summary": "With antibiotic resistance on the rise, treatments exploiting collateral sensitivity offer a promising strategy to prolong the life-time of existing antibiotics. However, clinical application requires collateral sensitivity to evolve robustly across genetic backgrounds and environments. As the size of a bacterial population influences the supply of mutations and the balance between drift and selection, we investigated the influence of population size on the evolution of growth and collateral sensitivity trade-offs in Staphylococcus aureus Newman. We showed that a 100-fold difference in population size produces distinct resistance trajectories, with large populations selecting for mutations with lower cost and higher resistance. In silico simulations showed that these divergent trajectories are consistent with differences in mutational supply and stochastic loss of resistance mutations across population sizes. Extending this analysis across a range of population sizes revealed systematic effects on resistance levels and associated growth costs. Susceptibility testing further revealed that large populations exhibit weaker collateral sensitivity in specific antibiotic pairs, which was associated with distinct mutational profiles in each population size, rather than enrichment of low-frequency variants with weak collateral sensitivity in large populations. These results underscore that large populations can diminish growth and collateral sensitivity trade-offs, albeit in an antibiotic-specific manner.",
+          "short_hook": "With antibiotic resistance on the rise, treatments exploiting collateral sensitivity offer a promising strategy to prolong the life-time of existing antibiotics. However, clinical application requires collateral sensitivity to evolve robustly across genetic backgrounds and environments.",
           "summary_paragraphs": [
-            "Tuberculosis (TB) preventive treatment is a global priority. Identifying which exposed individuals are most likely to develop the disease remains challenging. Blood-based biomarkers could enable more targeted prevention, yet their predictive performance under programmatic conditions has been insufficiently established. Here we show the accuracy and clinical utility of three blood-based near-point-of-care tests among household contacts of people with bacteriologically confirmed tuberculosis in a prospective, multi-country cohort (ClinicalTrials.gov identifier: NCT04825327 ) observational study. Among 3,031 contacts without TB at enrollment, 66 developed incident TB during the 12-month follow-up. At the minimum World Health Organization (WHO) specificity threshold of 75% for prediction within 6 months, sensitivity was 61% (95% confidence interval 48-74) for Xpert MTB Host Response, 37% (25-51) for hemoglobin. C-reactive protein achieved 52% (38-65) at 71% specificity (69-72). No individual test met the WHO target product profile (TPP) criteria. However, combining the Xpert MTB Host Response and C-reactive protein in parallel increased sensitivity to 76% (62-87), with 59% specificity (58-61), yielding the greatest clinical benefit. This work suggests that single biomarkers are insufficient for TB risk prediction and supports the development of multi-marker and personalized risk prediction strategies for targeted TB prevention. ClinicalTrials.gov identifier: NCT04825327."
+            "With antibiotic resistance on the rise, treatments exploiting collateral sensitivity offer a promising strategy to prolong the life-time of existing antibiotics. However, clinical application requires collateral sensitivity to evolve robustly across genetic backgrounds and environments.",
+            "As the size of a bacterial population influences the supply of mutations and the balance between drift and selection, we investigated the influence of population size on the evolution of growth and collateral sensitivity trade-offs in Staphylococcus aureus Newman. We showed that a 100-fold difference in population size produces distinct resistance trajectories, with large populations selecting for mutations with lower cost and higher resistance."
           ],
-          "word_count": 195,
+          "word_count": 99,
           "corroborating_sources": [],
           "tier": "tier_1_primary",
           "full_text_allowed": true,
           "is_wire_only": false,
           "content_type": "paper",
-          "published_at": "2026-12-11T00:00:00Z",
-          "why_selected": "Matched Cardiology Doctor beat (Nature Medicine)",
+          "published_at": "2026-12-22T00:00:00Z",
+          "why_selected": "Matched Cardiology Doctor beat (Nature Communications)",
           "is_outside_bubble": false,
           "podcast_brief": null
         },
         {
           "index": 3,
-          "uid": "4c504f797841",
-          "title": "New vaccine tested in mice may prevent stomach cancer",
-          "box_headline": "New vaccine tested in mice may prevent stomach cancer",
-          "source": "STAT News",
+          "uid": "51a5ee7b9020",
+          "title": "SETDB1 suppresses very-long-chain fatty acid accumulation to preserve brown adipose tissue thermoneutral thermogenesis",
+          "box_headline": "SETDB1 suppresses very-long-chain fatty acid accumulation to preserve brown adipose tissue thermoneutral thermogenesis",
+          "source": "Nature Communications",
           "domain": "biotech_medicine",
-          "url": "https://www.statnews.com/2026/12/23/thomas-boren-h-pylori-stomach-cancer-vaccine-qa/?utm_campaign=rss",
-          "rss_summary": "Angus reports on the basic research, clinical science, and drug development that may transform survival and quality of life for patients, as well as developments affecting the cancer community. You can reach Angus on Signal at angus.08. An international team of scientists may be on the path to developing a vaccine for gastric cancer by targeting a key protein from Helicobacter pylori bacteria. These bacteria are the leading risk factor for gastric cancer, and about half the world’s population carries an infection. For a significant proportion, the bacteria can lead to ulcers, chronic gastritis, or cancer. But for most people, H. pylori remains a chronic but quiet infection, never causing so much as an upset stomach. Thomas Borén, a biochemist at Umeå University in Sweden, became interested in why some people remain protected. “Five to six billion people carry Helicobacter. We were fascinated that so many are healthy,” he said. “What’s actually keeping people healthy? Do we have some kind of defense against Helicobacter, and it’s successful in most people and might be less efficient than others?” In Science Translational Medicine, Borén and his colleagues published two studies focusing on the immune system’s natural protection against H. pylori, and whether that protection could be boosted through a vaccine. First, they discovered that the body produces antibodies that block a protein called BabA. This is what the bacteria use to grab onto the stomach lining, the first step in producing ulcers…",
-          "short_hook": "Angus reports on the basic research, clinical science, and drug development that may transform survival and quality of life for…",
+          "url": "https://doi.org/10.1038/s41467-026-80488-7",
+          "rss_summary": "Brown adipose tissue (BAT) represents a therapeutic target for metabolic diseases due to its energy-dissipating capacity. Unlike the well-characterized cold response, far less is known about how BAT thermogenic capacity is maintained under thermoneutral conditions, which prevail in human daily life and are critical for metabolic health. Here, we identify SETDB1 as a critical epigenetic guardian of BAT mitochondrial function at thermoneutrality. Adipose-specific Setdb1 deletion causes cold intolerance in mice of both sexes and exacerbates high-fat diet-induced glucose intolerance in male mice. Mechanistically, SETDB1 transcriptionally represses the very-long-chain fatty acid elongase Elovl3 . Loss of SETDB1 led to aberrant Elovl3 upregulation and accumulation of saturated very-long-chain fatty acids (VLCFAs, e.g., C20:0). These VLCFAs integrated into mitochondrial membranes, reduced fluidity, disorganized cristae, and impaired respiratory complex assembly. Our findings define the SETDB1- Elovl3 axis as a crucial pathway that maintains BAT metabolic readiness, thereby ensuring systemic metabolic health.",
+          "short_hook": "Brown adipose tissue (BAT) represents a therapeutic target for metabolic diseases due to its energy-dissipating capacity.",
           "summary_paragraphs": [
-            "Angus reports on the basic research, clinical science, and drug development that may transform survival and quality of life for patients, as well as developments affecting the cancer community. You can reach Angus on Signal at angus.08. An international team of scientists may be on the path to developing a vaccine for gastric cancer by targeting a key protein from Helicobacter pylori bacteria. These bacteria are the leading risk factor for gastric cancer, and about half the world’s population carries an infection. For a significant proportion, the bacteria can lead to ulcers, chronic gastritis, or cancer. But for most people, H. pylori remains a chronic but quiet infection, never causing so much as an upset stomach. Thomas Borén, a biochemist at Umeå University in Sweden, became interested in why some people remain protected. “Five to six billion people carry Helicobacter. We were fascinated that so many are healthy,” he said. “What’s actually keeping people healthy? Do we have some kind of defense against Helicobacter, and it’s successful in most people and might be less efficient than others?” In Science Translational Medicine, Borén and his colleagues published two studies focusing on the immune system’s natural protection against H. pylori, and whether that protection could be boosted through a vaccine. First, they discovered that the body produces antibodies that block a protein called BabA. This is what the bacteria use to grab onto the stomach lining, the first step in producing ulcers…"
+            "Brown adipose tissue (BAT) represents a therapeutic target for metabolic diseases due to its energy-dissipating capacity. Unlike the well-characterized cold response, far less is known about how BAT thermogenic capacity is maintained under thermoneutral conditions, which prevail in human daily life and are critical for metabolic health.",
+            "Here, we identify SETDB1 as a critical epigenetic guardian of BAT mitochondrial function at thermoneutrality. Adipose-specific Setdb1 deletion causes cold intolerance in mice of both sexes and exacerbates high-fat diet-induced glucose intolerance in male mice."
           ],
-          "word_count": 240,
+          "word_count": 82,
           "corroborating_sources": [],
           "tier": "tier_1_primary",
           "full_text_allowed": true,
           "is_wire_only": false,
-          "content_type": "article",
-          "published_at": "2026-12-23T19:00:00Z",
-          "why_selected": "Matched Cardiology Doctor beat (STAT News)",
+          "content_type": "paper",
+          "published_at": "2026-12-22T00:00:00Z",
+          "why_selected": "Matched Cardiology Doctor beat (Nature Communications)",
           "is_outside_bubble": false,
           "podcast_brief": null
         },
         {
           "index": 4,
-          "uid": "e765b4bc21d5",
-          "title": "Are Genetic Variants Collectively More Important than Individual Analysis Suggests?",
-          "box_headline": "Are Genetic Variants Collectively More Important than Individual Analysis Suggests?",
+          "uid": "7507ea6d3a04",
+          "title": "Age Acceleration in Clinical Chemistry Clocks Correlates with Low Muscle Mass",
+          "box_headline": "Age Acceleration in Clinical Chemistry Clocks Correlates with Low Muscle Mass",
           "source": "Fight Aging!",
           "domain": "longevity_neuro",
-          "url": "https://www.fightaging.org/archives/2026/12/are-genetic-variants-collectively-more-important-than-individual-analysis-suggests/",
-          "rss_summary": "The balance of evidence from large genetic studies indicates that genetic variance does not appear to cause a large amount of individual variance in longevity. Hereditary effects may arise from culture (i.e. transmission of lifestyle choices relating to long-term health) rather than genetics. Rare variants that harm or help longevity to a larger degree do exist, but are not a factor for the overwhelming majority of people. Genetic studies tend to find small correlations between variants and late life survival, but near all of these correlations fail to replicate in different study populations. Nonetheless, researchers continue to search for a meaningful genetic contribution to longevity across the broader population. Here, the argument is made that meaningful effects might be found in the summed contribution of […]",
-          "short_hook": "The balance of evidence from large genetic studies indicates that genetic variance does not appear to cause a large amount…",
+          "url": "https://www.fightaging.org/archives/2026/12/age-acceleration-in-clinical-chemistry-clocks-correlates-with-low-muscle-mass/",
+          "rss_summary": "Aging clocks can be constructed from any sufficiently complex set of biological data that changes with age, given a large enough set of that data covering people across the full human life span. Machine learning tools can build algorithms from that data that will output a predicted age; in other words machine learning can identify trends in values that are reflective of aging. The result doesn't tell us anything about causation or underlying mechanisms, and indeed the majority of clocks, those based on epigenetic, proteomic, and other omics data are quite inscrutable. There are next to no established connections between (a) specific data values selected by machine learning approaches to be components of the clock algorithm and (b) what is known of the mechanisms of […]",
+          "short_hook": "Aging clocks can be constructed from any sufficiently complex set of biological data that changes with age, given a large enough set of that data covering people across the full human life span.",
           "summary_paragraphs": [
-            "The balance of evidence from large genetic studies indicates that genetic variance does not appear to cause a large amount of individual variance in longevity. Hereditary effects may arise from culture (i.e. transmission of lifestyle choices relating to long-term health) rather than genetics. Rare variants that harm or help longevity to a larger degree do exist, but are not a factor for the overwhelming majority of people. Genetic studies tend to find small correlations between variants and late life survival, but near all of these correlations fail to replicate in different study populations. Nonetheless, researchers continue to search for a meaningful genetic contribution to longevity across the broader population. Here, the argument is made that meaningful effects might be found in the summed contribution of […]"
+            "Aging clocks can be constructed from any sufficiently complex set of biological data that changes with age, given a large enough set of that data covering people across the full human life span. Machine learning tools can build algorithms from that data that will output a predicted age; in other words machine learning can identify trends in values that are reflective of aging.",
+            "The result doesn't tell us anything about causation or underlying mechanisms, and indeed the majority of clocks, those based on epigenetic, proteomic, and other omics data are quite inscrutable. There are next to no established connections between (a) specific data values selected by machine learning approaches to be components of the clock algorithm and (b) what is known of the mechanisms of […]."
           ],
           "word_count": 126,
           "corroborating_sources": [],
@@ -179,98 +182,93 @@
           "full_text_allowed": true,
           "is_wire_only": false,
           "content_type": "article",
-          "published_at": "2026-12-23T11:18:10Z",
-          "why_selected": "Matched Cardiology Doctor beat (Fight Aging!)",
-          "is_outside_bubble": false,
+          "published_at": "2026-12-25T19:26:03Z",
+          "why_selected": "Outside your bubble: broadening perspective within your wider beat",
+          "is_outside_bubble": true,
           "podcast_brief": null
         },
         {
           "index": 5,
-          "uid": "cbe4160b6c43",
-          "title": "Respiration and Aerobic Capacity as Targets for Longevity Enhancing Therapies",
-          "box_headline": "Respiration and Aerobic Capacity as Targets for Longevity Enhancing Therapies",
-          "source": "Fight Aging!",
+          "uid": "dbfd4537eedc",
+          "title": "Magnesium: risks of deficiency, how to correct it, supplement options, potential cognitive and sleep benefits, and more (AMA #54 rebroadcast)",
+          "box_headline": "Magnesium: risks of deficiency, how to correct it, supplement options, potential cognitive and sleep benefits, and more (AMA #54 rebroadcast)",
+          "source": "The Peter Attia Drive",
           "domain": "longevity_neuro",
-          "url": "https://www.fightaging.org/archives/2026/12/respiration-and-aerobic-capacity-as-targets-for-longevity-enhancing-therapies/",
-          "rss_summary": "The state of mitochondrial function is one contribution to aerobic capacity, to physical fitness. Here, researchers take a medical practice point of view to additionally consider the operation of the systems and mechanisms that deliver oxygen to mitochondria: components of the lungs, vasculature, and so forth. If considering physical fitness to be an important capacity in aged individuals is the starting point, then the result is a set of opinions regarding how best to prioritize targets and areas of focus for the development of combinations of anti-aging therapies intended to improve fitness and aerobic capacity. Longevity medicine seeks to extend both lifespan and healthspan, the years in which people can climb stairs, recover from illness, and live independently. Respiratory function and aerobic capacity contribute to […]",
-          "short_hook": "The state of mitochondrial function is one contribution to aerobic capacity, to physical fitness. Here, researchers take a medical practice…",
+          "url": "https://peterattiamd.com/magnesium/?utm_source=podcast-feed&utm_medium=referral&utm_campaign=261221-pod-magnesium&utm_content=261221-pod-magnesium-podfeed",
+          "rss_summary": "View the Show Notes Page for This Episode Become a Member to Receive Exclusive Content Sign Up to Receive Peter's Weekly Newsletter In this \"Ask Me Anything\" (AMA) episode, Peter tackles essential questions about magnesium, beginning with the important roles it plays in the body and why maintaining proper levels is crucial. Peter discusses the harms of magnesium deficiency, how to determine if you're deficient, potential causes of deficiency, and how diet and supplementation can be used to increase magnesium levels. Peter unravels the confusion surrounding magnesium supplementation, discussing the optimal forms and recommended daily intake while addressing concerns about excess consumption. He also explores the potential cognitive and sleep benefits associated with magnesium supplementation. Finally, Peter gives a look into his experiments with new exercises to serve as benchmarks for assessing his fitness and progress as he navigates the aging process. We discuss: The important roles of magnesium in the body [2:00]; How to determine if you might be deficient in magnesium [9:30]; Addressing migraines related to low magnesium [14:00]; The prevalence of magnesium deficiency [15:45]; Various conditions and drugs that can negatively impact magnesium levels [20:45]; Magnesium-rich foods and factors that impact absorption of magnesium [23:45]; Daily targets for magnesium supplementation and whether it's possible to take too much [29:30]; The different forms of supplemental magnesium [33:15]; How absorption of magnesium from food compares to absorption from supplements [35:30]; Choosing the right magnesium supplements for optimal absorption [36:30]; The unique ability of magnesium L-threonate to increase brain magnesium concentration [39:30]; Potential cognitive benefits of magnesium [42:15]; Potential sleep benefits of magnesium [48:00]; Takeaways on magnesium and a look into Peter's personal protocol [52:30]; Peter's new benchmarks related to exercise and age [57:45]; and More. Connect With Peter on Twitter , Instagram , Facebook and YouTube",
+          "short_hook": "View the Show Notes Page for This Episode Become a Member to Receive Exclusive Content Sign Up to Receive Peter's Weekly Newsletter In this \"Ask Me Anything\" (AMA) episode, Peter tackles essential questions about magnesium, beginning with the important roles it plays in the body and why maintaining proper levels is crucial.",
           "summary_paragraphs": [
-            "The state of mitochondrial function is one contribution to aerobic capacity, to physical fitness. Here, researchers take a medical practice point of view to additionally consider the operation of the systems and mechanisms that deliver oxygen to mitochondria: components of the lungs, vasculature, and so forth. If considering physical fitness to be an important capacity in aged individuals is the starting point, then the result is a set of opinions regarding how best to prioritize targets and areas of focus for the development of combinations of anti-aging therapies intended to improve fitness and aerobic capacity. Longevity medicine seeks to extend both lifespan and healthspan, the years in which people can climb stairs, recover from illness, and live independently. Respiratory function and aerobic capacity contribute to […]"
+            "View the Show Notes Page for This Episode Become a Member to Receive Exclusive Content Sign Up to Receive Peter's Weekly Newsletter In this \"Ask Me Anything\" (AMA) episode, Peter tackles essential questions about magnesium, beginning with the important roles it plays in the body and why maintaining proper levels is crucial. Peter discusses the harms of magnesium deficiency, how to determine if you're deficient, potential causes of deficiency, and how diet and supplementation can be used to increase magnesium levels.",
+            "Peter unravels the confusion surrounding magnesium supplementation, discussing the optimal forms and recommended daily intake while addressing concerns about excess consumption. He also explores the potential cognitive and sleep benefits associated with magnesium supplementation."
           ],
-          "word_count": 126,
-          "corroborating_sources": [],
-          "tier": "tier_2_trade",
-          "full_text_allowed": true,
-          "is_wire_only": false,
-          "content_type": "article",
-          "published_at": "2026-12-24T11:11:28Z",
-          "why_selected": "Matched Cardiology Doctor beat (Fight Aging!)",
-          "is_outside_bubble": false,
-          "podcast_brief": null
-        },
-        {
-          "index": 6,
-          "uid": "51d53425be68",
-          "title": "STAT+: 3 hurdles to major health care reforms that could trip up the new Congress",
-          "box_headline": "STAT+: 3 hurdles to major health care reforms that could…",
-          "source": "STAT News",
-          "domain": "biotech_medicine",
-          "url": "https://www.statnews.com/2026/12/24/3-obstacles-health-care-reform-new-congress/?utm_campaign=rss",
-          "rss_summary": "Daniel covers the intersection of the health industry and the federal government. He reports on corporate influence in government, the health consequences of federal policies, and the politics of health care. Confidential tips can be sent on Signal at danielp.100. WASHINGTON — Democrats, on the cusp of taking control of Congress, are buzzing with excitement over the possibilities for health reform. Earlier this month, for instance, advocates for “Medicare for All” held “a really positive” meeting with Sen. Bernie Sanders (I-Vt.) and Rep. Pramila Jayapal (D-Wash.) about the policy, said Gillian Mason, executive director of the advocacy group Healthcare-NOW, who was at the meeting. Though the group has met with lawmakers previously, this year’s gathering suggested advocates are in “a very different, more concrete stage now,” she said. The latest updates in federal health agencies, research institutes, and U.S. policy",
-          "short_hook": "Daniel covers the intersection of the health industry and the federal government. He reports on corporate influence in government, the…",
-          "summary_paragraphs": [
-            "Daniel covers the intersection of the health industry and the federal government. He reports on corporate influence in government, the health consequences of federal policies, and the politics of health care. Confidential tips can be sent on Signal at danielp.100. WASHINGTON — Democrats, on the cusp of taking control of Congress, are buzzing with excitement over the possibilities for health reform. Earlier this month, for instance, advocates for “Medicare for All” held “a really positive” meeting with Sen. Bernie Sanders (I-Vt.) and Rep. Pramila Jayapal (D-Wash.) about the policy, said Gillian Mason, executive director of the advocacy group Healthcare-NOW, who was at the meeting. Though the group has met with lawmakers previously, this year’s gathering suggested advocates are in “a very different, more concrete stage now,” she said. The latest updates in federal health agencies, research institutes, and U.S. policy"
-          ],
-          "word_count": 140,
+          "word_count": 115,
           "corroborating_sources": [],
           "tier": "tier_1_primary",
           "full_text_allowed": true,
           "is_wire_only": false,
-          "content_type": "article",
-          "published_at": "2026-12-24T09:30:00Z",
-          "why_selected": "Outside your bubble: broadening long-horizon perspective",
-          "is_outside_bubble": true,
-          "podcast_brief": null
+          "content_type": "podcast_brief",
+          "published_at": "2026-12-21T00:00:00Z",
+          "why_selected": "Frontier podcast brief from The Peter Attia Drive",
+          "is_outside_bubble": false,
+          "podcast_brief": {
+            "episode_title": "Magnesium: risks of deficiency, how to correct it, supplement options, potential cognitive and sleep benefits, and more (AMA #54 rebroadcast)",
+            "podcast_name": "The Peter Attia Drive",
+            "guest": "Host analysis",
+            "credibility": "Recent episode on The Peter Attia Drive",
+            "takeaways": [
+              "View the Show Notes Page for This Episode Become a Member to Receive Exclusive Content Sign Up to Receive Peter's Weekly Newsletter In this \"Ask Me Anything\" (AMA) episode, Peter tackles essential questions about magnesium, beginning with the important roles it plays in the body and why maintaining proper levels is crucial. Peter discusses the harms of magnesium deficiency, how to determine if you're deficient, potential causes of deficiency, and how diet and supplementation can be used to increase magnesium levels.",
+              "Peter unravels the confusion surrounding magnesium supplementation, discussing the optimal forms and recommended daily intake while addressing concerns about excess consumption. He also explores the potential cognitive and sleep benefits associated with magnesium supplementation."
+            ],
+            "verbatim_quote": "",
+            "timestamp_label": "Full episode",
+            "jump_url": "https://peterattiamd.com/magnesium/?utm_source=podcast-feed&utm_medium=referral&utm_campaign=261221-pod-magnesium&utm_content=261221-pod-magnesium-podfeed"
+          }
         }
       ]
     },
     {
       "slug": "tech_ai",
       "title": "Clinical AI & Frontier Tech",
-      "subtitle": "tech ai · data ml research",
+      "subtitle": "Tech Ai · Data Ml Research",
       "kind": "news",
       "stories_limit": 6,
-      "hub_teaser": "Agentic AI frameworks and 3D pose analysis are accelerating scientific discovery and social perception modeling across global sectors.",
-      "editorial_headline": "The Rise of Agentic and Social Intelligence",
+      "hub_teaser": "Silicon Valley’s ‘Willy Wonka’ Helps Rescue Tech Founders From AI Despair · Cumulative agentic skill creation through autonomous development and evolution",
+      "editorial_headline": "Clinical AI & Frontier Tech: Key Dispatches",
       "editorial_paragraphs": [
-        "The evolution of artificial intelligence is moving rapidly from simple tool use toward autonomous skill acquisition. The CASCADE framework exemplifies this shift, enabling agents to master complex external tools through continuous learning and self-reflection, significantly outperforming traditional models on chemical and materials science benchmarks [[2]]. This progress is mirrored by Google’s decade-long success in diabetic retinopathy screening, which has scaled to over one million screenings, demonstrating the tangible impact of AI-driven medical imaging [[1]].",
-        "Simultaneously, researchers are bridging the gap between machine and human social cognition. By identifying that simple three-dimensional pose features underpin human social judgments, scientists have provided a mechanism to improve deep neural network alignment with human perception [[3]]. This focus on foundational research is complemented by the deployment of specialized AI tools designed to accelerate scientific discovery, quantum computing, and planetary intelligence, marking a year of significant momentum for large-scale research initiatives [[4]].",
-        "Despite these breakthroughs, the field faces a verification crisis in empirical machine learning. New expert-verified benchmarks like FantasticML are essential to ensure that frontier agents are truly advancing the state of the art rather than merely exploiting existing techniques [[5]]. As tech founders navigate the complexities of AI adoption [[6]], the priority remains on establishing rigorous, reproducible standards that translate computational capability into reliable, real-world scientific progress."
+        "Developments in Clinical AI & Frontier Tech center on WSJ Tech's coverage of Silicon Valley’s ‘Willy Wonka’ Helps Rescue Tech Founders From AI Despair [[1]]. Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash. In parallel, Nature Machine Intelligence weighs in on Cumulative agentic skill creation through autonomous development and evolution [[2]].",
+        "Elsewhere on the beat, Nature Machine Intelligence highlights Physics-inspired neural networks enable efficient graph colouring [[3]]. WSJ Tech adds context with Big Tech’s Worst Nightmare Is a Lawyer From New Mexico [[4]].",
+        "Broadening the lens, The Verge offers an outside-your-bubble angle on Europe finally builds world-class EVs — but will Americans pay the price? [[6]]."
       ],
       "articles": [
         {
           "index": 1,
-          "uid": "86b40e3bc1aa",
-          "title": "10 years: From a landmark paper to one million AI eye screenings",
-          "box_headline": "Scaling AI Screening for Diabetic Retinopathy",
-          "source": "Google Research",
-          "domain": "data_ml_research",
-          "url": "https://research.google/blog/10-years-from-a-landmark-paper-to-one-million-ai-eye-screenings/",
-          "rss_summary": "Ten years since our 2016 landmark JAMA paper on using machine learning to detect diabetic retinopathy. Reflecting on how the research evolved to a licensed AI model adapted by third party partners in clinics, with more than one million screenings across India, Thailand, and Australia. Diabetic retinopathy is a leading cause of preventable, irreversible blindness: more than 400 million people living with diabetes globally are at risk, and over half live in the Asia-Pacific region where there is a severe shortage of eye specialists. Ten years ago, Google Research published a study demonstrating that deep learning could be used to screen for diabetic retinopathy as accurately as eye doctors, using retinal photos. Our AI research model for diabetic retinopathy screening has since enabled our partners to conduct over one million AI-powered screenings for patients across hundreds of clinics in India, Thailand, and Australia. This milestone demonstrates the profound potential to apply AI to global healthcare challenges and to detect disease. Through this journey, we’ve gained practical insights into what it takes for partners to translate breakthrough research into effective clinical care. Medical imaging-based screening is an apt use case for AI because deep learning models excel at identifying subtle visual patterns, and they can do this both quickly and at scale. Our 2016 study in JAMA, \"Development and validation of a deep learning algorithm for detection of diabetic retinopathy in retinal fundus photographs\", showed that a convolutional neural network trained…",
-          "short_hook": "A decade of research has translated deep learning models into over one million clinical screenings for preventable blindness.",
+          "uid": "e8822f124cad",
+          "title": "Silicon Valley’s ‘Willy Wonka’ Helps Rescue Tech Founders From AI Despair",
+          "box_headline": "Silicon Valley’s ‘Willy Wonka’ Helps Rescue Tech Founders From AI Despair",
+          "source": "WSJ Tech",
+          "domain": "tech_ai",
+          "url": "https://www.wsj.com/tech/ai/silicon-valley-burnout-996-mike-wang-559de0af?mod=rss_Technology",
+          "rss_summary": "Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash.",
+          "short_hook": "Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash.",
           "summary_paragraphs": [
-            "Ten years after the landmark JAMA paper, AI-powered diabetic retinopathy screening has become a clinical reality. By utilizing deep learning to identify subtle visual patterns in retinal imagery, the model provides an accurate, scalable solution for regions facing severe shortages of eye specialists.",
-            "The program has successfully expanded across India, Thailand, and Australia, demonstrating the efficacy of translating breakthrough research into effective, third-party clinical care. This milestone underscores the potential of AI to address global healthcare disparities.",
-            "Practical insights gained from this decade of deployment emphasize the importance of collaborative partnerships. The success of this initiative serves as a blueprint for future AI applications in medical imaging and large-scale disease detection."
+            "Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash.",
+            "Additional reporting from WSJ Business corroborates the broader context."
           ],
-          "word_count": 111,
-          "corroborating_sources": [],
+          "word_count": 23,
+          "corroborating_sources": [
+            {
+              "source": "WSJ Business",
+              "title": "Silicon Valley’s ‘Willy Wonka’ Helps Rescue Tech Founders From AI Despair",
+              "url": "https://www.wsj.com/tech/ai/silicon-valley-burnout-996-mike-wang-559de0af?mod=pls_whats_news_us_business_f",
+              "summary": "Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash."
+            }
+          ],
           "tier": "tier_1_primary",
-          "full_text_allowed": true,
+          "full_text_allowed": false,
           "is_wire_only": false,
           "content_type": "article",
-          "published_at": "2026-12-11T17:00:02Z",
-          "why_selected": "Matched Cardiology Doctor beat (Google Research)",
+          "published_at": "2026-12-26T02:00:00Z",
+          "why_selected": "Matched Cardiology Doctor beat (WSJ Tech)",
           "is_outside_bubble": false,
           "podcast_brief": null
         },
@@ -283,11 +281,12 @@
           "domain": "data_ml_research",
           "url": "https://www.nature.com/articles/s42256-026-01350-5.pdf",
           "rss_summary": "Modern scientific research demands fluency across a rapidly expanding ecosystem of specialized tools, from databases, simulation software and machine learning models to autonomous experimental platforms. Large language model (LLM) agents offer a promising route to such fluency, yet under the prevailing 'LLM + tool use' paradigm they rely on predefined tools or early-stage tool generation, limiting their adaptability and scalability to complex scientific tasks. Here we introduce CASCADE, a self-evolving agentic framework representing an early instantiation of the transition from 'LLM + tool use' to 'LLM + skill acquisition'. CASCADE enables agents to master complex external tools and codify knowledge through two meta-skills: continuous learning via web search, code extraction and memory utilization; self-reflection via introspection, knowledge graph exploration and others. On SciSkillBench, a benchmark of 116 materials science and chemistry research tasks, CASCADE, even without memory, achieves a 94.5% success rate with GPT-5, versus 85.3% for Codex and 82.8% for OpenClaw at the same LLM backbone. With memory enabled, skills accumulate across runs and can be reused across models for repeated or related tasks: the success rate of GPT-4.1-mini retrieving from the memory GPT-5 built increases from 72.8% to 96.6%. We demonstrate real-world applications in computational analysis, autonomous laboratory experiments and reproduction of published results. Along with human-agent collaboration, CASCADE accumulates executable skills that can be shared across agents and scientists, moving towards scalable AI-assisted scientific research.",
-          "short_hook": "Modern scientific research demands fluency across a rapidly expanding ecosystem of specialized tools, from databases, simulation software and machine learning…",
+          "short_hook": "Modern scientific research demands fluency across a rapidly expanding ecosystem of specialized tools, from databases, simulation software and machine learning models to autonomous experimental platforms.",
           "summary_paragraphs": [
-            "Modern scientific research demands fluency across a rapidly expanding ecosystem of specialized tools, from databases, simulation software and machine learning models to autonomous experimental platforms. Large language model (LLM) agents offer a promising route to such fluency, yet under the prevailing 'LLM + tool use' paradigm they rely on predefined tools or early-stage tool generation, limiting their adaptability and scalability to complex scientific tasks. Here we introduce CASCADE, a self-evolving agentic framework representing an early instantiation of the transition from 'LLM + tool use' to 'LLM + skill acquisition'. CASCADE enables agents to master complex external tools and codify knowledge through two meta-skills: continuous learning via web search, code extraction and memory utilization; self-reflection via introspection, knowledge graph exploration and others. On SciSkillBench, a benchmark of 116 materials science and chemistry research tasks, CASCADE, even without memory, achieves a 94.5% success rate with GPT-5, versus 85.3% for Codex and 82.8% for OpenClaw at the same LLM backbone. With memory enabled, skills accumulate across runs and can be reused across models for repeated or related tasks: the success rate of GPT-4.1-mini retrieving from the memory GPT-5 built increases from 72.8% to 96.6%. We demonstrate real-world applications in computational analysis, autonomous laboratory experiments and reproduction of published results. Along with human-agent collaboration, CASCADE accumulates executable skills that can be shared across agents and scientists, moving towards scalable AI-assisted scientific research."
+            "Modern scientific research demands fluency across a rapidly expanding ecosystem of specialized tools, from databases, simulation software and machine learning models to autonomous experimental platforms. Large language model (LLM) agents offer a promising route to such fluency, yet under the prevailing 'LLM + tool use' paradigm they rely on predefined tools or early-stage tool generation, limiting their adaptability and scalability to complex scientific tasks.",
+            "Here we introduce CASCADE, a self-evolving agentic framework representing an early instantiation of the transition from 'LLM + tool use' to 'LLM + skill acquisition'. CASCADE enables agents to master complex external tools and codify knowledge through two meta-skills: continuous learning via web search, code extraction and memory utilization; self-reflection via introspection, knowledge graph exploration and others."
           ],
-          "word_count": 228,
+          "word_count": 121,
           "corroborating_sources": [],
           "tier": "tier_1_primary",
           "full_text_allowed": true,
@@ -300,104 +299,99 @@
         },
         {
           "index": 3,
-          "uid": "ae7938ae237c",
-          "title": "Simple three-dimensional pose features support human and machine social scene understanding",
-          "box_headline": "Simple three-dimensional pose features support human and machine social scene…",
+          "uid": "a91285fae1b1",
+          "title": "Physics-inspired neural networks enable efficient graph colouring",
+          "box_headline": "Physics-inspired neural networks enable efficient graph colouring",
           "source": "Nature Machine Intelligence",
           "domain": "data_ml_research",
-          "url": "https://www.nature.com/articles/s42256-026-01347-0.pdf",
-          "rss_summary": "Humans recognize social interactions from visual input, yet the underlying computations remain unknown, and social interaction recognition is challenging for advanced deep neural networks (DNNs). Here we hypothesized that three-dimensional (3D) pose information explains human social judgements and that this information is largely absent from most vision DNNs. To test these hypotheses, we used a pose and depth estimation pipeline to extract 3D body joint positions from short video clips. We compared the ability of these body joints and embeddings from over 350 vision DNNs to predict human social judgements of these videos. We found that body joints predicted social judgements better than most DNNs. We then reduced the 3D body joints to a compact feature set describing the 3D position and direction of people in the videos. This compact 3D feature set captured nearly all the prediction performance of the body joints, whereas its two-dimensional counterpart did not. These minimal 3D features also predicted the extent to which DNNs aligned with human social judgements and significantly improved their performance. Finally, a behavioural experiment with controlled, synthetic videos provided causal evidence that these 3D features shape human social judgements. Together, these findings demonstrate that human social perception is shaped by simple 3D pose information.",
-          "short_hook": "Humans recognize social interactions from visual input, yet the underlying computations remain unknown, and social interaction recognition is challenging for…",
+          "url": "https://www.nature.com/articles/s42256-026-01360-3.pdf",
+          "rss_summary": "Combinatorial optimization problems near algorithmic phase transitions represent a fundamental challenge for both classical algorithms and machine learning approaches. Among them, graph colouring is a prototypical constraint satisfaction problem characterized by phase transitions that fragment the solution space into distinct clusters, making the search for valid solutions challenging. Here we introduce a physics-inspired neural framework that learns to solve large-scale graph colouring instances by combining graph neural networks with statistical-mechanics principles. Our approach integrates a planting-based supervised signal, symmetry-breaking regularization and iterative noise-annealed neural dynamics to navigate complex solution landscapes. When the number of iterations scales quadratically with graph size, the learned solver successfully tackles increasingly challenging instances, even in regimes where finding valid solutions becomes particularly difficult, demonstrating its ability to extract meaningful information from the graph structure. The model generalizes from small training graphs to instances up to 20 times larger, demonstrating that neural architectures can learn scalable algorithmic strategies that remain effective in hard connectivity regions. These results establish a general framework for learning neural solvers that operate near fundamental phase boundaries in combinatorial optimization and inference.",
+          "short_hook": "Combinatorial optimization problems near algorithmic phase transitions represent a fundamental challenge for both classical algorithms and machine learning approaches.",
           "summary_paragraphs": [
-            "Humans recognize social interactions from visual input, yet the underlying computations remain unknown, and social interaction recognition is challenging for advanced deep neural networks (DNNs). Here we hypothesized that three-dimensional (3D) pose information explains human social judgements and that this information is largely absent from most vision DNNs. To test these hypotheses, we used a pose and depth estimation pipeline to extract 3D body joint positions from short video clips. We compared the ability of these body joints and embeddings from over 350 vision DNNs to predict human social judgements of these videos. We found that body joints predicted social judgements better than most DNNs. We then reduced the 3D body joints to a compact feature set describing the 3D position and direction of people in the videos. This compact 3D feature set captured nearly all the prediction performance of the body joints, whereas its two-dimensional counterpart did not. These minimal 3D features also predicted the extent to which DNNs aligned with human social judgements and significantly improved their performance. Finally, a behavioural experiment with controlled, synthetic videos provided causal evidence that these 3D features shape human social judgements. Together, these findings demonstrate that human social perception is shaped by simple 3D pose information."
+            "Combinatorial optimization problems near algorithmic phase transitions represent a fundamental challenge for both classical algorithms and machine learning approaches. Among them, graph colouring is a prototypical constraint satisfaction problem characterized by phase transitions that fragment the solution space into distinct clusters, making the search for valid solutions challenging.",
+            "Here we introduce a physics-inspired neural framework that learns to solve large-scale graph colouring instances by combining graph neural networks with statistical-mechanics principles. Our approach integrates a planting-based supervised signal, symmetry-breaking regularization and iterative noise-annealed neural dynamics to navigate complex solution landscapes."
           ],
-          "word_count": 204,
+          "word_count": 90,
           "corroborating_sources": [],
           "tier": "tier_1_primary",
           "full_text_allowed": true,
           "is_wire_only": false,
           "content_type": "paper",
-          "published_at": "2026-12-07T00:00:00Z",
+          "published_at": "2026-12-22T00:00:00Z",
           "why_selected": "Matched Cardiology Doctor beat (Nature Machine Intelligence)",
           "is_outside_bubble": false,
           "podcast_brief": null
         },
         {
           "index": 4,
-          "uid": "82b09f399e4c",
-          "title": "Google Research 2026: Asking bold questions, accelerating breakthroughs",
-          "box_headline": "Google Research 2026: Asking bold questions, accelerating breakthroughs",
-          "source": "Google Research",
-          "domain": "data_ml_research",
-          "url": "https://research.google/blog/asking-bold-questions-accelerating-breakthroughs/",
-          "rss_summary": "Yossi Matias, VP Google & GM Google Research, on behalf of the Google Research team In 2026, Google Research teams delivered pioneering breakthroughs at an accelerated pace and turned them into real-world impact across products, science, and society. 2026 was a year of remarkable momentum at Google Research. Building on years of groundwork we continued exploring the art of the possible, making headway on bold questions and purpose-driven foundational research, alongside applied innovation. We drove research breakthroughs faster than ever, fueled by more powerful models and agentic AI, and turned them into real-world impact on products, science and society. Across interconnected lines of work, we pushed the frontiers of AI models in quality, factuality and efficiency, and advanced privacy and security alongside enterprise tools, co-design, market algorithms and multi-agent systems; we accelerated scientific discovery with AI tools like Co-Scientist, ERA and Deep Review; we made major strides in quantum computing, marked by Google’s first on-premises commercial quantum computer to be sited at MIT; and we advanced global priorities from planetary intelligence and crisis resilience to healthcare and learning — alongside important progress across many other areas of research. All of this is made possible through close collaboration across Google and with domain experts, academic partners, governments and organizations around the world.",
-          "short_hook": "Yossi Matias, VP Google & GM Google Research, on behalf of the Google Research team In 2026, Google Research teams…",
+          "uid": "5acc6b012309",
+          "title": "Big Tech’s Worst Nightmare Is a Lawyer From New Mexico",
+          "box_headline": "Big Tech’s Worst Nightmare Is a Lawyer From New Mexico",
+          "source": "WSJ Tech",
+          "domain": "tech_ai",
+          "url": "https://www.wsj.com/us-news/law/big-techs-worst-nightmare-is-a-lawyer-from-new-mexico-84b8e3cb?mod=rss_Technology",
+          "rss_summary": "Attorney General Raúl Torrez won billions from Meta and has compared the AI race to nuclear weapons. Critics say he is driving off jobs; supporters say he is filling a void Washington won’t.",
+          "short_hook": "Attorney General Raúl Torrez won billions from Meta and has compared the AI race to nuclear weapons. Critics say he is driving off jobs; supporters say he is filling a void Washington won’t.",
           "summary_paragraphs": [
-            "Yossi Matias, VP Google & GM Google Research, on behalf of the Google Research team In 2026, Google Research teams delivered pioneering breakthroughs at an accelerated pace and turned them into real-world impact across products, science, and society. 2026 was a year of remarkable momentum at Google Research. Building on years of groundwork we continued exploring the art of the possible, making headway on bold questions and purpose-driven foundational research, alongside applied innovation. We drove research breakthroughs faster than ever, fueled by more powerful models and agentic AI, and turned them into real-world impact on products, science and society. Across interconnected lines of work, we pushed the frontiers of AI models in quality, factuality and efficiency, and advanced privacy and security alongside enterprise tools, co-design, market algorithms and multi-agent systems; we accelerated scientific discovery with AI tools like Co-Scientist, ERA and Deep Review; we made major strides in quantum computing, marked by Google’s first on-premises commercial quantum computer to be sited at MIT; and we advanced global priorities from planetary intelligence and crisis resilience to healthcare and learning — alongside important progress across many other areas of research. All of this is made possible through close collaboration across Google and with domain experts, academic partners, governments and organizations around the world."
+            "Attorney General Raúl Torrez won billions from Meta and has compared the AI race to nuclear weapons. Critics say he is driving off jobs; supporters say he is filling a void Washington won’t."
           ],
-          "word_count": 211,
+          "word_count": 33,
           "corroborating_sources": [],
           "tier": "tier_1_primary",
-          "full_text_allowed": true,
-          "is_wire_only": false,
+          "full_text_allowed": false,
+          "is_wire_only": true,
           "content_type": "article",
-          "published_at": "2026-12-15T20:59:00Z",
-          "why_selected": "Matched Cardiology Doctor beat (Google Research)",
+          "published_at": "2026-12-26T11:00:00Z",
+          "why_selected": "Matched Cardiology Doctor beat (WSJ Tech)",
           "is_outside_bubble": false,
           "podcast_brief": null
         },
         {
           "index": 5,
-          "uid": "b8710a1f92e2",
-          "title": "Fantastic ML Discoveries and Where to Find Them",
-          "box_headline": "Fantastic ML Discoveries and Where to Find Them",
-          "source": "Berkeley AI Research (BAIR)",
-          "domain": "data_ml_research",
-          "url": "https://bair.berkeley.edu/blog/2026/12/05/fantasticml/",
-          "rss_summary": "Large language models now make superhuman progress in fields where progress can be verified reliably, settling open problems in mathematics and theoretical computer science. In empirical machine learning, they have made no comparable breakthrough. The gap does not come from a lack of interest, since frontier labs track whether their models can automate AI research. Nor does it come mainly from a lack of capability. It comes from the lack of trustworthy verification of progress in ML. We built FantasticML to supply that verification: an expert-verified benchmark of 48 tasks at the active frontier of ML research, whose questions are among the most significant and active across its subfields in 2026. Each task re-establishes the frontier of its field by reproducing the competing methods up to the current state of the art, and at least two experts from the field are deeply involved in every aspect of it. Under this verification, frontier agents surpass the human state of the art on nearly every task. Expert review finds some non-trivial improvements and a few new mechanisms. Most methods, however, exploit existing techniques without diagnosing why existing methods fall short, different agents often converge on the same designs, and every task leaves ample headroom. --> A task is a research question, not reproducing a paper Most benchmarks for AI-driven ML research build each task from a single paper and test an agent under that paper’s own settings, which are narrow and often…",
-          "short_hook": "Large language models now make superhuman progress in fields where progress can be verified reliably, settling open problems in mathematics…",
+          "uid": "8dce833feccf",
+          "title": "Show HN: Multiplayer ADE for Teams Alignment",
+          "box_headline": "Show HN: Multiplayer ADE for Teams Alignment",
+          "source": "Hacker News",
+          "domain": "tech_ai",
+          "url": "https://chord.xerus.ai",
+          "rss_summary": "I recently built Chord [ ], its a multiplayer ADE for teams to get first aligned before agent builds. I built this as a hobby project to help my team collaborate in agent session and parallelise work. I am done with the MVP which I think I can start piloting to customers. But coming from an engineering background its difficult for me to do sales , marketing , GTM etc. Founders coming from tech background how you handled sales and marketing without getting a co-founder. Or I also don't mind a co-founder but I wasn't able to find a suitable match in my circle. I want tips on how to get my first customer and possible feedback on the app. Comments URL: Points: 8 # Comments: 1",
+          "short_hook": "I recently built Chord [ ], its a multiplayer ADE for teams to get first aligned before agent builds.",
           "summary_paragraphs": [
-            "Large language models now make superhuman progress in fields where progress can be verified reliably, settling open problems in mathematics and theoretical computer science. In empirical machine learning, they have made no comparable breakthrough. The gap does not come from a lack of interest, since frontier labs track whether their models can automate AI research. Nor does it come mainly from a lack of capability. It comes from the lack of trustworthy verification of progress in ML. We built FantasticML to supply that verification: an expert-verified benchmark of 48 tasks at the active frontier of ML research, whose questions are among the most significant and active across its subfields in 2026. Each task re-establishes the frontier of its field by reproducing the competing methods up to the current state of the art, and at least two experts from the field are deeply involved in every aspect of it. Under this verification, frontier agents surpass the human state of the art on nearly every task. Expert review finds some non-trivial improvements and a few new mechanisms. Most methods, however, exploit existing techniques without diagnosing why existing methods fall short, different agents often converge on the same designs, and every task leaves ample headroom. --> A task is a research question, not reproducing a paper Most benchmarks for AI-driven ML research build each task from a single paper and test an agent under that paper’s own settings, which are narrow and often…"
+            "I recently built Chord [ ], its a multiplayer ADE for teams to get first aligned before agent builds. I built this as a hobby project to help my team collaborate in agent session and parallelise work.",
+            "I am done with the MVP which I think I can start piloting to customers. But coming from an engineering background its difficult for me to do sales , marketing , GTM etc."
           ],
-          "word_count": 240,
+          "word_count": 70,
           "corroborating_sources": [],
-          "tier": "tier_1_primary",
+          "tier": "tier_3_wire",
           "full_text_allowed": true,
           "is_wire_only": false,
           "content_type": "article",
-          "published_at": "2026-12-05T09:00:00Z",
-          "why_selected": "Matched Cardiology Doctor beat (Berkeley AI Research (BAIR))",
+          "published_at": "2026-12-28T03:23:34Z",
+          "why_selected": "Matched Cardiology Doctor beat (Hacker News)",
           "is_outside_bubble": false,
           "podcast_brief": null
         },
         {
           "index": 6,
-          "uid": "e8822f124cad",
-          "title": "Silicon Valley’s ‘Willy Wonka’ Helps Tech Founders Escape AI Angst",
-          "box_headline": "Silicon Valley’s ‘Willy Wonka’ Helps Tech Founders Escape AI Angst",
-          "source": "WSJ Tech",
+          "uid": "a59bc64e688c",
+          "title": "Europe finally builds world-class EVs — but will Americans pay the price?",
+          "box_headline": "Europe finally builds world-class EVs — but will Americans pay the price?",
+          "source": "The Verge",
           "domain": "tech_ai",
-          "url": "https://www.wsj.com/tech/ai/silicon-valley-burnout-996-mike-wang-559de0af?mod=rss_Technology",
-          "rss_summary": "Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash.",
-          "short_hook": "Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash.",
+          "url": "https://www.theverge.com/transportation/1061145/europe-evs-bmw-ix3-mercedes-glc-us-tariffs",
+          "rss_summary": "Driven gently, the 2027 BMW iX3 50 xDrive can range for a class-whipping 430 miles in the real world, about 130 more than a Tesla Model Y Performance - enough for useful extra hours on the road before you recharge, especially around town. I tested BMW's much-hyped \"Neue Klasse\" EV alongside the 2027 Mercedes-Benz GLC […]",
+          "short_hook": "Driven gently, the 2027 BMW iX3 50 xDrive can range for a class-whipping 430 miles in the real world, about 130 more than a Tesla Model Y Performance - enough for useful extra hours on the road before you recharge, especially around town.",
           "summary_paragraphs": [
-            "Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash."
+            "Driven gently, the 2027 BMW iX3 50 xDrive can range for a class-whipping 430 miles in the real world, about 130 more than a Tesla Model Y Performance - enough for useful extra hours on the road before you recharge, especially around town. I tested BMW's much-hyped \"Neue Klasse\" EV alongside the 2027 Mercedes-Benz GLC […]."
           ],
-          "word_count": 14,
-          "corroborating_sources": [
-            {
-              "source": "WSJ Business",
-              "title": "Silicon Valley’s ‘Willy Wonka’ Helps Tech Founders Escape AI Angst",
-              "url": "https://www.wsj.com/tech/ai/silicon-valley-burnout-996-mike-wang-559de0af?mod=pls_whats_news_us_business_f",
-              "summary": "Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash."
-            }
-          ],
-          "tier": "tier_1_primary",
-          "full_text_allowed": false,
+          "word_count": 56,
+          "corroborating_sources": [],
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
           "is_wire_only": false,
           "content_type": "article",
-          "published_at": "2026-12-26T02:00:00Z",
-          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "published_at": "2026-12-26T12:00:00Z",
+          "why_selected": "Outside your bubble: broadening perspective within your wider beat",
           "is_outside_bubble": true,
           "podcast_brief": null
         }
@@ -406,192 +400,196 @@
     {
       "slug": "world_markets",
       "title": "US–India Health Policy & Economy",
-      "subtitle": "world markets · law policy · geopolitics",
+      "subtitle": "World Markets · Law Policy · Geopolitics",
       "kind": "news",
       "stories_limit": 6,
-      "hub_teaser": "Geopolitical tensions rise in South Asia while global trade stability hinges on a fragile six-month truce extension.",
-      "editorial_headline": "Fragile Diplomacy Amidst Regional and Global Volatility",
+      "hub_teaser": "Meeting the Moment: Building a Future Without Mass Surveillance · Trump says China export controls bill will become law without his signature",
+      "editorial_headline": "US–India Health Policy & Economy: Key Dispatches",
       "editorial_paragraphs": [
-        "The geopolitical landscape remains fraught as India and Pakistan conclude the year with escalating accusations regarding regional security incidents [[3]]. Simultaneously, Bangladesh prepares for the high-stakes return of former Prime Minister Sheikh Hasina, an event likely to exacerbate internal political instability [[4]]. These regional friction points underscore the persistent challenges to South Asian cohesion, even as international observers monitor the potential for further unrest following the mass uprising that initially forced Hasina’s departure in 2024.",
-        "On the global stage, the United States and China have opted for a strategic pause, extending their trade truce by six months to stabilize export markets [[6]]. This cooling of economic hostilities provides a necessary buffer for essential supply chains, particularly regarding rare earth elements. Meanwhile, domestic policy in the United States continues to evolve, as seen in the veto of New York’s restrictive web-crawling legislation, which safeguards the open internet for researchers and journalists alike [[5]].",
-        "These developments reflect a world balancing between necessary cooperation and deep-seated rivalry. While the trade truce offers a temporary reprieve for global markets, the volatility in South Asia suggests that localized conflicts remain immune to broader economic stabilization efforts [[3]], [[6]]. Navigating this dual reality requires a nuanced understanding of how digital privacy and international trade policy intersect with the volatile nature of regional power shifts."
+        "In US–India Health Policy & Economy today, EFF Deeplinks examines Meeting the Moment: Building a Future Without Mass Surveillance [[1]]. We live in a world where corporations and the government are constantly collecting information about us and developing new ways to extract even more of our data. In parallel, Financial Times weighs in on Trump says China export controls bill will become law without his signature [[2]].",
+        "Elsewhere on the beat, Deutsche Welle World highlights Fact check: Did you fall for these viral fakes in 2026? [[3]]. WSJ World adds context with Trump Warns Chinese Invasion of Taiwan ‘Inevitable’ Due to Chip Bill [[4]].",
+        "Broadening the lens, NPR News offers an outside-your-bubble angle on Quiz: It's our good news in global health exam! Please, no peeking at your phone! [[6]]."
       ],
       "articles": [
         {
           "index": 1,
-          "uid": "d2048f108509",
-          "title": "In This Challenge, We All Win",
-          "box_headline": "EFF Challenges Digital Surveillance Overreach",
+          "uid": "783c8ae1a17f",
+          "title": "Meeting the Moment: Building a Future Without Mass Surveillance",
+          "box_headline": "Meeting the Moment: Building a Future Without Mass Surveillance",
           "source": "EFF Deeplinks",
           "domain": "law_policy",
-          "url": "https://www.eff.org/deeplinks/2026/12/challenge-we-all-win",
-          "rss_summary": "We are at an inflection point of extraordinary technological possibility and peril— exactly what EFF was purpose-built to tackle. All we need is you on our side. Donate TODAY Join THE MOVEMENT FOR PRIVACY & FREE EXPRESSION Donate to EFF by December 31 and you’ll help unlock Year-End Challenge grants from EFF’s Board of Directors. As the number of members grows, EFF gets a series of challenge grants that grow larger after each milestone. Your participation brings us closer to the final goal of 4,000 year-end supporters and a potential grant of $20,000! Stand up and be counted when you join EFF. Supporters like you allow EFF to intervene with singular expertise and deliver major wins where they matter most for your privacy and free expression. This year alone, the EFF team: Filed lawsuits and backed communities across the country to turn concerns about Flock surveillance into organized political power Asked the Ninth Circuit to rule that reverse location warrants are unconstitutional. Secured a major privacy victory by holding the government to account for illegal data sharing with DOGE . Protected the right to speak, report, and record, whether you're a journalist writing truthfully about a surveillance tech CEO or a bystander filming immigration agents . EFF members refuse to stand idle while governments and companies try to dictate our future. And now, EFF is putting you in control of how you interact with AI with our new AI summary-blocking…",
-          "short_hook": "The Electronic Frontier Foundation seeks year-end support to combat surveillance and protect fundamental privacy rights for all citizens.",
+          "url": "https://www.eff.org/deeplinks/2026/12/meeting-moment-building-future-without-mass-surveillance",
+          "rss_summary": "We live in a world where corporations and the government are constantly collecting information about us and developing new ways to extract even more of our data. In both the physical world and online, rapidly advancing digital technology has become the engine that drives surveillance as we communicate, work, shop, travel, see a doctor, and advocate for political change. This surveillance can make us vulnerable to unwanted influence over our lives and open us up to reprisals for what we do, say, and stand up for. That kind of society is not a free society. When we know we’re being watched, we speak less freely, organize less boldly, and trust our own devices less. This year, the march toward mass surveillance continued at a pace we’ve never seen before. Enhanced by AI, an out-of-control for-profit surveillance tech industry, and, in the United States, Constitution-trampling government agencies, surveillance reached further into our lives than ever—and EFF met that challenge head-on. Over the last twelve months, we’ve sued, investigated, lobbied, organized, and designed defensive tools to protect people from privacy invasions posed by companies, agencies, and bad actors that are often bigger and better resourced than us. But you know what? With your help , we’re winning. When we know we’re being watched, we speak less freely, organize less boldly, and trust our own devices less. In June, we held the line that Section 702 of FISA should either require a warrant…",
+          "short_hook": "We live in a world where corporations and the government are constantly collecting information about us and developing new ways to extract even more of our data.",
           "summary_paragraphs": [
-            "The Electronic Frontier Foundation (EFF) has launched its year-end challenge to bolster its ongoing advocacy for digital privacy and free expression. By incentivizing member growth, the organization aims to secure significant grant funding to support its legal interventions against government surveillance [[1]].",
-            "Recent efforts have focused on challenging unconstitutional location warrants and holding government entities accountable for illegal data sharing practices. These actions are critical in an era where technological capability often outpaces legal protections.",
-            "As the organization pushes toward its goal of 4,000 supporters, its work remains a cornerstone for those advocating for a transparent and secure digital architecture."
+            "We live in a world where corporations and the government are constantly collecting information about us and developing new ways to extract even more of our data. In both the physical world and online, rapidly advancing digital technology has become the engine that drives surveillance as we communicate, work, shop, travel, see a doctor, and advocate for political change.",
+            "This surveillance can make us vulnerable to unwanted influence over our lives and open us up to reprisals for what we do, say, and stand up for. That kind of society is not a free society."
           ],
-          "word_count": 100,
-          "corroborating_sources": [
-            {
-              "source": "The Guardian",
-              "title": "Gukesh vows to win world chess title ‘all over again’ as Sindarov challenge looms",
-              "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNN2x0bGZHeVdNM2VEeTJpNFZwM3VXYWl5YlBHQWNvTzYyMDE5UmFUbWxJS2dheGQ3Q3NFdzhkOG1zR0ZsS0JzbmZxS1JCTldPdmxIclJ2LXpNXzlzY003UlkzWnc2SDZTSzl0aEJkaklFay1FaGxQLWVud1dyWklZYXRVdnZ5MWpRQnIxX1pkZ1VVb05mNkpCc1FaSGxQN2pIOEEyT25MUDlCUQ?oc=5"
-            }
-          ],
+          "word_count": 95,
+          "corroborating_sources": [],
           "tier": "tier_1_primary",
           "full_text_allowed": true,
           "is_wire_only": false,
           "content_type": "article",
-          "published_at": "2026-12-22T08:06:07Z",
+          "published_at": "2026-12-27T11:48:05Z",
           "why_selected": "Matched Cardiology Doctor beat (EFF Deeplinks)",
           "is_outside_bubble": false,
           "podcast_brief": null
         },
         {
           "index": 2,
-          "uid": "84277f82f6d6",
-          "title": "2026 in 15 Conversations: Our Staff’s Favorite Members-Only Episodes and Newsletters",
-          "box_headline": "War on the Rocks Reviews 2026",
-          "source": "War on the Rocks",
-          "domain": "geopolitics",
-          "url": "https://warontherocks.com/2026-in-15-conversations-our-staffs-favorite-members-only-episodes-and-newsletters/",
-          "rss_summary": "What a year. In 2026, War on the Rocks members got exclusive, in-depth analysis as the biggest national security stories unfolded: the capture of Venezuelan President Nicolás Maduro, the wars in Iran and Ukraine, the evolving role of AI in war, nuclear risks, the shifting center of transnational terrorism, the Jensen Huang scandal, and so much more. Along the way, we continued to highlight the voices and experiences of current and former servicemembers.Across 10 podcast shows, four newsletters, and webinars, our goal is to give members consistent, hard-hitting expert analysis, robust debates, and personal stories they won’t find anywhere else. The post 2026 in 15 Conversations: Our Staff’s Favorite Members-Only Episodes and Newsletters appeared first on War on the Rocks .",
-          "short_hook": "A retrospective of the year's most critical national security analysis, covering global conflicts and the evolving role of AI.",
+          "uid": "6543c0c62508",
+          "title": "Trump says China export controls bill will become law without his signature",
+          "box_headline": "Trump says China export controls bill will become law without his signature",
+          "source": "Financial Times",
+          "domain": "world_markets",
+          "url": "https://www.ft.com/content/120bf049-ffde-40fb-bb4c-41c19b6a989d?syn-25a6b1a6=1",
+          "rss_summary": "President reverses pledge to sign legislation on the grounds that it is ‘bad and dangerous’ for the US",
+          "short_hook": "President reverses pledge to sign legislation on the grounds that it is ‘bad and dangerous’ for the US.",
           "summary_paragraphs": [
-            "War on the Rocks has consolidated its 2026 coverage, highlighting a year defined by significant national security shifts and geopolitical upheaval [[2]].",
-            "The analysis spanned critical developments, including the capture of President Maduro, ongoing conflicts in Iran and Ukraine, and the integration of artificial intelligence into modern warfare.",
-            "By prioritizing expert debate and the experiences of service members, the platform continues to provide essential context for understanding the complexities of contemporary global security."
+            "President reverses pledge to sign legislation on the grounds that it is ‘bad and dangerous’ for the US.",
+            "Additional reporting from CNBC Top and Nikkei Asia corroborates the broader context."
           ],
-          "word_count": 73,
-          "corroborating_sources": [],
+          "word_count": 30,
+          "corroborating_sources": [
+            {
+              "source": "CNBC Top",
+              "title": "Trump says he will let export-control bill become law without his signature",
+              "url": "https://www.cnbc.com/2026/12/27/trump-chip-export-control-bill.html",
+              "summary": "If Trump neither signs the chip export bill nor vetoes it within 10 days of receiving the legislation, the bill automatically becomes law."
+            },
+            {
+              "source": "Nikkei Asia",
+              "title": "Trump says he will let China chip curb bill become law without signing it",
+              "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNdFNxT1ZFTEc1UnNUT21aNnF2T1gwcER3QjZLVjhIUlB5bWdnNlAxQXBIYzE5YnlGLXlJdURnOVJBVENlN3VremZhaU5NeWZnVWVQb2VKX0hsWUotRjVWUDRiaTVGdkJtNFZ1YWszVkJuMGtqMlJmX1NZY0JVREM4N1ZNY2FMTVpYSE81TERsLTRxSjl2MVpUZXBkWGlxZFU3bjg4WUVyaFBGU2hUT244S24tOUcwajlPVkE2cGh3LVVldGN2T05hZVRJMjd2MmdrektHdExLeVVpWjI4U2d1aUVB?oc=5"
+            },
+            {
+              "source": "CNBC Tech",
+              "title": "Trump says he will let export-control bill become law without his signature",
+              "url": "https://www.cnbc.com/2026/12/27/trump-chip-export-control-bill.html",
+              "summary": "If Trump neither signs the chip export bill nor vetoes it within 10 days of receiving the legislation, the bill automatically becomes law."
+            }
+          ],
           "tier": "tier_1_primary",
-          "full_text_allowed": true,
+          "full_text_allowed": false,
           "is_wire_only": false,
           "content_type": "article",
-          "published_at": "2026-12-23T08:30:41Z",
-          "why_selected": "Matched Cardiology Doctor beat (War on the Rocks)",
+          "published_at": "2026-12-27T23:35:47Z",
+          "why_selected": "Matched Cardiology Doctor beat (Financial Times)",
           "is_outside_bubble": false,
           "podcast_brief": null
         },
         {
           "index": 3,
-          "uid": "821f689e89a7",
-          "title": "India and Pakistan close 2026 with old rows, new accusations",
-          "box_headline": "India-Pakistan Tensions End 2026",
+          "uid": "90e8e79fef4a",
+          "title": "Fact check: Did you fall for these viral fakes in 2026?",
+          "box_headline": "Fact check: Did you fall for these viral fakes in 2026?",
           "source": "Deutsche Welle World",
           "domain": "geopolitics",
-          "url": "https://www.dw.com/en/india-and-pakistan-close-2026-with-old-rows-new-accusations/a-80292177?maca=en-rss-en-world-4025-xml-mrss",
-          "rss_summary": "India and Pakistan are ending 2026 with fresh accusations, diplomatic protests and no formal dialogue to resolve the differences between the two rival nations. Pakistan recently accused New Delhi of being involved in this month's deadly attack on the Reko Diq mining project in southwestern Balochistan province. The assault killed eight people, including three foreign nationals. Pakistan’s Foreign Secretary Asim Iftikhar Ahmad said investigators had found concrete evidence of an Indian role. Pakistan's military spokesman Ahmad Sharif Chaudhry, who addressed the press conference, alleged that New Delhi had channeled millions of dollars to banned Pakistani groups through its embassy in Afghanistan. But India rejected the allegations as \"baseless,\" accusing Islamabad of deflecting attention from its own security failures.",
-          "short_hook": "Diplomatic relations between India and Pakistan remain frozen as both nations trade accusations over regional security and sabotage.",
+          "url": "https://www.dw.com/en/fact-check-did-you-fall-for-these-viral-fakes-in-2026/a-80270048?maca=en-rss-en-world-4025-xml-mrss",
+          "rss_summary": "Wars, elections, record heat and deeply polarized politics gave misinformation constant fuel in 2026. Artificial intelligence made fabricating claims and spreading narratives faster and cheaper. DW Fact check investigated hundreds of claims over the year — these are the trends that stood out. Elections in 2026 were major targets of misinformation. Voters in Germany, Israel, Brazil, Spain, Taiwan and the United States all faced waves of false claims, often following the same playbook adapted to local contexts. One of the year's most persistent campaigns came from Matryoshka, a pro-Russia influence operation also known as Operation Overload. Its signature move is imitation. It produces short fake videos and mock news pages that copy the logos and looks of real outlets, including DW, with AI-generated voices and invented headlines. The \"overload\" comes when accounts with very few followers tag newsrooms and fact-checkers, asking them to verify the fakes, which overwhelms the very people who debunk them. DW Fact check investigated more than 180 Matryoshka fakes on X, Bluesky and TikTok aimed at German voters. In Germany's regional elections, which carried national weight because the far-right Alternative for Germany (AfD) was poised to win its first state government, DW debunked misleading narratives about postal voting and an invented story about ballots being destroyed in Berlin.",
+          "short_hook": "Wars, elections, record heat and deeply polarized politics gave misinformation constant fuel in 2026. Artificial intelligence made fabricating claims and spreading narratives faster and cheaper.",
           "summary_paragraphs": [
-            "India and Pakistan are closing the year without formal dialogue, marked by fresh diplomatic protests and mutual recriminations [[3]].",
-            "Pakistan has formally accused New Delhi of orchestrating a deadly attack on the Reko Diq mining project, citing alleged financial support for banned groups via the Indian embassy in Afghanistan.",
-            "India has categorically dismissed these claims as baseless, characterizing the allegations as a diversionary tactic intended to obscure Islamabad's internal security failures."
+            "Wars, elections, record heat and deeply polarized politics gave misinformation constant fuel in 2026. Artificial intelligence made fabricating claims and spreading narratives faster and cheaper.",
+            "DW Fact check investigated hundreds of claims over the year — these are the trends that stood out. Elections in 2026 were major targets of misinformation."
           ],
-          "word_count": 71,
+          "word_count": 51,
           "corroborating_sources": [],
           "tier": "tier_1_primary",
           "full_text_allowed": true,
           "is_wire_only": false,
           "content_type": "article",
-          "published_at": "2026-12-24T12:56:00Z",
+          "published_at": "2026-12-26T15:50:00Z",
           "why_selected": "Matched Cardiology Doctor beat (Deutsche Welle World)",
           "is_outside_bubble": false,
           "podcast_brief": null
         },
         {
           "index": 4,
-          "uid": "dad6179a10fa",
-          "title": "Bangladesh braces for possible return of ex-PM Sheikh Hasina",
-          "box_headline": "Hasina Returns to Bangladesh",
-          "source": "Deutsche Welle World",
-          "domain": "geopolitics",
-          "url": "https://www.dw.com/en/bangladesh-braces-for-possible-return-of-ex-pm-sheikh-hasina/a-80295739?maca=en-rss-en-world-4025-xml-mrss",
-          "rss_summary": "Bangladesh's ousted former prime minister Sheikh Hasina is expected to return to the country by Monday, her party said. The prospect of her return has galvanized thousands of her supporters, who have been rallying in her hometown, Gopalganj. After a student-led mass uprising ousted her from power and forced her to flee the country in August 2024, Hasina fled to India. She has repeatedly denied ordering the deadly crackdown during the uprising, which a UN report says killed 1,400 people. Hasina, who was sentenced to death in absentia, previously floated the idea of returning to Bangladesh on December 16. On Friday, her Awami League said in a statement that Hasina would return home through the Benapole crossing on the India-Bangladesh border on the morning of December 28. Her return, which has been mooted for weeks, has heightened tensions across Bangladesh. Last week, at least nine people were killed and several dozen injured in clashes between supporters of Hasina's banned Awami League party and security forces in Gopalganj, her political stronghold, and in neighboring Madaripur. DW visited Gopalganj last week and talked to Hasina's supporters amid news of the unrest.",
-          "short_hook": "Former Prime Minister Sheikh Hasina’s planned return to Bangladesh triggers heightened tensions and fears of renewed political violence.",
+          "uid": "1ef15ab54727",
+          "title": "Trump Warns Chinese Invasion of Taiwan ‘Inevitable’ Due to Chip Bill",
+          "box_headline": "Trump Warns Chinese Invasion of Taiwan ‘Inevitable’ Due to Chip Bill",
+          "source": "WSJ World",
+          "domain": "world_markets",
+          "url": "https://www.wsj.com/world/china/trump-warns-chinese-invasion-of-taiwan-inevitable-after-congress-passes-chip-bill-4ccde0c4?mod=rss_worldnews",
+          "rss_summary": "Trump said the export control legislation Congress passed could lead to “World War III” but will allow the measure to become law",
+          "short_hook": "Trump said the export control legislation Congress passed could lead to “World War III” but will allow the measure to become law.",
           "summary_paragraphs": [
-            "Bangladesh is bracing for the return of ousted Prime Minister Sheikh Hasina, who is expected to cross the border from India this coming Monday [[4]].",
-            "Her return has galvanized supporters in Gopalganj, though it follows a period of intense unrest that has already resulted in casualties during clashes between political factions and security forces.",
-            "The international community remains watchful, as the UN has previously documented the human cost of the 2024 uprising that forced her initial departure."
+            "Trump said the export control legislation Congress passed could lead to “World War III” but will allow the measure to become law.",
+            "Additional reporting from WSJ Tech corroborates the broader context."
           ],
-          "word_count": 77,
-          "corroborating_sources": [],
+          "word_count": 31,
+          "corroborating_sources": [
+            {
+              "source": "WSJ Tech",
+              "title": "Trump Warns Chinese Invasion of Taiwan ‘Inevitable’ Due to Chip Bill",
+              "url": "https://www.wsj.com/world/china/trump-warns-chinese-invasion-of-taiwan-inevitable-after-congress-passes-chip-bill-4ccde0c4?mod=rss_Technology",
+              "summary": "Trump said the export control legislation Congress passed could lead to “World War III” but will allow the measure to become law"
+            }
+          ],
           "tier": "tier_1_primary",
-          "full_text_allowed": true,
+          "full_text_allowed": false,
           "is_wire_only": false,
           "content_type": "article",
-          "published_at": "2026-12-25T13:34:00Z",
-          "why_selected": "Matched Cardiology Doctor beat (Deutsche Welle World)",
+          "published_at": "2026-12-28T03:54:00Z",
+          "why_selected": "Matched Cardiology Doctor beat (WSJ World)",
           "is_outside_bubble": false,
           "podcast_brief": null
         },
         {
           "index": 5,
-          "uid": "f0e5ae5bd416",
-          "title": "Victory! New York Governor Vetoes Threat to the Open Web",
-          "box_headline": "New York Vetoes Web Crawler Bill",
-          "source": "EFF Deeplinks",
-          "domain": "law_policy",
-          "url": "https://www.eff.org/deeplinks/2026/12/victory-ny-gov-hochul-vetoes-threat-open-web",
-          "rss_summary": "New York’s Stealth Crawler Protection Act , a bill that would have made it impossible for automated tools to gather information from the public web without disclosing the identity and purpose of the people behind the tools, has been vetoed by Governor Kathy Hochul. We applaud this decision and what it means for the open web. As EFF and 17 other civil rights organizations wrote in a letter to Governor Hochul, this bill “threatens digital privacy, compromises the foundational architecture of the internet, and will ultimately stifle the very independent journalism it seeks to protect.” The bill targets automated tools that gather publicly available information from the internet called “stealth crawlers.” Many people associate stealth crawlers with AI, but all kinds of publicly beneficial work relies on these tools. Researchers, journalists, cybersecurity professionals, and even privacy advocates like EFF all depend on anonymous crawlers for work that serves the public. So do many, many others. This bill would have put all of that important work at risk. Bills like New York’s sweep far beyond AI , and do not meaningfully address the technological or potential harms of AI-related web scraping. These policies would chill beneficial crawling by allowing publishers to veto lawful public access, giving them the power to block not just bad actors, but also security professionals, researchers, dissidents, or anyone who has not paid for a license to view public text. This needlessly undermines the free and open…",
-          "short_hook": "Governor Hochul’s veto of the Stealth Crawler Protection Act preserves the open web for essential research and journalistic inquiry.",
+          "uid": "0219091fdab4",
+          "title": "Silicon Valley’s ‘Willy Wonka’ Helps Rescue Tech Founders From AI Despair",
+          "box_headline": "Silicon Valley’s ‘Willy Wonka’ Helps Rescue Tech Founders From AI Despair",
+          "source": "WSJ Business",
+          "domain": "world_markets",
+          "url": "https://www.wsj.com/tech/ai/silicon-valley-burnout-996-mike-wang-559de0af?mod=pls_whats_news_us_business_f",
+          "rss_summary": "Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash.",
+          "short_hook": "Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash.",
           "summary_paragraphs": [
-            "Governor Kathy Hochul has vetoed the Stealth Crawler Protection Act, a move celebrated by civil rights organizations for protecting the foundational architecture of the internet [[5]].",
-            "The bill would have inadvertently restricted the ability of journalists, cybersecurity professionals, and researchers to access public web data, potentially stifling independent reporting.",
-            "Advocates argued that the legislation failed to address the nuances of AI-related scraping, instead imposing broad restrictions that would have chilled beneficial public access."
+            "Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash.",
+            "Additional reporting from WSJ Tech corroborates the broader context."
           ],
-          "word_count": 73,
-          "corroborating_sources": [],
+          "word_count": 23,
+          "corroborating_sources": [
+            {
+              "source": "WSJ Tech",
+              "title": "Silicon Valley’s ‘Willy Wonka’ Helps Rescue Tech Founders From AI Despair",
+              "url": "https://www.wsj.com/tech/ai/silicon-valley-burnout-996-mike-wang-559de0af?mod=rss_Technology",
+              "summary": "Venture capitalist Mike Wang offers extreme and sometimes over-the-top antidotes to burnout and backlash."
+            }
+          ],
           "tier": "tier_1_primary",
-          "full_text_allowed": true,
+          "full_text_allowed": false,
           "is_wire_only": false,
           "content_type": "article",
-          "published_at": "2026-12-21T18:54:10Z",
-          "why_selected": "Matched Cardiology Doctor beat (EFF Deeplinks)",
+          "published_at": "2026-12-26T02:00:00Z",
+          "why_selected": "Matched Cardiology Doctor beat (WSJ Business)",
           "is_outside_bubble": false,
           "podcast_brief": null
         },
         {
           "index": 6,
-          "uid": "25ca556b5ff5",
-          "title": "U.S. and China agree to extend their trade truce for 6 months",
-          "box_headline": "US-China Trade Truce Extended",
-          "source": "NPR Business",
+          "uid": "dee05a94063c",
+          "title": "Quiz: It's our good news in global health exam! Please, no peeking at your phone!",
+          "box_headline": "Quiz: It's our good news in global health exam! Please, no peeking at your phone!",
+          "source": "NPR News",
           "domain": "world_markets",
-          "url": "https://www.npr.org/2026/12/24/nx-s1-6091110/u-s-china-extend-trade-truce",
-          "rss_summary": "The world's two largest economies agreed to keep tariff rates low and ease export restrictions, such as on China's rare earth elements that are essential to the manufacturing of products ranging from electric vehicles to fighter jets and missiles.",
-          "short_hook": "The US and China have extended their trade truce by six months to maintain stability in critical supply chains.",
+          "url": "https://www.npr.org/2026/12/27/g-s1-160423/quiz-global-health-good-news",
+          "rss_summary": "It was a tough year for global health: the Ebola outbreak, the measles resurgence, the impact of the foreign aid upheaval. But there was good news, too. We hope our quiz offers a measure of optimism.",
+          "short_hook": "It was a tough year for global health: the Ebola outbreak, the measles resurgence, the impact of the foreign aid upheaval. But there was good news, too.",
           "summary_paragraphs": [
-            "The world's two largest economies agreed to keep tariff rates low and ease export restrictions, such as on China's rare earth elements that are essential to the manufacturing of products ranging from electric vehicles to fighter jets and missiles."
+            "It was a tough year for global health: the Ebola outbreak, the measles resurgence, the impact of the foreign aid upheaval. But there was good news, too.",
+            "We hope our quiz offers a measure of optimism."
           ],
-          "word_count": 39,
-          "corroborating_sources": [
-            {
-              "source": "BBC Business",
-              "title": "US and China agree to extend trade truce by six months",
-              "url": "https://www.bbc.co.uk/news/articles/cwr55m6j35r9o?at_medium=RSS&at_campaign=rss",
-              "summary": "The move comes as Trump considers tighter US chip restrictions, a move criticised by Beijing."
-            },
-            {
-              "source": "Nikkei Asia",
-              "title": "US and China extend trade truce by 6 months to July 10",
-              "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNc0Rhb2Z4TloxVk56UUtGSG1Ialk0VDdLMmcyUWdzMkF6TE83dEZ0RDhIVGMwUFJNT2NWUVpEYlZpblBlampBQzlQTS1TSTZycHI4R1hKUkJ2c3RVRUQySEdMYzNKMnBVWW1BSE1qcl9xejhELWhuZjRab2Z6bmVrZFR6QzNJMXI0S0x3eHdWMTlobTdYYjY2VUJ4ZTFWamVZVE5BT0V6QkhHeGRPMm1FZkNJMTJKcWNSRlJWLWFqZGY2RndKakRQWA?oc=5"
-            },
-            {
-              "source": "Supply Chain Dive",
-              "title": "US, China extend trade truce by six months as talks continue",
-              "url": "https://www.supplychaindive.com/news/us-china-extend-trade-truce-by-six-months-as-talks-continue/886770/",
-              "summary": "The two countries will extend the current trade truce to July 10, 2027, U.S. Treasury Secretary Scott Bessent said in a social media post."
-            }
-          ],
+          "word_count": 36,
+          "corroborating_sources": [],
           "tier": "tier_1_primary",
           "full_text_allowed": true,
           "is_wire_only": false,
           "content_type": "article",
-          "published_at": "2026-12-24T06:33:05Z",
-          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "published_at": "2026-12-27T10:00:00Z",
+          "why_selected": "Outside your bubble: broadening perspective within your wider beat",
           "is_outside_bubble": true,
           "podcast_brief": null
         }
@@ -600,163 +598,32 @@
     {
       "slug": "books_essays",
       "title": "Books, Ideas & Culture",
-      "subtitle": "books essays · culture",
+      "subtitle": "Books Essays · Culture",
       "kind": "news",
-      "stories_limit": 6,
-      "hub_teaser": "Explorations of dark matter, the ethics of AI personhood, and the cultural resonance of literature in 2026.",
-      "editorial_headline": "Cultural Reflections on Science and Humanity",
+      "stories_limit": 3,
+      "hub_teaser": "Faith leaders warn AI personhood would harm society · From flying docs to studious shepherds: 12 of our favorite Global South photos",
+      "editorial_headline": "Books, Ideas & Culture: Key Dispatches",
       "editorial_paragraphs": [
-        "The intersection of scientific inquiry and human experience defines the current intellectual discourse. While physicists continue the century-long hunt for dark matter to explain the gravitational mysteries of the universe [[2]], cultural observers are simultaneously grappling with the ethical implications of artificial intelligence. Faith leaders have issued a stern warning that granting legal personhood to AI would fundamentally compromise human identity and destiny, marking a significant philosophical boundary in our technological progression [[5]].",
-        "Literary culture remains a vital anchor, with readers showing a marked preference for human-centered storytelling in a year dominated by digital transformation [[4]]. Whether through the lens of birth doulas witnessing the raw reality of life's threshold [[3]] or the literary references woven into contemporary television dramas like *The Lowdown* [[6]], the appetite for authentic narratives persists. These stories offer a necessary counterweight to the abstract complexities of modern science and policy.",
-        "Ultimately, the pursuit of knowledge—whether into the dark corners of the cosmos or the depths of human enchantment—requires a balanced perspective [[1]], [[2]]. As society navigates the rapid integration of AI and the search for physical truths, the humanities serve to remind us that our stories remain the primary vessel for understanding our place in an increasingly complex world."
+        "Tracking Books, Ideas & Culture, NPR Culture focuses on Faith leaders warn AI personhood would harm society [[1]]. Leaders across faiths and the political spectrum warn that giving artificial intelligence legal rights would harm society. \"Human identity and human destiny are at stake,\" they write in an open letter. In parallel, NPR Culture weighs in on From flying docs to studious shepherds: 12 of our favorite Global South photos [[2]].",
+        "Elsewhere on the beat, Mental Floss highlights 27 Things You Won’t Believe Are Turning 27 in 2027 [[3]].",
+        "Broadening the lens, Mental Floss offers an outside-your-bubble angle on 27 Things You Won’t Believe Are Turning 27 in 2027 [[3]]."
       ],
       "articles": [
         {
           "index": 1,
-          "uid": "64daad58d5fc",
-          "title": "How to Fall in Love Better: A Field Guide to Enlightened Enchantment",
-          "box_headline": "The Perils of False Enchantment",
-          "source": "The Marginalian",
-          "domain": "books_essays",
-          "url": "https://www.themarginalian.org/2026/12/23/love-enchantment/",
-          "rss_summary": "Enchantment, J.R.R. Tolkien believed, is “as necessary for the health and complete functioning of the Human as is sunlight for physical life.” But enchantment is a story we tell ourselves that tells us back to ourselves, and like every story, it can be true or false. Love is the most powerful enchantment we know, the most transformative if true and the most dangerous if false. “When we are falsely enchanted, we desire either to possess the enchanting being or be possessed by it,” W.H. Auden observed in one of the most insightful things I have ever read, adding the haunting… read article",
-          "short_hook": "An exploration of love as a transformative force, cautioning against the dangers of possession in human relationships.",
-          "summary_paragraphs": [
-            "J.R.R. Tolkien posited that enchantment is essential for human health, yet the stories we tell ourselves can be either true or false [[1]].",
-            "W.H. Auden warned that false enchantment often manifests as a desire to possess or be possessed by the other, turning love into a dangerous dynamic.",
-            "True enchantment, by contrast, serves as a transformative force that reflects our own nature back to us with clarity."
-          ],
-          "word_count": 67,
-          "corroborating_sources": [],
-          "tier": "tier_1_primary",
-          "full_text_allowed": true,
-          "is_wire_only": false,
-          "content_type": "article",
-          "published_at": "2026-12-24T02:11:18Z",
-          "why_selected": "Matched Cardiology Doctor beat (The Marginalian)",
-          "is_outside_bubble": false,
-          "podcast_brief": null
-        },
-        {
-          "index": 2,
-          "uid": "44f9d9f97f42",
-          "title": "The search for dark matter",
-          "box_headline": "The Ongoing Hunt for Dark Matter",
-          "source": "Aeon Essays",
-          "domain": "culture",
-          "url": "https://aeon.co/videos/a-mystery-particle-hidden-black-holes-five-theories-of-dark-matter",
-          "rss_summary": "In 1933, the Swiss astronomer Fritz Zwicky noticed that galaxies in a cluster were moving so fast that, based on contemporary understandings of gravity, they should have drifted far into space instead of remaining bound together. Over the past century, observations have continued to show that there’s some missing something out there accounting for roughly five times the gravitational force of the Universe’s observable matter. In this video from MinutePhysics, the US physicist and YouTuber Henry Reich lays out the long-mounting evidence that ‘dark matter’ exists. He then addresses five of the most popular explanations for dark matter, including that it’s an as-yet undetected particle or made of primordial black holes, and the possibility that we simply don’t fully understand the laws of gravity. The video was made as part of 50x50: Science Across America – an initiative to explore 50 science stories from across all 50 US states. What does it look like to hunt for dark matter? Scenes from one frontier in the search The mysterious ‘something’ behind the accelerating expansion of the Universe Building ‘bigger and better’ has pushed cosmology forward. Can it take it any further? Logic tells us that antimatter should have annihilated the Universe. So why hasn’t it?",
-          "short_hook": "Physicists continue to investigate the invisible mass that accounts for the majority of the universe's gravitational force.",
-          "summary_paragraphs": [
-            "Since Fritz Zwicky’s 1933 observations, the scientific community has sought to identify the 'missing' matter that binds galaxies together [[2]].",
-            "Current research explores various hypotheses, from undetected subatomic particles to primordial black holes, while acknowledging the possibility that our understanding of gravity remains incomplete.",
-            "This pursuit remains a primary frontier in cosmology, pushing the limits of current detection technology."
-          ],
-          "word_count": 59,
-          "corroborating_sources": [
-            {
-              "source": "ScienceAlert",
-              "title": "A Dark Matter Detector Has Picked Up a Mysterious Signal Physicists Can't Explain",
-              "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxOaTV3bEhlRllnd1dSRG9Tb3ptUU1MTHVLT21Vb2JPYW9MOXVUbERVLUlhd1VDWkVfNVdtZGxNRUdLVkZhV3F6UTZpS0lSS196V0YzLXdfMnpXOVV4RVppbGl3OThCZnlINUxEZmJMblBqZFh3YXdkQlR2ekdNSDF1V2ZQZThRX3M4QXlibmZ4UENvclZSWXdMVlF2ZGtWWFlYZlEyWDVlelhLUDZaMEE?oc=5"
-            },
-            {
-              "source": "Science | AAAS",
-              "title": "World’s biggest dark matter detector spots a single weird particle",
-              "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPWWx6LWFYSHRaZ0NBSDVGQU9VR0x5YWliVDB3NE1jUG1zZzBiYm5fZktUcks2LXhvbTVCckxWXzc3QThUVHRWTHllSXRiem5RVno2MWZZS1hBalBzaFJwWm1reS1JQ1I2ZmVDdGdXdWZIc3RQLXpEcjZxcFdIck9YR2JMdkVrZUhHZlRROW9aaV9falFjZmtYRVQxU1ZsUDNHaTlNTGdaRQ?oc=5"
-            }
-          ],
-          "tier": "tier_1_primary",
-          "full_text_allowed": true,
-          "is_wire_only": false,
-          "content_type": "article",
-          "published_at": "2026-12-17T11:01:00Z",
-          "why_selected": "Matched Cardiology Doctor beat (Aeon Essays)",
-          "is_outside_bubble": false,
-          "podcast_brief": null
-        },
-        {
-          "index": 3,
-          "uid": "d5d75029cf76",
-          "title": "Doulas at the threshold",
-          "box_headline": "Doulas at Life’s Threshold",
-          "source": "Aeon Essays",
-          "domain": "culture",
-          "url": "https://aeon.co/essays/the-work-of-a-doula-is-not-as-midwife-or-doctor-but-witness",
-          "rss_summary": "Sunni Hart at work as a doula. All photos © Ilsa Wynne-Hoelscher, from her book 12 Moons (2026) published by Look Both Ways Books In my time as a birth doula, I have seen more than 40 lives begin in a room. Not all of them stayed – one never really began and another ended after just four days, and nothing has ever put me more in touch with my work than witnessing such a brief passage. Mostly, I have seen life insisting on itself. I have seen a baby sneeze with her first gulp of air, her body still half inside her mother; a couple covered in tribal tattoos birth their baby to thumping psy-trance, then sob like people who had gone looking for God in all the wrong places and found her instead, cradled in their arms in a one-bedroom unit in the suburbs. I’ve seen a woman birth her second child at home (after a first labour ended in an emergency caesarean) then bleed more than she should have. She was carried out to the ambulance on a stretcher laughing and triumphant, because she had done the thing she was told she couldn’t do, the bite marks still livid on her husband’s shoulder. I once left the birth suite for no longer than a bathroom visit and returned to a completely empty room, like a film set: in my absence surgery had become urgent. I have watched…",
-          "short_hook": "A poignant reflection on the role of birth doulas in witnessing the profound, fragile beginnings of human life.",
-          "summary_paragraphs": [
-            "The experience of a birth doula offers a unique vantage point on the resilience and fragility of human existence [[3]].",
-            "Through witnessing both successful births and tragic losses, the doula serves as a witness to the profound emotional spectrum of new parents.",
-            "These intimate encounters highlight the fundamental human drive to create and sustain life, often in the most challenging circumstances."
-          ],
-          "word_count": 61,
-          "corroborating_sources": [],
-          "tier": "tier_1_primary",
-          "full_text_allowed": true,
-          "is_wire_only": false,
-          "content_type": "article",
-          "published_at": "2026-12-18T11:00:00Z",
-          "why_selected": "Matched Cardiology Doctor beat (Aeon Essays)",
-          "is_outside_bubble": false,
-          "podcast_brief": null
-        },
-        {
-          "index": 4,
-          "uid": "4b063cc4fb54",
-          "title": "The Most Popular Lit Hub Stories of 2026",
-          "box_headline": "Top Literary Hub Stories of 2026",
-          "source": "Literary Hub",
-          "domain": "books_essays",
-          "url": "https://lithub.com/the-most-popular-lit-hub-stories-of-2026/",
-          "rss_summary": "Every year, Literary Hub publishes thousands of free articles—features, blog posts, reading lists, excerpts, essays, fiction, nonfiction, and poetry—all written, edited, and formatted by humans. Here are the ones you loved (or at least clicked on) the most in 2026. (And if you’d like to make sure you can click more in 2027, please consider becoming a Lit Hub member.) Emily Temple is the managing editor at Lit Hub. Her first novel, The Lightness, was published by William Morrow/HarperCollins in June 2020. You can buy it here. If you buy books linked on our site, Lit Hub may earn a commission from Bookshop.org, whose fees support independent bookstores.",
-          "short_hook": "A review of the most popular human-authored stories that captured the attention of readers throughout the past year.",
-          "summary_paragraphs": [
-            "Literary Hub has compiled its most-read articles of 2026, emphasizing the enduring value of human-edited and written content [[4]].",
-            "The list includes a diverse array of essays, fiction, and reading lists that resonated with a broad audience of book lovers.",
-            "This collection serves as a testament to the continued relevance of literary journalism in a digital-first environment."
-          ],
-          "word_count": 57,
-          "corroborating_sources": [
-            {
-              "source": "Yale Environment 360",
-              "title": "Our Most-Read Stories of 2026",
-              "url": "https://e360.yale.edu/digest/most-read-2026",
-              "summary": "This year, Yale Environment 360 brought you insights and analysis from leading environmental writers and on-the-ground reporting from across the globe, from the Canadian Arctic to the shores of Lake Victoria in Africa to war-scarred Ukraine. Here are our most-read stories of 2026. Read more on E360 →"
-            }
-          ],
-          "tier": "tier_2_trade",
-          "full_text_allowed": true,
-          "is_wire_only": false,
-          "content_type": "article",
-          "published_at": "2026-12-22T08:50:34Z",
-          "why_selected": "Matched Cardiology Doctor beat (Literary Hub)",
-          "is_outside_bubble": false,
-          "podcast_brief": null
-        },
-        {
-          "index": 5,
           "uid": "0506d0147f4d",
           "title": "Faith leaders warn AI personhood would harm society",
-          "box_headline": "Faith Leaders Oppose AI Rights",
+          "box_headline": "Faith leaders warn AI personhood would harm society",
           "source": "NPR Culture",
           "domain": "culture",
           "url": "https://www.npr.org/2026/12/25/nx-s1-6092077/faith-leaders-legal-personhood-ai-artificial-intelligence",
           "rss_summary": "Leaders across faiths and the political spectrum warn that giving artificial intelligence legal rights would harm society. \"Human identity and human destiny are at stake,\" they write in an open letter.",
-          "short_hook": "A coalition of faith leaders warns that assigning legal personhood to artificial intelligence threatens human identity and societal structure.",
+          "short_hook": "Leaders across faiths and the political spectrum warn that giving artificial intelligence legal rights would harm society. \"Human identity and human destiny are at stake,\" they write in an open letter.",
           "summary_paragraphs": [
-            "Leaders from across the religious and political spectrum have issued an open letter opposing the granting of legal rights to AI [[5]].",
-            "The signatories argue that human destiny is inextricably linked to our unique identity, which would be undermined by AI personhood.",
-            "This warning highlights the growing ethical debate surrounding the legal status of non-human entities."
+            "Leaders across faiths and the political spectrum warn that giving artificial intelligence legal rights would harm society. \"Human identity and human destiny are at stake,\" they write in an open letter."
           ],
-          "word_count": 56,
-          "corroborating_sources": [
-            {
-              "source": "NPR News",
-              "title": "Faith leaders warn AI personhood would harm society",
-              "url": "https://www.npr.org/2026/12/25/nx-s1-6092077/faith-leaders-legal-personhood-ai-artificial-intelligence",
-              "summary": "Leaders across faiths and the political spectrum warn that giving artificial intelligence legal rights would harm society. \"Human identity and human destiny are at stake,\" they write in an open letter."
-            }
-          ],
+          "word_count": 31,
+          "corroborating_sources": [],
           "tier": "tier_1_primary",
           "full_text_allowed": true,
           "is_wire_only": false,
@@ -767,32 +634,56 @@
           "podcast_brief": null
         },
         {
-          "index": 6,
-          "uid": "46f1538707a7",
-          "title": "What’s Up With All the Eve Babitz References on “The Lowdown”?",
-          "box_headline": "Literary References in The Lowdown",
-          "source": "Literary Hub",
-          "domain": "books_essays",
-          "url": "https://lithub.com/whats-up-with-all-the-eve-babitz-references-on-the-lowdown/",
-          "rss_summary": "A television show whose protagonist owns a bookstore can abound with literary references. That is absolutely the case in The Lowdown, the Sterlin Harjo-created drama set in Tulsa in which Ethan Hawke plays Lee Raybon, a self-described “truthstorian” who wears many hats both literally and figuratively. Among those hats is Hoot Owl Books, the bookstore Lee runs and lives above, and which is ground zero for much of the show’s literary conversations. In the show’s excellent, recently-concluded second season, books are at the heart of several crucial scenes. Lee’s estranged father Lee Senior (Tommy Lee Jones) wants to re-read a certain William Faulkner novel; a few episodes later, a customer complains about a possibly illicit first edition of Jay McInerney’s Bright Lights, Big City. The annoyed customer is played by a writer with a deep connection to Tulsa: S.E. Hinton, whom Harjo called “the queen of Tulsa” in an interview with Alap Sepinwall. (Harjo also revealed there that book at the heart of the scene was Hinton’s choice.) And one late-season exchange of dialogue involves a reference to Flannery O’Connor’s work — you know, the same writer about whom Hawke directed a critically acclaimed film, 2023’s Wildcat. Most prominent of all this season is Eve Babitz. Given that Babitz is largely associated with southern California, she might seem a strange choice for an artistic thread running through a show that abounds with love (some of it of the tough variety)…",
-          "short_hook": "The television drama 'The Lowdown' uses bookstore settings and literary allusions to deepen its narrative and character arcs.",
+          "index": 2,
+          "uid": "a4b7c2d83fe1",
+          "title": "From flying docs to studious shepherds: 12 of our favorite Global South photos",
+          "box_headline": "From flying docs to studious shepherds: 12 of our favorite Global South photos",
+          "source": "NPR Culture",
+          "domain": "culture",
+          "url": "https://www.npr.org/2026/12/26/g-s1-158451/photos-photography-global-ebola-nuns",
+          "rss_summary": "In this age of video, the still photograph still exerts tremendous power. Here are highlights of our 2026 photo coverage from our global health and development team.",
+          "short_hook": "In this age of video, the still photograph still exerts tremendous power. Here are highlights of our 2026 photo coverage from our global health and development team.",
           "summary_paragraphs": [
-            "A television show whose protagonist owns a bookstore can abound with literary references. That is absolutely the case in The Lowdown, the Sterlin Harjo-created drama set in Tulsa in which Ethan Hawke plays Lee Raybon, a self-described “truthstorian” who wears many hats both literally and figuratively. Among those hats is Hoot Owl Books, the bookstore Lee runs and lives above, and which is ground zero for much of the show’s literary conversations. In the show’s excellent, recently-concluded second season, books are at the heart of several crucial scenes. Lee’s estranged father Lee Senior (Tommy Lee Jones) wants to re-read a certain William Faulkner novel; a few episodes later, a customer complains about a possibly illicit first edition of Jay McInerney’s Bright Lights, Big City. The annoyed customer is played by a writer with a deep connection to Tulsa: S.E. Hinton, whom Harjo called “the queen of Tulsa” in an interview with Alap Sepinwall. (Harjo also revealed there that book at the heart of the scene was Hinton’s choice.) And one late-season exchange of dialogue involves a reference to Flannery O’Connor’s work — you know, the same writer about whom Hawke directed a critically acclaimed film, 2023’s Wildcat. Most prominent of all this season is Eve Babitz. Given that Babitz is largely associated with southern California, she might seem a strange choice for an artistic thread running through a show that abounds with love (some of it of the tough variety)…"
+            "In this age of video, the still photograph still exerts tremendous power. Here are highlights of our 2026 photo coverage from our global health and development team."
           ],
-          "word_count": 240,
+          "word_count": 27,
           "corroborating_sources": [],
-          "tier": "tier_2_trade",
+          "tier": "tier_1_primary",
           "full_text_allowed": true,
           "is_wire_only": false,
           "content_type": "article",
-          "published_at": "2026-12-23T08:20:41Z",
-          "why_selected": "Outside your bubble: broadening long-horizon perspective",
+          "published_at": "2026-12-26T15:10:21Z",
+          "why_selected": "Matched Cardiology Doctor beat (NPR Culture)",
+          "is_outside_bubble": false,
+          "podcast_brief": null
+        },
+        {
+          "index": 3,
+          "uid": "ece1356b4edf",
+          "title": "27 Things You Won’t Believe Are Turning 27 in 2027",
+          "box_headline": "27 Things You Won’t Believe Are Turning 27 in 2027",
+          "source": "Mental Floss",
+          "domain": "culture",
+          "url": "https://www.mentalfloss.com/entertainment/things-won-t-believe-turning-27-in-2027?utm_source=RSS",
+          "rss_summary": "From developing technology and pop culture favorites to political twists and major milestones, these unforgettable moments from 2000 are approaching 30!",
+          "short_hook": "From developing technology and pop culture favorites to political twists and major milestones, these unforgettable moments from 2000 are approaching 30!",
+          "summary_paragraphs": [
+            "From developing technology and pop culture favorites to political twists and major milestones, these unforgettable moments from 2000 are approaching 30!"
+          ],
+          "word_count": 21,
+          "corroborating_sources": [],
+          "tier": "tier_3_wire",
+          "full_text_allowed": true,
+          "is_wire_only": false,
+          "content_type": "article",
+          "published_at": "2026-12-27T21:00:00Z",
+          "why_selected": "Outside your bubble: broadening perspective within your wider beat",
           "is_outside_bubble": true,
           "podcast_brief": null
         }
       ]
     }
   ],
-  "llm_enhanced": true,
-  "llm_call_count": 3
+  "llm_enhanced": false,
+  "llm_call_count": 0
 }

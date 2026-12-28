@@ -82,11 +82,11 @@ export const PrintBroadsheet: React.FC<PrintBroadsheetProps> = ({ edition }) => 
         </header>
 
         <div className="print-sections-grid">
-          {newsSections.slice(0, 6).map((sec) => (
+          {newsSections.map((sec) => (
             <section key={sec.slug} className="print-sec-col">
               <p className="print-kicker">{sec.title}</p>
               <h3>{sec.editorial_headline}</h3>
-              {sec.articles.slice(0, 4).map((art) => (
+              {sec.articles.map((art) => (
                 <article key={art.uid} className="print-story">
                   <div className="print-story-meta">
                     {art.is_outside_bubble && (
@@ -96,13 +96,16 @@ export const PrintBroadsheet: React.FC<PrintBroadsheetProps> = ({ edition }) => 
                       <span className="print-tag">PODCAST BRIEF</span>
                     )}
                     {art.is_wire_only && <span className="print-tag">WIRE</span>}
-                    <span>{art.source}</span>
+                    <span>
+                      {art.source}
+                      {art.published_at ? ` · ${art.published_at.slice(0, 10)}` : ""}
+                    </span>
                   </div>
                   <h4>
                     {art.index}. {art.box_headline}
                   </h4>
                   <p className="print-why">{art.why_selected}</p>
-                  <p>{clipWords(art.short_hook, 24)}</p>
+                  <p>{art.short_hook}</p>
                 </article>
               ))}
             </section>

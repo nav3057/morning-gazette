@@ -102,6 +102,41 @@ _JOURNAL_BOILERPLATE_RE = re.compile(
 )
 
 
+_PROMO_BOILERPLATE_PATTERNS = (
+    re.compile(r"(?:^|\s)prioritize\s+quanta(?:\s+magazine)?\s+on\s+google[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)make\s+quanta(?:\s+magazine)?\s+a\s+preferred\s+source[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)quanta\s+magazine\s+is\s+an\s+editorially\s+independent[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)subscribe\s+to\s+our\s+newsletter(?:s)?[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)sign\s+up\s+for\s+(?:our|the)\s+(?:daily|weekly|free)?\s*newsletter[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)follow\s+us\s+on\s+google\s+news[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)add\s+[^.!?]{2,40}\s+as\s+a\s+preferred\s+source\s+on\s+google[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)support\s+independent\s+journalism[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)become\s+a\s+(?:member|subscriber)\s+to\s+(?:read|continue)[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)get\s+the\s+latest\s+[^.!?]{3,60}\s+delivered\s+to\s+your\s+inbox[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)the\s+post\s+[^.!?]{3,100}\s+appeared\s+first\s+on\s+[^.!?]+[.!?]?", re.I),
+)
+
+
+def _strip_promo_boilerplate(text: str) -> tuple[str, bool]:
+    """Strip promotional/subscribe/follow-us boilerplate from feed snippets.
+
+    Returns (cleaned_text, was_purely_promo).
+    """
+    raw = re.sub(r"\s+", " ", (text or "").strip())
+    if not raw:
+        return "", False
+    cleaned = raw
+    matched = False
+    for pat in _PROMO_BOILERPLATE_PATTERNS:
+        nxt = pat.sub(" ", cleaned)
+        if nxt != cleaned:
+            matched = True
+            cleaned = nxt
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" -–—|")
+    was_purely_promo = matched and len(cleaned.split()) < 6
+    return cleaned, was_purely_promo
+
+
 _CNBC_SYMBOL_TO_TICKER: dict[str, str] = {
     ".SPX": "^GSPC",
     ".IXIC": "^IXIC",
@@ -422,6 +457,9 @@ def _fetch_public_feed(
                     snippet = ""
                 else:
                     cleaned_sum = _URL_RE.sub("", scrub_text(raw_sum))
+                    cleaned_sum, purely_promo = _strip_promo_boilerplate(cleaned_sum)
+                    if purely_promo:
+                        continue
                     cleaned_sum = re.sub(r"\s+", " ", cleaned_sum).strip()
                     max_w = 240 if allow_full else 35
                     snippet = trim_words(cleaned_sum, max_words=max_w, max_chars=2300)
@@ -813,6 +851,10 @@ def _enrich_open_access_excerpts(
                 excerpt = fut.result()
             except Exception:
                 continue
+            if excerpt:
+                excerpt, purely_promo = _strip_promo_boilerplate(excerpt)
+                if purely_promo:
+                    excerpt = ""
             if excerpt and len(excerpt.split()) > len((it.get("snippet") or "").split()) + 15:
                 it["snippet"] = excerpt
                 enriched += 1

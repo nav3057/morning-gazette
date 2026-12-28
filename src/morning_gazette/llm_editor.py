@@ -33,9 +33,10 @@ def _extract_json(text: str) -> dict[str, Any]:
 
 
 FALLBACK_MODELS = [
+    "gemini-3.1-flash-lite-preview",
     "gemini-3.1-flash-lite",
-    "gemini-4-helium",
-    "gemini-4-hydrogen",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash",
 ]
 
 
@@ -59,7 +60,9 @@ def _call_gemini_json(config: GazetteConfig, prompt: str | list[Any]) -> dict[st
                         max_output_tokens=16384,
                     ),
                 )
-                return _extract_json(resp.text or "")
+                parsed = _extract_json(resp.text or "")
+                config.ai_model = model_name
+                return parsed
             except json.JSONDecodeError as exc:
                 last_exc = exc
                 if attempt == 0:

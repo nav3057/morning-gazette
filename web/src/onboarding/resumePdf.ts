@@ -1,5 +1,3 @@
-import * as pdfjsLib from "pdfjs-dist";
-import workerSrc from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import {
   createDefaultBlueprint,
   validateBlueprint,
@@ -17,8 +15,6 @@ import {
   deriveSignalsFromEcosystemLenses,
 } from "./ecosystemGraph";
 import { inferStarterPodcastPreferences } from "./aiContextPrompt";
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
 
 export const GEMINI_KEY_PRIVACY_NOTICE = {
   headline: "100% Local PDF Parsing & Transparent BYOK Privacy",
@@ -416,7 +412,17 @@ function keywordMatches(lowerText: string, kw: string): boolean {
   return new RegExp(`\\b${escaped}\\b`, "i").test(lowerText);
 }
 
+let pdfjsLoaded = false;
+
 export async function extractTextFromPdfBuffer(buffer: ArrayBuffer): Promise<string> {
+  const [pdfjsLib, workerMod] = await Promise.all([
+    import("pdfjs-dist"),
+    import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
+  ]);
+  if (!pdfjsLoaded) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default;
+    pdfjsLoaded = true;
+  }
   const loadingTask = pdfjsLib.getDocument({
     data: new Uint8Array(buffer),
     useSystemFonts: true,

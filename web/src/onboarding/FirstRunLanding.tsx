@@ -607,9 +607,9 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
               </div>
               <h1 className="landing-title">THE MORNING GAZETTE</h1>
               <p className="landing-subtitle">
-                A calm, finite personal newspaper refreshed 2× daily (6 AM &amp; 6 PM) — primary
-                research journals, frontier podcasts, and signal-rich journalism tailored to your
-                craft.
+                A calm, finite personal newspaper with Morning &amp; Evening editions — curated
+                English-language journals, frontier podcasts, and regional/global coverage tailored
+                to your craft. Stored locally in your browser (no account or cloud sync).
               </p>
               <div className="masthead-rule-bottom" aria-hidden="true" />
             </header>

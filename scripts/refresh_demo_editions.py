@@ -18,6 +18,8 @@ import datetime as dt
 import json
 import os
 import re
+import statistics
+import sys
 import time
 import urllib.parse
 import urllib.request
@@ -142,6 +144,115 @@ def _fetch_city_weather(city: str) -> dict[str, Any]:
         return fallback
 
 
+_PROMO_PATTERNS = (
+    re.compile(r"(?:^|\s)prioritize\s+quanta(?:\s+magazine)?\s+on\s+google[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)make\s+quanta(?:\s+magazine)?\s+a\s+preferred\s+source[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)quanta\s+magazine\s+is\s+an\s+editorially\s+independent[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)subscribe\s+to\s+our\s+newsletter(?:s)?[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)sign\s+up\s+for\s+(?:our|the)\s+(?:daily|weekly|free)?\s*newsletter[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)follow\s+us\s+on\s+google\s+news[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)support\s+independent\s+journalism[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)become\s+a\s+(?:member|subscriber)\s+to\s+(?:read|continue)[^.!?]*[.!?]?", re.I),
+    re.compile(r"(?:^|\s)the\s+post\s+[^.!?]{3,100}\s+appeared\s+first\s+on\s+[^.!?]+[.!?]?", re.I),
+)
+
+_IRRELEVANT_RE = re.compile(
+    r"\b(?:ski\s+resort|horoscope|astrology|red\s+carpet|celebrity\s+gossip|promo\s+code|"
+    r"coupon\s+code|gift\s+guide|wordle\s+hint|crossword\s+clue|lottery\s+numbers|"
+    r"recipe\s+of\s+the\s+day|best\s+black\s+friday|royal\s+family\s+feud)\b",
+    re.I,
+)
+
+# Domain topic vocabulary used alongside persona boost keywords to guarantee positive topic overlap
+_DOMAIN_TOPIC_TERMS: dict[str, tuple[str, ...]] = {
+    "semiconductors": ("chip", "semiconductor", "wafer", "fab", "euv", "lithography", "foundry", "tsmc", "asml", "nvidia", "intel", "amd", "hbm", "dram", "nand", "packaging", "silicon", "transistor", "gpu", "cpu", "etch", "deposition", "node", "arm", "risc-v"),
+    "tech_ai": ("ai", "model", "llm", "neural", "inference", "training", "agent", "compute", "software", "cloud", "open source", "algorithm", "benchmark", "transformer", "robotics", "startup", "cybersecurity", "data center", "gpu", "quantum"),
+    "science_chem": ("chemistry", "materials", "physics", "quantum", "catalyst", "battery", "polymer", "crystal", "molecule", "experiment", "laser", "optics", "plasma", "alloy", "nanoscale", "photon", "superconductor", "science", "research", "study"),
+    "biotech_health": ("biotech", "clinical", "trial", "drug", "fda", "therapy", "gene", "crispr", "protein", "cancer", "vaccine", "antibody", "mrna", "cell", "patient", "hospital", "medical", "pharma", "genome", "rna", "diagnostic", "cardio", "heart"),
+    "medicine_cardio": ("cardiology", "heart", "cardiovascular", "clinical", "trial", "patient", "hospital", "fda", "medical", "therapy", "stroke", "hypertension", "statin", "surgery", "physician", "health"),
+    "climate_energy": ("energy", "grid", "solar", "wind", "battery", "nuclear", "carbon", "climate", "emissions", "power", "renewable", "turbine", "hydrogen", "ev", "utility", "megawatt", "gigawatt", "electricity", "oil", "gas", "climate"),
+    "finance_investing": ("market", "stock", "bond", "earnings", "fed", "rate", "inflation", "bank", "fintech", "payments", "ipo", "venture", "capital", "revenue", "profit", "credit", "investor", "fund", "sec", "crypto", "valuation"),
+    "economics_macro": ("economy", "gdp", "inflation", "tariff", "trade", "central bank", "fed", "ecb", "jobs", "unemployment", "fiscal", "debt", "recession", "growth", "productivity", "wage", "cpi", "policy", "interest rate", "monetary"),
+    "world_markets": ("trade", "economy", "market", "tariff", "supply chain", "industry", "export", "import", "energy", "central bank", "company", "earnings", "investment", "policy", "regulation", "manufacturing", "infrastructure", "tech", "finance"),
+    "geopolitics": ("policy", "sanction", "tariff", "treaty", "diplomacy", "defense", "security", "eu", "nato", "china", "europe", "election", "parliament", "congress", "regulation", "export control", "trade", "summit"),
+    "supply_chain_mfg": ("manufacturing", "factory", "supply chain", "logistics", "shipping", "port", "semiconductor", "industrial", "automation", "robotics", "plant", "production", "inventory", "freight", "steel", "materials"),
+    "robotics_hardware": ("robot", "robotics", "humanoid", "actuator", "sensor", "lidar", "autonomous", "drone", "hardware", "embedded", "firmware", "mechatronics", "control", "kinematics", "manipulation", "factory"),
+    "enterprise_saas": ("enterprise", "saas", "cloud", "software", "crm", "revenue", "arr", "cybersecurity", "ai", "platform", "b2b", "developer", "data", "security", "microsoft", "salesforce", "aws", "google cloud", "oracle"),
+    "education_learning": ("education", "school", "teacher", "student", "university", "curriculum", "learning", "classroom", "literacy", "stem", "college", "edtech", "research", "pedagogy", "campus"),
+    "urbanism_transit": ("transit", "rail", "housing", "city", "urban", "infrastructure", "grid", "bridge", "zoning", "metro", "bus", "bike", "climate", "power", "water", "port"),
+}
+
+_SECTION_OPENER_TEMPLATES = (
+    "Across {title}, {src} reports on {topic} [[1]]. {detail}",
+    "Developments in {title} center on {src}'s coverage of {topic} [[1]]. {detail}",
+    "In {title} today, {src} examines {topic} [[1]]. {detail}",
+    "Tracking {title}, {src} focuses on {topic} [[1]]. {detail}",
+)
+
+NEWS_MAX_AGE_DAYS = 3.0
+PAPER_PODCAST_MAX_AGE_DAYS = 14.0
+
+
+def _strip_promo(text: str) -> tuple[str, bool]:
+    raw = re.sub(r"\s+", " ", (text or "").strip())
+    if not raw:
+        return "", False
+    cleaned = raw
+    matched = False
+    for pat in _PROMO_PATTERNS:
+        nxt = pat.sub(" ", cleaned)
+        if nxt != cleaned:
+            matched = True
+            cleaned = nxt
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" -–—|")
+    return cleaned, (matched and len(cleaned.split()) < 6)
+
+
+def _item_age_days(published_at: str, ref_now: dt.datetime) -> float | None:
+    if not published_at:
+        return None
+    try:
+        ts = dt.datetime.fromisoformat(published_at.replace("Z", "+00:00"))
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=dt.timezone.utc)
+        return max(0.0, (ref_now - ts).total_seconds() / 86400.0)
+    except Exception:
+        return None
+
+
+def _build_extractive_brief(title: str, snippet: str, source: str, corrob: list[dict[str, Any]]) -> list[str]:
+    """Build 2-3 complete, non-repeating sentences without ellipsis truncation."""
+    clean_s, _ = _strip_promo(snippet)
+    clean_s = re.sub(r"\s*(\.\.\.|…)+$", "", clean_s).strip()
+    clean_t = _clean_headline(title)
+    t_norm = re.sub(r"[^a-z0-9]+", " ", clean_t.lower()).strip()
+    s_norm = re.sub(r"[^a-z0-9]+", " ", clean_s.lower()).strip()
+    if clean_s and t_norm and s_norm.startswith(t_norm[: min(len(t_norm), 32)]):
+        rest = clean_s[len(clean_t):].lstrip(" :-–—|.,")
+        clean_s = rest if len(rest.split()) >= 8 else ""
+
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean_s) if len(s.split()) >= 5]
+    paras: list[str] = []
+    if sents:
+        p1 = " ".join(sents[:2]).strip()
+        if p1 and p1[-1] not in ".!?":
+            p1 += "."
+        paras.append(p1)
+        if len(sents) >= 3:
+            p2 = " ".join(sents[2:4]).strip()
+            if p2 and p2[-1] not in ".!?":
+                p2 += "."
+            paras.append(p2)
+    else:
+        paras.append(f"{source} covers this development in full at the original publication." if source else "Full details are available at the source.")
+
+    if corrob:
+        others = [c.get("source") for c in corrob[:2] if c.get("source")]
+        if others:
+            paras.append(f"Additional reporting from {' and '.join(others)} corroborates the broader context.")
+    return paras
+
+
 def _kw_match(hay: str, kw: str) -> bool:
     k = kw.strip().lower()
     if len(k) < 2:
@@ -152,50 +263,123 @@ def _kw_match(hay: str, kw: str) -> bool:
 
 
 def _select_sections_for_persona(
-    pool: dict[str, Any], persona: dict[str, Any]
+    pool: dict[str, Any], persona: dict[str, Any], ref_now: dt.datetime
 ) -> list[dict[str, Any]]:
     items = pool.get("items") or []
+    podcasts = pool.get("podcasts") or []
     boost_kws = [k.lower() for k in persona.get("boost", [])]
     research_pct = float(persona.get("research_pct", 0.15))
-    max_papers_per_sec = 2 if research_pct >= 0.22 else (1 if research_pct >= 0.12 else 0)
+    max_papers_per_sec = 2 if research_pct >= 0.22 else (1 if research_pct >= 12 / 100 else 0)
     used_urls: set[str] = set()
+    used_podcast_ids: set[str] = set()
     sections_out: list[dict[str, Any]] = []
+    podcast_placed = False
 
-    for sec_cfg in persona["sections"]:
+    for sec_idx, sec_cfg in enumerate(persona["sections"]):
         slug = sec_cfg["slug"]
         title = sec_cfg["title"]
         domains = sec_cfg["domains"]
         dom_set = set(domains)
 
-        cands: list[tuple[float, dict[str, Any]]] = []
+        # Build positive topic vocabulary for this section (persona boost + section title + domain terms)
+        sec_terms: list[str] = list(boost_kws)
+        for d in domains:
+            sec_terms.extend(_DOMAIN_TOPIC_TERMS.get(d, ()))
+        for tok in re.findall(r"[a-zA-Z]{4,}", title.lower()):
+            if tok not in {"news", "pulse", "local", "world", "global", "daily", "front", "today", "brief"}:
+                sec_terms.append(tok)
+        sec_terms = list(dict.fromkeys(sec_terms))
+
+        cands: list[tuple[float, dict[str, Any], int]] = []
         for it in items:
             if it.get("domain") not in dom_set:
                 continue
             url = it.get("url") or ""
             if url in used_urls:
                 continue
-            hay = f"{it.get('title', '')} {it.get('snippet', '')}".lower()
-            hits = sum(1 for kw in boost_kws if _kw_match(hay, kw))
+            raw_title = it.get("title") or ""
+            raw_snip = it.get("snippet") or ""
+            clean_snip, purely_promo = _strip_promo(raw_snip)
+            if purely_promo:
+                continue
+            hay = f"{raw_title} {clean_snip}".lower()
+            if _IRRELEVANT_RE.search(hay):
+                continue
+
+            # Strict unified freshness window (same rules as reader pipeline)
+            is_paper = it.get("content_type") == "paper"
+            age_d = _item_age_days(it.get("published_at") or "", ref_now)
+            max_age = PAPER_PODCAST_MAX_AGE_DAYS if is_paper else NEWS_MAX_AGE_DAYS
+            if age_d is None or age_d > max_age:
+                continue
+
+            boost_hits = sum(1 for kw in boost_kws if _kw_match(hay, kw))
+            topic_hits = sum(1 for kw in sec_terms if _kw_match(hay, kw))
+            # Require positive topic overlap so zero-relevance filler never enters
+            if topic_hits == 0:
+                continue
+
             tier_w = {"tier_1_primary": 3.0, "tier_2_trade": 2.1, "tier_3_wire": 1.2}.get(
                 it.get("tier", "tier_2_trade"), 1.8
             )
             corrob = len(it.get("corroborating_sources") or [])
-            is_paper = it.get("content_type") == "paper"
-            paper_w = (2.2 * research_pct * 4.0) if is_paper else 0.6
+            paper_w = (2.0 * research_pct * 4.0) if is_paper else 0.7
             if is_paper and it.get("is_peer_reviewed_journal"):
-                paper_w += 1.0
-            snip_words = len((it.get("snippet") or "").split())
-            depth_w = 1.6 if snip_words >= 80 else (0.7 if snip_words >= 35 else (-1.8 if corrob == 0 else 0.4))
-            score = tier_w + hits * 1.4 + min(corrob, 3) * 0.7 + paper_w + depth_w
-            cands.append((score, it))
+                paper_w += 0.8
+            freshness_w = max(0.0, 2.2 - (age_d / max(max_age, 1.0)) * 2.0)
+            snip_words = len(clean_snip.split())
+            depth_w = 1.6 if snip_words >= 70 else (0.8 if snip_words >= 30 else (-1.2 if corrob == 0 else 0.4))
+            score = tier_w + boost_hits * 1.8 + min(topic_hits, 4) * 0.6 + min(corrob, 3) * 0.7 + paper_w + depth_w + freshness_w
+            it_copy = dict(it)
+            it_copy["snippet"] = clean_snip
+            cands.append((score, it_copy, boost_hits + topic_hits))
 
         cands.sort(key=lambda x: x[0], reverse=True)
         picked: list[dict[str, Any]] = []
         pub_counts: dict[str, int] = {}
         paper_cnt = 0
-        for _, it in cands:
-            if len(picked) >= 6:
+
+        # Ensure lead story (#1) is from the current pool window (<= 3d news preferred over older papers)
+        fresh_news_lead = next(
+            (it for _, it, _ in cands if it.get("content_type") != "paper"),
+            None,
+        )
+        if fresh_news_lead is not None:
+            picked.append(fresh_news_lead)
+            used_urls.add(fresh_news_lead.get("url") or "")
+            src0 = (fresh_news_lead.get("source") or "").strip().lower()
+            pub_counts[src0] = 1
+
+        # Reserve 1 slot for a fresh relevant podcast brief in at least one section per sample
+        picked_podcast: dict[str, Any] | None = None
+        if not podcast_placed:
+            pod_cands: list[tuple[float, dict[str, Any]]] = []
+            for pod in podcasts:
+                pid = str(pod.get("id") or pod.get("url") or "")
+                if not pid or pid in used_podcast_ids:
+                    continue
+                age_d = _item_age_days(pod.get("published_at") or "", ref_now)
+                if age_d is None or age_d > PAPER_PODCAST_MAX_AGE_DAYS:
+                    continue
+                pod_domains = set(pod.get("domains") or [])
+                dom_overlap = len(pod_domains & dom_set)
+                pod_hay = f"{pod.get('title', '')} {pod.get('transcript_excerpt', '')} {' '.join(pod.get('topics') or [])}".lower()
+                kw_hits = sum(1 for kw in sec_terms if _kw_match(pod_hay, kw))
+                if dom_overlap == 0 and kw_hits == 0:
+                    continue
+                pod_cands.append((dom_overlap * 3.0 + kw_hits * 1.5 - age_d * 0.1, pod))
+            pod_cands.sort(key=lambda x: x[0], reverse=True)
+            if pod_cands:
+                picked_podcast = pod_cands[0][1]
+                used_podcast_ids.add(str(picked_podcast.get("id") or picked_podcast.get("url") or ""))
+                podcast_placed = True
+
+        target_articles = 5 if picked_podcast else 6
+        for _, it, _ in cands:
+            if len(picked) >= target_articles:
                 break
+            if (it.get("url") or "") in used_urls:
+                continue
             src = (it.get("source") or "").strip().lower()
             if pub_counts.get(src, 0) >= 2:
                 continue
@@ -217,9 +401,10 @@ def _select_sections_for_persona(
                 and len(corrob) == 0
             )
             is_ob = idx == len(picked) and len(picked) >= 2
-            snippet = (it.get("snippet") or it.get("title") or "").strip()
+            snippet = (it.get("snippet") or "").strip()
             clean_title = _clean_headline(it.get("title") or "")
             hook_text = _non_repeating_hook(clean_title, snippet, it.get("source") or "")
+            brief_paras = _build_extractive_brief(clean_title, snippet, it.get("source") or "", corrob)
             articles.append(
                 {
                     "index": idx,
@@ -231,8 +416,8 @@ def _select_sections_for_persona(
                     "url": it.get("url") or "",
                     "rss_summary": snippet,
                     "short_hook": hook_text,
-                    "summary_paragraphs": [hook_text],
-                    "word_count": len(hook_text.split()),
+                    "summary_paragraphs": brief_paras,
+                    "word_count": sum(len(p.split()) for p in brief_paras),
                     "corroborating_sources": corrob[:3],
                     "tier": it.get("tier", "tier_2_trade"),
                     "full_text_allowed": bool(it.get("full_text_allowed", True)),
@@ -240,7 +425,7 @@ def _select_sections_for_persona(
                     "content_type": it.get("content_type", "article"),
                     "published_at": it.get("published_at", ""),
                     "why_selected": (
-                        "Outside your bubble: broadening long-horizon perspective"
+                        "Outside your bubble: broadening perspective within your wider beat"
                         if is_ob
                         else f"Matched {persona['title']} beat ({it.get('source', '')})"
                     ),
@@ -249,28 +434,73 @@ def _select_sections_for_persona(
                 }
             )
 
+        if picked_podcast is not None:
+            p_idx = len(articles) + 1
+            pod_title = _clean_headline(picked_podcast.get("title") or "Featured Podcast Episode")
+            pod_show = picked_podcast.get("podcast_name") or "Curated Podcast"
+            pod_guest = picked_podcast.get("guest") or ""
+            pod_excerpt, _ = _strip_promo(picked_podcast.get("transcript_excerpt") or "")
+            pod_brief_paras = _build_extractive_brief(pod_title, pod_excerpt, pod_show, [])
+            pod_hook = _non_repeating_hook(pod_title, pod_excerpt, pod_show)
+            articles.append(
+                {
+                    "index": p_idx,
+                    "uid": picked_podcast.get("id") or f"{persona['id']}_{slug}_pod_{p_idx}",
+                    "title": pod_title,
+                    "box_headline": pod_title,
+                    "source": pod_show,
+                    "domain": (picked_podcast.get("domains") or domains)[0],
+                    "url": picked_podcast.get("url") or "",
+                    "rss_summary": pod_excerpt,
+                    "short_hook": pod_hook,
+                    "summary_paragraphs": pod_brief_paras,
+                    "word_count": sum(len(p.split()) for p in pod_brief_paras),
+                    "corroborating_sources": [],
+                    "tier": picked_podcast.get("tier", "tier_1_primary"),
+                    "full_text_allowed": True,
+                    "is_wire_only": False,
+                    "content_type": "podcast_brief",
+                    "published_at": picked_podcast.get("published_at", ""),
+                    "why_selected": f"Frontier podcast brief from {pod_show}",
+                    "is_outside_bubble": False,
+                    "podcast_brief": {
+                        "episode_title": pod_title,
+                        "podcast_name": pod_show,
+                        "guest": pod_guest or "Host analysis",
+                        "credibility": f"Recent episode on {pod_show}",
+                        "takeaways": pod_brief_paras[:2],
+                        "verbatim_quote": "",
+                        "timestamp_label": "Full episode",
+                        "jump_url": picked_podcast.get("url") or "",
+                    },
+                }
+            )
+
         ed_paras: list[str] = []
         if articles:
             a1 = articles[0]
-            p1 = f"In {title}, {a1['source']} leads with {a1['box_headline']} [[1]]. {a1['short_hook']}"
+            opener = _SECTION_OPENER_TEMPLATES[sec_idx % len(_SECTION_OPENER_TEMPLATES)]
+            p1 = opener.format(title=title, src=a1["source"], topic=a1["box_headline"], detail=a1["short_hook"])
             if len(articles) >= 2:
                 a2 = articles[1]
-                p1 += f" Alongside that, {a2['source']} examines {a2['box_headline']} [[2]]."
+                p1 += f" In parallel, {a2['source']} weighs in on {a2['box_headline']} [[2]]."
             ed_paras.append(p1)
             if len(articles) >= 3:
                 a3 = articles[2]
-                p2 = f"Further across the beat, {a3['source']} reports on {a3['box_headline']} [[3]]."
+                p2 = f"Elsewhere on the beat, {a3['source']} highlights {a3['box_headline']} [[3]]."
                 if len(articles) >= 4:
                     a4 = articles[3]
-                    p2 += f" Meanwhile, {a4['source']} highlights {a4['box_headline']} [[4]]."
+                    p2 += f" {a4['source']} adds context with {a4['box_headline']} [[4]]."
                 ed_paras.append(p2)
             ob = next((a for a in articles if a.get("is_outside_bubble") and a["index"] > 1), None)
             if ob:
                 ed_paras.append(
-                    f"For a broader outside-your-bubble angle, {ob['source']} looks at {ob['box_headline']} [[{ob['index']}]]."
+                    f"Broadening the lens, {ob['source']} offers an outside-your-bubble angle on {ob['box_headline']} [[{ob['index']}]]."
                 )
         else:
-            ed_paras.append(f"Fresh developments across {title} will appear in the next pool update.")
+            ed_paras.append(
+                f"Quiet day in {title} — no fresh stories in today's pool met this beat's relevance threshold. Rather than padding with unrelated news, this desk stays clear until the next pool refresh."
+            )
 
         sections_out.append(
             {
@@ -278,11 +508,11 @@ def _select_sections_for_persona(
                 "title": title,
                 "subtitle": " · ".join(d.replace("_", " ").title() for d in domains),
                 "kind": "news",
-                "stories_limit": 6,
+                "stories_limit": len(articles) or 6,
                 "hub_teaser": " · ".join(a["box_headline"] for a in articles[:2])
                 if articles
-                else f"Fresh developments across {title}.",
-                "editorial_headline": f"Today in {title}",
+                else f"Quiet day in {title} — awaiting fresh relevant dispatches.",
+                "editorial_headline": f"{title}: Key Dispatches" if articles else f"Quiet Day in {title}",
                 "editorial_paragraphs": ed_paras,
                 "articles": articles,
             }
@@ -417,7 +647,15 @@ def build_persona_demo_edition(
     except ValueError:
         date_display = today_str
 
-    sections = _select_sections_for_persona(pool, persona)
+    gen_iso = pool.get("generated_at") or ""
+    try:
+        ref_now = dt.datetime.fromisoformat(gen_iso.replace("Z", "+00:00")) if gen_iso else dt.datetime.now(dt.timezone.utc)
+        if ref_now.tzinfo is None:
+            ref_now = ref_now.replace(tzinfo=dt.timezone.utc)
+    except Exception:
+        ref_now = dt.datetime.now(dt.timezone.utc)
+
+    sections = _select_sections_for_persona(pool, persona, ref_now)
     pool_quotes = pool.get("market_quotes") or {}
     stock_quotes = []
     for sym in persona.get("watchlist", [])[:6]:
@@ -494,8 +732,36 @@ Return ONLY valid JSON:
   "front_paragraphs": ["Para 1", "Para 2", "Para 3"]
 }}"""
 
+    # Build de-duplicated fallback front editorial citing stories by [[slug:index]] without repeating full headlines
+    def _build_dedup_front_paras() -> list[str]:
+        paras: list[str] = []
+        populated = [s for s in sections if s.get("articles")]
+        for idx_s, s in enumerate(populated[:3]):
+            lead = s["articles"][0]
+            second = s["articles"][1] if len(s["articles"]) > 1 else None
+            hook = lead.get("short_hook") or ""
+            lead_src = lead.get("source") or "Reporting"
+            lead_date = (lead.get("published_at") or "")[:10]
+            date_bit = f" ({lead_date})" if lead_date else ""
+            if idx_s == 0:
+                p = f"On the {s['title']} desk, {lead_src}{date_bit} sets today's pace [[{s['slug']}:1]]: {hook}"
+            elif idx_s == 1:
+                p = f"Turning to {s['title']}, {lead_src}{date_bit} highlights a key shift [[{s['slug']}:1]]: {hook}"
+            else:
+                p = f"Rounding out {s['title']}, {lead_src}{date_bit} tracks fresh movement [[{s['slug']}:1]]: {hook}"
+            if second:
+                sec_src = second.get("source") or "another outlet"
+                p += f" Additional coverage from {sec_src} expands the picture [[{s['slug']}:2]]."
+            paras.append(p)
+        if not paras:
+            paras.append(
+                f"Quiet cycle across {persona['title']} — no stories met today's strict freshness and beat relevance thresholds."
+            )
+        return paras
+
+    if use_ai:
         front_headline = f"{persona['title']}: Today's Defining Shifts"
-        front_paras = [s["editorial_paragraphs"][0] for s in sections[:3] if s["editorial_paragraphs"]]
+        front_paras = _build_dedup_front_paras()
         try:
             llm_calls += 1
             front_resp = _call_gemini_json(config, front_prompt)
@@ -509,7 +775,7 @@ Return ONLY valid JSON:
             print(f"    [{persona['id']}] Front editorial fallback ({exc})")
     else:
         front_headline = f"{persona['title']}: Today's Morning Briefing"
-        front_paras = [s["editorial_paragraphs"][0] for s in sections[:3] if s["editorial_paragraphs"]]
+        front_paras = _build_dedup_front_paras()
 
     primary_weather = _fetch_city_weather(persona["cities"][0])
     secondary_weather = _fetch_city_weather(persona["cities"][1]) if len(persona["cities"]) > 1 else None
@@ -536,7 +802,7 @@ Return ONLY valid JSON:
         "sections": sections,
         "llm_enhanced": llm_enhanced,
         "llm_call_count": llm_calls,
-        **({"llm_provider": "Google Gemini", "llm_model": config.gemini_model} if llm_enhanced else {}),
+        **({"llm_provider": "Google Gemini", "llm_model": config.ai_model} if llm_enhanced else {}),
     }
 
 
@@ -558,15 +824,63 @@ def main(argv: list[str] | None = None) -> int:
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"Refreshing {len(personas)} worldwide demo editions from {args.pool.name} (date={pool.get('date')}, ai={use_ai})...")
+    gen_iso = pool.get("generated_at") or ""
+    try:
+        ref_now = dt.datetime.fromisoformat(gen_iso.replace("Z", "+00:00")) if gen_iso else dt.datetime.now(dt.timezone.utc)
+        if ref_now.tzinfo is None:
+            ref_now = ref_now.replace(tzinfo=dt.timezone.utc)
+    except Exception:
+        ref_now = dt.datetime.now(dt.timezone.utc)
+
     index_entries = []
+    audit_total_stories = 0
+    audit_total_stale = 0
+    audit_total_promos = 0
+    audit_total_podcasts = 0
+    audit_all_ages: list[float] = []
+    audit_all_brief_lens: list[int] = []
+
     for i, persona in enumerate(personas, 1):
         t0 = time.time()
         ed = build_persona_demo_edition(config, pool, persona, use_ai=use_ai)
         out_file = args.out_dir / f"{persona['id']}.json"
         out_file.write_text(json.dumps(ed, indent=2, ensure_ascii=False), encoding="utf-8")
-        fp_w = sum(len(p.split()) for p in ed["editors_brief"]["paragraphs"])
-        sec_ws = [sum(len(p.split()) for p in s["editorial_paragraphs"]) for s in ed["sections"]]
-        print(f"  [{i:2d}/{len(personas)}] {persona['id']:26s} | P1={fp_w}w | secs={sec_ws} | ai={ed['llm_enhanced']} ({time.time()-t0:.1f}s)")
+
+        p_stories = 0
+        p_stale = 0
+        p_promos = 0
+        p_pods = 0
+        p_ages: list[float] = []
+        for s in ed["sections"]:
+            for a in s["articles"]:
+                p_stories += 1
+                audit_total_stories += 1
+                if a.get("content_type") == "podcast_brief":
+                    p_pods += 1
+                    audit_total_podcasts += 1
+                txt = " ".join(a.get("summary_paragraphs") or [a.get("short_hook") or ""])
+                audit_all_brief_lens.append(len(txt.split()))
+                _, was_promo = _strip_promo(txt)
+                if was_promo or any(pat.search(txt) for pat in _PROMO_PATTERNS):
+                    p_promos += 1
+                    audit_total_promos += 1
+                age_d = _item_age_days(a.get("published_at") or "", ref_now)
+                max_d = PAPER_PODCAST_MAX_AGE_DAYS if a.get("content_type") in ("paper", "podcast_brief") else NEWS_MAX_AGE_DAYS
+                if age_d is not None:
+                    p_ages.append(age_d)
+                    audit_all_ages.append(age_d)
+                    if age_d > max_d:
+                        p_stale += 1
+                        audit_total_stale += 1
+                else:
+                    p_stale += 1
+                    audit_total_stale += 1
+
+        med_age = round(statistics.median(p_ages), 1) if p_ages else 0.0
+        print(
+            f"  [{i:2d}/{len(personas)}] {persona['id']:26s} | stories={p_stories:2d} | stale={p_stale} | "
+            f"med_age={med_age:4.1f}d | pods={p_pods} | promos={p_promos} | ai={ed['llm_enhanced']} ({time.time()-t0:.1f}s)"
+        )
         index_entries.append(
             {
                 "id": persona["id"],
@@ -586,6 +900,18 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps({"demos": index_entries}, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+    med_age_all = round(statistics.median(audit_all_ages), 1) if audit_all_ages else 0.0
+    med_brief_all = round(statistics.median(audit_all_brief_lens), 1) if audit_all_brief_lens else 0.0
+    print(
+        f"DEMO AUDIT SUMMARY: total_stories={audit_total_stories} stale={audit_total_stale} "
+        f"median_age={med_age_all}d median_brief_words={med_brief_all} podcasts={audit_total_podcasts} promos={audit_total_promos}"
+    )
+    if audit_total_stale > 0 or audit_total_promos > 0:
+        print(
+            f"ERROR: Demo audit failed (stale={audit_total_stale}, promos={audit_total_promos})",
+            file=sys.stderr,
+        )
+        return 1
     print(f"Wrote {index_path} with {len(index_entries)} worldwide personas.")
     return 0
 

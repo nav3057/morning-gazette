@@ -2,11 +2,11 @@ name: Build Daily Pool & Deploy Pages
 
 on:
   schedule:
-    # 2x Daily: Morning & Evening Editions
-    # 14:00 UTC = 6:00 AM PT / 9:00 AM ET / 2:00 PM UK / 7:30 PM IST
-    # 02:00 UTC = 6:00 PM PT / 9:00 PM ET / 7:30 AM IST (next morning) / 11:00 AM Tokyo
-    - cron: "0 14 * * *"
-    - cron: "0 2 * * *"
+    # 2x Daily: Morning & Evening Editions (scheduled 2h early to buffer GitHub Actions cron jitter)
+    # 12:00 UTC = 4:00 AM PT (ready for Morning Edition)
+    # 00:00 UTC = 4:00 PM PT (ready for Evening Edition)
+    - cron: "0 12 * * *"
+    - cron: "0 0 * * *"
   workflow_dispatch:
   push:
     branches:
@@ -32,6 +32,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Log scheduled vs actual start time
+        run: |
+          echo "Workflow event=${{ github.event_name }} scheduled_cron='${{ github.event.schedule }}' actual_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
       - name: Checkout repository
         uses: actions/checkout@v4
 

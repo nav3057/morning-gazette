@@ -13,7 +13,7 @@
 1. **Layer 1 — Personal Daily Edition (`src/morning_gazette/`):**
    A local Python CLI & web dashboard (`:8091`) powered by a **4-stage editorial pipeline** (`<= 4` total Gemini text calls per edition), delivering tailored **5-screen** editions (`.json`, `.epub`, custom KF8 `.mobi`), **5m / 10m Morning Audio (`.mp3`)** with a local `/podcast/<reader>.xml` RSS feed, Send-to-Kindle delivery, and an optional 2-page printable B&W broadsheet PDF.
 2. **Layer 2 — Local-First Public Web App (`web/`):**
-   An offline-capable Vite + React + TypeScript PWA deployed via GitHub Pages (`.github/workflows/daily-pool.yml`) over a compact public pool refreshed **2× daily (6:00 AM & 6:00 PM PT)** (`scripts/build_public_pool.py` → `web/public/daily_pool.json`), featuring **10 worldwide sample editions**, **2-sentence instant personalization** (plus optional client-side `pdf.js` Resume/LinkedIn PDF onboarding), **BYOK AI editing** (Google Gemini `AIza…`/`AQ.…`, Groq `gsk_…`, or OpenRouter `sk-or-…`) with clean key-free local fallback, `IndexedDB` + `localStorage` persistence, **"Ask Your Editor"** natural-language customization, **Sunday Editor's Check-In**, and **4 outputs** (5-screen Web PWA, 2-page `@media print` PDF, `JSZip` Kindle `.epub`, and optional in-browser Morning Audio).
+   An offline-capable Vite + React + TypeScript PWA deployed via GitHub Pages (`.github/workflows/daily-pool.yml`) over a compact public pool refreshed **2× daily (Morning & Evening editions)** (`scripts/build_public_pool.py` → `web/public/daily_pool.json`), featuring **10 worldwide sample editions**, **2-sentence instant personalization** (plus optional client-side `pdf.js` Resume/LinkedIn PDF onboarding), **BYOK AI editing** (Google Gemini `AIza…`/`AQ.…`, Groq `gsk_…`, or OpenRouter `sk-or-…`) with clean key-free local fallback, `IndexedDB` + `localStorage` persistence (local to each browser, no cross-device cloud sync), **"Ask Your Editor"** natural-language customization, **Sunday Editor's Check-In**, and **4 outputs** (5-screen Web PWA, printable Broadsheet PDF, `JSZip` Kindle `.epub`, and optional in-browser Morning Audio). Feeds are curated English-language sources with regional/global coverage.
 
 ---
 
@@ -117,7 +117,7 @@ npm install
 npm run dev
 ```
 
-Automated builds run **2× daily** via [`.github/workflows/daily-pool.yml`](.github/workflows/daily-pool.yml) (`0 14 * * *` and `0 2 * * *` UTC — 6:00 AM & 6:00 PM PT — plus `workflow_dispatch`), publishing `web/dist`, fresh `daily_pool.json`, and 10 refreshed sample editions to GitHub Pages.
+Automated builds run **2× daily** via [`.github/workflows/daily-pool.yml`](.github/workflows/daily-pool.yml) (`0 12 * * *` and `0 0 * * *` UTC — buffered ahead of Morning & Evening editions — plus `workflow_dispatch`), publishing `web/dist`, fresh `daily_pool.json`, and 10 refreshed sample editions to GitHub Pages. Each edition stamps its exact `Edition built` timestamp in the masthead and footer.
 
 ---
 

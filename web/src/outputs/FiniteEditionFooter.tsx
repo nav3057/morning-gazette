@@ -20,15 +20,15 @@ export function getNextEditionSchedule(now: Date = new Date()): {
   nextLabel: string;
 } {
   const hour = now.getHours();
-  if (hour < 18) {
+  if (hour < 17) {
     return {
       currentWindow: "Morning",
-      nextLabel: "Evening edition arrives at 6:00 PM.",
+      nextLabel: "Next refresh: Evening Edition (refreshed twice daily).",
     };
   }
   return {
     currentWindow: "Evening",
-    nextLabel: "Tomorrow's morning edition arrives at 6:00 AM.",
+    nextLabel: "Next refresh: Tomorrow's Morning Edition (refreshed twice daily).",
   };
 }
 
@@ -379,8 +379,8 @@ export const FiniteEditionFooter: React.FC<FiniteEditionFooterProps> = ({
             2 · Delivery, Not an App
           </div>
           <p className="finite-offer-desc">
-            Keep it on your home screen — your paper, refreshed 2× daily (6 AM &amp; 6 PM) and
-            readable offline.
+            Keep it on your home screen — Morning &amp; Evening editions refreshed twice daily and
+            readable offline. Stored locally in this browser (no cross-device cloud sync).
           </p>
           {edition.pool_generated_at && (
             <p className="finite-install-hint" style={{ marginTop: 4, marginBottom: 8 }}>

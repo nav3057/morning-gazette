@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   createDefaultBlueprint,
   safeHttpUrl,
@@ -183,6 +183,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   onSectionVisit,
 }) => {
   const [screen, setScreen] = useState<BroadsheetScreen>({ view: "front" });
+  const [visitedSectionSlugs, setVisitedSectionSlugs] = useState<string[]>([]);
   const [twoSentenceDraft, setTwoSentenceDraft] = useState("");
   const [twoSentenceBusy, setTwoSentenceBusy] = useState(false);
   const [epubBusy, setEpubBusy] = useState(false);
@@ -236,6 +237,29 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   );
   const mutedPodsLower = new Set(
     (effectiveBlueprint.editorial.muted_podcasts || []).map((p) => p.toLowerCase())
+  );
+
+  useEffect(() => {
+    if (screen.view === "section" || screen.view === "stories" || screen.view === "article") {
+      setVisitedSectionSlugs((prev) => (prev.includes(screen.slug) ? prev : [...prev, screen.slug]));
+    }
+  }, [screen]);
+
+  const totalEditionStories = useMemo(
+    () =>
+      (edition.sections || [])
+        .filter((s) => s.kind === "news")
+        .reduce((acc, s) => acc + (s.articles?.length || 0), 0),
+    [edition.sections]
+  );
+  const estReadMinutes = Math.max(4, Math.round(totalEditionStories * 0.75));
+  const newsSectionsList = useMemo(
+    () => (edition.sections || []).filter((s) => s.kind === "news"),
+    [edition.sections]
+  );
+  const lastNewsSlug = newsSectionsList[newsSectionsList.length - 1]?.slug || "";
+  const hasReachedEditionEnd = Boolean(
+    lastNewsSlug && visitedSectionSlugs.includes(lastNewsSlug)
   );
 
   useEffect(() => {
@@ -578,60 +602,49 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
 
         <main className="main-container">
           {edition.is_demo && onStartPersonalOnboarding && (
-            <section
-              className="persona-switcher-bar no-print"
-              aria-label={`Switch between ${demos?.length || 10} sample personal newspapers`}
+            <div
+              className="persona-compact-cta no-print"
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 8,
+                flexWrap: "wrap",
+                marginBottom: 10,
+                padding: "6px 10px",
+                borderBottom: "1px solid var(--border)",
+              }}
             >
-              <div className="persona-switcher-head">
-                <p className="paper-first-line">
-                  Same day&apos;s news, edited for <strong>one specific reader</strong>. Tap any
-                  person to watch the paper reshuffle:
-                </p>
-                <div className="paper-first-actions">
-                  {onShuffleDemo && (
-                    <button type="button" className="btn btn-sm" onClick={onShuffleDemo}>
-                      ↻ Shuffle{nextDemoLabel ? `: ${nextDemoLabel}` : ""} →
-                    </button>
-                  )}
+              <span style={{ fontSize: "0.8rem", color: "var(--ink-soft)" }}>
+                Sample edition · <strong>{totalEditionStories} stories</strong> · ~{estReadMinutes} min read
+              </span>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {onShuffleDemo && (
                   <button
                     type="button"
-                    className="btn btn-sm btn-dark"
-                    onClick={() => {
-                      const el = document.getElementById("inline-two-sentence-maker");
-                      if (el) {
-                        el.scrollIntoView({ behavior: "smooth", block: "center" });
-                      } else {
-                        onStartPersonalOnboarding();
-                      }
-                    }}
+                    className="btn btn-sm"
+                    title={nextDemoLabel ? `Next sample: ${nextDemoLabel}` : "Shuffle sample"}
+                    onClick={onShuffleDemo}
                   >
-                    Make Yours in 2 Sentences →
+                    ↻ Shuffle
                   </button>
-                </div>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-sm btn-dark"
+                  onClick={() => {
+                    const el = document.getElementById("inline-two-sentence-maker");
+                    if (el) {
+                      el.scrollIntoView({ behavior: "smooth", block: "center" });
+                    } else {
+                      onStartPersonalOnboarding();
+                    }
+                  }}
+                >
+                  Make Yours in 2 Sentences →
+                </button>
               </div>
-
-              {demos && demos.length > 0 && onSelectDemo && (
-                <div className="persona-switcher-grid" role="group" aria-label="Sample readers">
-                  {demos.map((d) => {
-                    const isActive = (activeDemoId || edition.demo_id) === d.id;
-                    return (
-                      <button
-                        key={d.id}
-                        type="button"
-                        className={`persona-pill-card ${isActive ? "is-active" : ""}`}
-                        aria-pressed={isActive}
-                        onClick={() => onSelectDemo(d)}
-                      >
-                        <span className="persona-pill-name">{d.readerName || d.title}</span>
-                        <span className="persona-pill-meta">
-                          {d.locationTag || d.title}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
+            </div>
           )}
 
           {/* SCREEN 1: FRONT EDITORIAL MORNING SUMMARY */}
@@ -643,7 +656,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   edition.llm_model || verifiedModel ? ` (${edition.llm_model || verifiedModel})` : ""
                 }`
               : edition.is_demo
-                ? "Sample Edition"
+                ? "Key-Free Sample Edition"
                 : "Local Key-Free Mode";
             return (
             <>
@@ -656,7 +669,6 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   <h1>{edition.title.toUpperCase()}</h1>
                   <div className="masthead-sub">
                     {honestDateDisplay} · {edition.edition_label}
-                    {edition.is_demo ? " · Sample Edition" : ""}
                     {" · "}
                     <span className={edition.llm_enhanced ? "ai-model-badge" : "local-mode-badge"}>
                       {aiBadgeLabel}
@@ -667,7 +679,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   </div>
                   {freshness && (
                     <div className="masthead-built-at" style={{ fontSize: "0.74rem", color: "var(--ink-soft)", marginTop: 4 }}>
-                      Edition built {freshness.builtLabel}
+                      Edition built {freshness.builtLabel} · {totalEditionStories} stories (~{estReadMinutes} min) · Curated English-language feeds
                     </div>
                   )}
                 </div>
@@ -963,15 +975,67 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 </div>
               </article>
 
+              {edition.is_demo && demos && demos.length > 0 && onSelectDemo && (
+                <section
+                  className="persona-switcher-bar no-print"
+                  style={{ marginTop: 14 }}
+                  aria-label={`Switch between ${demos.length} sample personal newspapers`}
+                >
+                  <div className="persona-switcher-head">
+                    <p className="paper-first-line">
+                      Browse <strong>{demos.length} sample readers</strong> — same day&apos;s pool,
+                      tailored to each craft:
+                    </p>
+                  </div>
+                  <div className="persona-switcher-grid" role="group" aria-label="Sample readers">
+                    {demos.map((d) => {
+                      const isActive = (activeDemoId || edition.demo_id) === d.id;
+                      return (
+                        <button
+                          key={d.id}
+                          type="button"
+                          className={`persona-pill-card ${isActive ? "is-active" : ""}`}
+                          aria-pressed={isActive}
+                          onClick={() => onSelectDemo(d)}
+                        >
+                          <span className="persona-pill-name">{d.readerName || d.title}</span>
+                          <span className="persona-pill-meta">{d.locationTag || d.title}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
               {sundayCheckInSlot}
 
-              <FiniteEditionFooter
-                edition={edition}
-                blueprint={blueprint}
-                isPersonalized={Boolean(blueprint && !edition.is_demo)}
-                onOpenPersonalize={() => onStartPersonalOnboarding?.()}
-                onOpenDesk={() => setShowDeskDrawer(true)}
-              />
+              {hasReachedEditionEnd ? (
+                <FiniteEditionFooter
+                  edition={edition}
+                  blueprint={blueprint}
+                  isPersonalized={Boolean(blueprint && !edition.is_demo)}
+                  onOpenPersonalize={() => onStartPersonalOnboarding?.()}
+                  onOpenDesk={() => setShowDeskDrawer(true)}
+                />
+              ) : (
+                <section className="paper-box no-print" style={{ marginTop: 14, textAlign: "center" }}>
+                  <p className="kicker" style={{ marginBottom: 4 }}>
+                    Today&apos;s Reading Progress
+                  </p>
+                  <p style={{ margin: "0 0 10px 0", fontSize: "0.9rem", color: "var(--ink-soft)" }}>
+                    <strong>{totalEditionStories} stories</strong> · ~{estReadMinutes} min read ·{" "}
+                    {visitedSectionSlugs.length} of {newsSectionsList.length} sections opened.
+                    Stored locally in this browser (no cross-device cloud sync).
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-dark"
+                    onClick={() => setScreen({ view: "hub" })}
+                  >
+                    Open Sections Hub to Start Reading →
+                  </button>
+                </section>
+              )}
             </>
             );
           })()}
