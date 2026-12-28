@@ -257,11 +257,21 @@ async function generateOpenAiCompatJson<T = Record<string, unknown>>(
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
+let activeHouseBuildId = "";
+
+export function beginHouseTrialBuild(): string {
+  activeHouseBuildId = `bld_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  return activeHouseBuildId;
+}
+
 export function formatFriendlyAiError(err: unknown, apiKey?: string): string {
   const raw = err instanceof Error ? err.message : String(err || "Unknown AI error");
   const provider = getProviderDisplayName(apiKey || "");
   if (/HOUSE_LIMIT_REACHED/i.test(raw)) {
-    return "Today's free House Editor trial limit was reached. Paste your own free Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter (sk-or-…) key to continue AI editing.";
+    if (/global/i.test(raw)) {
+      return "Today's free House Editor pool (200 calls/day) is full. Paste your own free Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter (sk-or-…) key to continue AI editing.";
+    }
+    return "You've used all 3 free AI-edited papers. Paste your own free Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter (sk-or-…) key to continue AI editing.";
   }
   if (/ACCESS_TOKEN_TYPE_UNSUPPORTED/i.test(raw)) {
     return `${provider} rejected this AQ. key — ensure it is a Google AI Studio or Vertex Express key with Generative Language API enabled.`;
@@ -472,6 +482,7 @@ export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
         headers: {
           "Content-Type": "application/json",
           "X-MG-Client-Id": getOrCreateAnonymousClientId(),
+          ...(activeHouseBuildId ? { "X-MG-Build-Id": activeHouseBuildId } : {}),
         },
         body: JSON.stringify({
           prompt,

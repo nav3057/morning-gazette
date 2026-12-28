@@ -10,6 +10,7 @@ binding = "MG_QUOTA"
 id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
 
 [vars]
-USER_DAILY_LIMIT = "10"
+USER_FREE_BUILDS = "3"
+MAX_CALLS_PER_BUILD = "4"
 GLOBAL_DAILY_LIMIT = "200"
 ALLOWED_ORIGINS = "https://nav3057.github.io,http://localhost:4173,http://localhost:5173"

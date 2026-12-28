@@ -14,7 +14,7 @@ import {
   type TasteProfile,
   type WeatherData,
 } from "../schema/blueprint";
-import { formatFriendlyAiError, generateAiJsonWithMeta } from "./geminiClient";
+import { beginHouseTrialBuild, formatFriendlyAiError, generateAiJsonWithMeta } from "./geminiClient";
 import { computeEffectiveTasteWeights } from "../editor/tasteProfile";
 import { resolveEditorialMood } from "../editor/moodEngine";
 import { deriveSignalsFromEcosystemLenses } from "../onboarding/ecosystemGraph";
@@ -1578,6 +1578,7 @@ export async function compileEditionFromPool(
 
   // Stage 3: <= 1 AI call
   if (apiKey) {
+    beginHouseTrialBuild();
     options?.onProgress?.("AI Managing Editor selecting today's stories…");
   }
   const { selectedBySlug, stage3UsedAi, stage3Error, stage3Provider, stage3Model } =
