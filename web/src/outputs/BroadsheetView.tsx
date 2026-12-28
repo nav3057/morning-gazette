@@ -68,6 +68,7 @@ interface BroadsheetViewProps {
     audio_style: AudioStyle;
   }) => Promise<void>;
   onShuffleDemo?: () => void;
+  shufflesLeft?: number;
   nextDemoLabel?: string;
   onOpenAiKeySetup?: () => void;
   onSaveApiKeyInline?: (key: string) => Promise<void>;
@@ -170,7 +171,8 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   onQuickBuildFromSentences,
   onSaveStyle,
   onShuffleDemo,
-  nextDemoLabel,
+  shufflesLeft,
+  nextDemoLabel: _nextDemoLabel,
   onOpenAiKeySetup,
   onSaveApiKeyInline,
   onChangePoliticsBusiness,
@@ -639,10 +641,16 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   <button
                     type="button"
                     className="btn btn-sm"
-                    title={nextDemoLabel ? `Try another sample reader` : "Randomize reader profile"}
+                    disabled={typeof shufflesLeft === "number" && shufflesLeft <= 0}
+                    title={
+                      typeof shufflesLeft === "number" && shufflesLeft <= 0
+                        ? "All 3 sample shuffles used"
+                        : "Randomize reader profile"
+                    }
                     onClick={onShuffleDemo}
                   >
                     🎲 Randomize Reader
+                    {typeof shufflesLeft === "number" ? ` (${shufflesLeft} left)` : ""}
                   </button>
                 )}
                 <button
@@ -741,9 +749,11 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                           <button
                             type="button"
                             className="btn btn-sm"
+                            disabled={typeof shufflesLeft === "number" && shufflesLeft <= 0}
                             onClick={onShuffleDemo}
                           >
                             🎲 Randomize Reader
+                            {typeof shufflesLeft === "number" ? ` (${shufflesLeft} left)` : ""}
                           </button>
                         )}
                       </div>

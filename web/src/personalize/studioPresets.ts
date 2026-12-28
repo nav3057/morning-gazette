@@ -23,6 +23,8 @@ export interface DemoOption {
   employer?: string;
   tenure?: number;
   undergrad?: string;
+  alma_mater?: string[];
+  stakes?: string;
   cities?: string[];
   roots_country?: string;
   favorites?: string[];

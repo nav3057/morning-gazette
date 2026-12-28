@@ -40,6 +40,10 @@ import { parseAiContextResponse } from "./onboarding/aiContextPrompt";
 import { FirstRunLanding } from "./onboarding/FirstRunLanding";
 import { QuickPersonalizeSheet } from "./onboarding/QuickPersonalizeSheet";
 import {
+  MAX_SAMPLE_SHUFFLES,
+  SampleLandingOverlay,
+} from "./onboarding/SampleLandingOverlay";
+import {
   fuseBlueprintsCumulatively,
   type FusedSignalSummary,
 } from "./onboarding/dossierFusion";
@@ -199,6 +203,23 @@ export const App: React.FC = () => {
   const [showStudio, setShowStudio] = useState<boolean>(false);
   const [studioTab, setStudioTab] = useState<StudioTab>("start");
   const [activeDemoIndex, setActiveDemoIndex] = useState<number>(0);
+  const [sampleOverlayMode, setSampleOverlayMode] = useState<"select" | "reveal" | null>(null);
+  const [sampleRevealFast, setSampleRevealFast] = useState<boolean>(false);
+  const [sampleShufflesLeft, setSampleShufflesLeft] = useState<number>(() => {
+    try {
+      const saved =
+        typeof window !== "undefined"
+          ? window.sessionStorage?.getItem("mg_sample_shuffles_left")
+          : null;
+      if (saved !== null) {
+        const n = Number(saved);
+        if (!Number.isNaN(n) && n >= 0 && n <= MAX_SAMPLE_SHUFFLES) return n;
+      }
+    } catch {
+      // ignore sessionStorage restrictions
+    }
+    return MAX_SAMPLE_SHUFFLES;
+  });
   const [quickPersonalizeOpen, setQuickPersonalizeOpen] = useState<boolean>(false);
   const [historyPreview, setHistoryPreview] = useState<HistoryAnalysisResult | null>(null);
   const [signalSummary, setSignalSummary] = useState<FusedSignalSummary>({
@@ -463,17 +484,33 @@ export const App: React.FC = () => {
           return;
         }
 
-        // Paper-first landing: first-time visitors see today's real front page immediately (0–5s)
-        const initialDemo = FALLBACK_DEMOS[0];
+        // First-time visitor landing: load 10-profile manifest, pick a random persona, pre-fetch it,
+        // and present the Option B Landing Profile Selector (with 3-shuffle cap + Red-Pencil reveal).
+        let demoList: DemoOption[] = FALLBACK_DEMOS;
+        try {
+          const idxResp = await fetch("./demos/index.json");
+          if (idxResp.ok) {
+            const idxData = (await idxResp.json()) as { demos?: DemoOption[] };
+            if (idxData?.demos?.length) {
+              demoList = idxData.demos;
+              setDemos(demoList);
+            }
+          }
+        } catch {
+          // keep FALLBACK_DEMOS
+        }
+        const randIdx = Math.floor(Math.random() * demoList.length);
+        const initialDemo = demoList[randIdx] || demoList[0];
         if (initialDemo) {
+          setActiveDemoIndex(randIdx);
           try {
             const resp = await fetch(initialDemo.file);
             if (resp.ok) {
               const demoEdition = (await resp.json()) as Edition;
               demoCacheRef.current[initialDemo.id] = demoEdition;
-              setActiveDemoIndex(0);
               setEdition(demoEdition);
               setShowStudio(false);
+              setSampleOverlayMode("select");
             }
           } catch {
             // If offline and demo fails, fall through gracefully to FirstRunLanding
@@ -487,13 +524,6 @@ export const App: React.FC = () => {
         }
       }
     })();
-
-    fetch("./demos/index.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { demos?: DemoOption[] } | null) => {
-        if (data?.demos?.length) setDemos(data.demos);
-      })
-      .catch(() => {});
   }, []);
 
   // Also listen for live hashchange so Chrome Extension handoff works on an already-open tab!
@@ -613,8 +643,35 @@ export const App: React.FC = () => {
     }
   };
 
+  const decrementSampleShuffle = (): number => {
+    const next = Math.max(0, sampleShufflesLeft - 1);
+    setSampleShufflesLeft(next);
+    try {
+      window.sessionStorage?.setItem("mg_sample_shuffles_left", String(next));
+    } catch {
+      // ignore
+    }
+    return next;
+  };
+
+  const handleRandomizeOnLanding = async () => {
+    if (demos.length === 0 || sampleShufflesLeft <= 0) return;
+    decrementSampleShuffle();
+    let nextIdx = (activeDemoIndex + 1) % demos.length;
+    if (demos.length > 2) {
+      const candidates = demos.map((_, i) => i).filter((i) => i !== activeDemoIndex);
+      nextIdx = candidates[Math.floor(Math.random() * candidates.length)];
+    }
+    setActiveDemoIndex(nextIdx);
+    const chosen = demos[nextIdx];
+    if (chosen) {
+      await handleOpenDemo(chosen);
+    }
+  };
+
   const handleShuffleDemo = async () => {
-    if (demos.length === 0) return;
+    if (demos.length === 0 || sampleShufflesLeft <= 0) return;
+    decrementSampleShuffle();
     let nextIdx = (activeDemoIndex + 1) % demos.length;
     if (demos.length > 2) {
       const candidates = demos.map((_, i) => i).filter((i) => i !== activeDemoIndex);
@@ -622,6 +679,8 @@ export const App: React.FC = () => {
     }
     setActiveDemoIndex(nextIdx);
     await handleOpenDemo(demos[nextIdx]);
+    setSampleRevealFast(true);
+    setSampleOverlayMode("reveal");
     try {
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
@@ -1274,8 +1333,43 @@ export const App: React.FC = () => {
   }
 
   if (!showStudio && edition) {
+    const activeSampleDemo = demos[activeDemoIndex] || demos[0];
+    if (sampleOverlayMode === "select" && edition.is_demo && activeSampleDemo) {
+      return (
+        <SampleLandingOverlay
+          mode="select"
+          demo={activeSampleDemo}
+          edition={edition}
+          totalDemos={demos.length}
+          shufflesLeft={sampleShufflesLeft}
+          onRandomize={() => void handleRandomizeOnLanding()}
+          onStartReveal={() => {
+            setSampleRevealFast(false);
+            setSampleOverlayMode("reveal");
+          }}
+          onEnterPaper={() => setSampleOverlayMode(null)}
+          onSkipToPersonalSetup={() => {
+            setSampleOverlayMode(null);
+            setQuickPersonalizeOpen(true);
+          }}
+        />
+      );
+    }
     return (
       <div className="app-shell">
+        {sampleOverlayMode === "reveal" && edition.is_demo && activeSampleDemo && (
+          <SampleLandingOverlay
+            mode="reveal"
+            demo={activeSampleDemo}
+            edition={edition}
+            totalDemos={demos.length}
+            shufflesLeft={sampleShufflesLeft}
+            fast={sampleRevealFast}
+            onRandomize={() => void handleShuffleDemo()}
+            onStartReveal={() => setSampleOverlayMode("reveal")}
+            onEnterPaper={() => setSampleOverlayMode(null)}
+          />
+        )}
         {statusMsg && (
           <div className="no-print main-container" style={{ paddingBottom: 0 }}>
             <div
@@ -1317,6 +1411,7 @@ export const App: React.FC = () => {
           onQuickBuildFromSentences={handleQuickBuildFromSentences}
           onSaveStyle={handleSaveStyle}
           onShuffleDemo={demos.length > 1 ? handleShuffleDemo : undefined}
+          shufflesLeft={sampleShufflesLeft}
           nextDemoLabel={
             demos.length > 1 ? demos[(activeDemoIndex + 1) % demos.length]?.title : undefined
           }

@@ -268,6 +268,14 @@ def _select_sections_for_persona(
     items = pool.get("items") or []
     podcasts = pool.get("podcasts") or []
     boost_kws = [k.lower() for k in persona.get("boost", [])]
+    home_terms = [
+        t.strip().lower()
+        for t in [
+            persona.get("roots_country") or "",
+            *(c.split(",")[0] for c in (persona.get("cities") or [])[1:]),
+        ]
+        if t and len(t.strip()) >= 3
+    ]
     research_pct = float(persona.get("research_pct", 0.15))
     max_papers_per_sec = 2 if research_pct >= 0.22 else (1 if research_pct >= 12 / 100 else 0)
     used_urls: set[str] = set()
@@ -314,7 +322,8 @@ def _select_sections_for_persona(
                 continue
 
             boost_hits = sum(1 for kw in boost_kws if _kw_match(hay, kw))
-            topic_hits = sum(1 for kw in sec_terms if _kw_match(hay, kw))
+            home_hits = sum(1 for kw in home_terms if _kw_match(hay, kw))
+            topic_hits = sum(1 for kw in sec_terms if _kw_match(hay, kw)) + home_hits
             # Require positive topic overlap so zero-relevance filler never enters
             if topic_hits == 0:
                 continue
@@ -329,7 +338,7 @@ def _select_sections_for_persona(
             freshness_w = max(0.0, 2.2 - (age_d / max(max_age, 1.0)) * 2.0)
             snip_words = len(clean_snip.split())
             depth_w = 1.6 if snip_words >= 70 else (0.8 if snip_words >= 30 else (-1.2 if corrob == 0 else 0.4))
-            score = tier_w + boost_hits * 1.8 + min(topic_hits, 4) * 0.6 + min(corrob, 3) * 0.7 + paper_w + depth_w + freshness_w
+            score = tier_w + boost_hits * 1.8 + home_hits * 2.2 + min(topic_hits, 4) * 0.6 + min(corrob, 3) * 0.7 + paper_w + depth_w + freshness_w
             it_copy = dict(it)
             it_copy["snippet"] = clean_snip
             cands.append((score, it_copy, boost_hits + topic_hits))
@@ -713,23 +722,30 @@ def build_persona_demo_edition(
             f"{q['symbol']} {q['price']} ({q['change_pct']})" for q in stock_quotes[:6]
         )
 
-        front_prompt = f"""You are Editor-in-Chief of The Morning Gazette ({date_display}) writing PAGE 1 for {persona['readerName']}.
-Reader background & world: {ctx_line}
+        alma_line = ", ".join(persona.get("alma_mater") or [])
+        stakes_line = persona.get("stakes") or ""
+        home_country = persona.get("roots_country") or ""
+        home_cities = ", ".join(persona.get("cities") or [])
+        front_prompt = f"""You are {persona['readerName']}'s personal Chief Editor — their sharp, trusted virtual counterpart who has already read 1,000 articles overnight so they don't have to ({date_display}).
+Reader profile: {ctx_line}
+Current city & ties: {home_cities} | Home country / roots: {home_country or 'Not specified'}
+Alma mater / academic ties: {alma_line or 'Not specified'}
+Real-world stakes (company, role, pay/equity, personal finances, laws): {stakes_line or 'Career & industry trajectory'}
 Watchlist tape: {markets_line or 'Not specified'}
 Sections:
 {json.dumps(front_inputs, ensure_ascii=False)}
 
-Write an intense, cohesive 255-300 word 3-paragraph FRONT PAGE EDITORIAL — written as ONE interconnected story of the last 24 hours tailored to {persona['readerName']}'s world:
-- VOICE & POV RULE: Write as a seasoned editorial board that shares the reader's exact intellectual background and dual-geography sensibility — strictly in authoritative THIRD-PERSON journalism (like The Economist). NEVER use first-person pronouns ("I", "my roots", "my career", "our") and NEVER break the fourth wall with meta-talk ("given your roots in…").
-- Paragraph 1 (85-100 words): Lead tension at the intersection of their core field, markets/economics, and policy reality, with inline [[slug:index]] citations.
-- Paragraph 2 (85-100 words): Cross-section weave linking technology/research/industry breakthroughs with geopolitics, macro, or global shifts, with inline [[slug:index]] citations.
-- Paragraph 3 (80-95 words): Dual-geography pulse (connecting both cities/regions naturally), personal curiosity or outside-bubble lens, and the unifying thread for the day, with inline [[slug:index]] citations.
-- CITATION RULE: Use STRICT double-bracket tokens like [[{sections[0]['slug']}:1]] — NEVER curly braces like `slug {{1}}` or single brackets. Cite 6-9 articles naturally.
+Write an authoritative, publication-grade 220–280 word 3-paragraph FRONT PAGE EDITORIAL following a strict **75% analytical synthesis → 25% personal lens** arc:
+- VOICE & TONE: Poised, introspective, Economist/Financial Times-caliber journalism — intelligent, measured, and clear-eyed. Zero generic filler, zero grammatical mistakes, every sentence earning its place.
+- HIDDEN-DOT INFERENCE & HOME-COUNTRY BRIDGE: Do NOT merely summarize isolated headlines. Infer the **non-obvious second-order connections** across the last 24 hours of feeds — e.g., how national legislation (CHIPS Act, tariffs, central-bank moves, energy or healthcare policy) ripples into their industry, their personal interests, AND the political/economic/societal corridor between their current country and their **home country ({home_country or 'roots'})**. Always ground every claim strictly in the provided sections (never invent facts).
+- FIRST 75% (Paragraphs 1 & 2 — ~170–210 words): Connect today's biggest stories to each other across {persona['readerName']}'s sector, national politics, geopolitics, home-country corridor ({home_country or 'international ties'}), and societal implications. Keep it deeply analytical and introspective, with inline [[slug:index]] citations.
+- FINAL 25% (Paragraph 3 — ~60–75 words): Pivot smoothly to the **personal layer** — translating those hidden connections into what they mean for {persona['readerName']}'s own role, compensation/equity trajectory, primary city, and home-country/alma-mater ties as they begin the day, with inline [[slug:index]] citations.
+- CITATION RULE: Use STRICT double-bracket tokens like [[{sections[0]['slug']}:1]] — NEVER curly braces or single brackets. Cite 5–8 articles naturally. Never invent facts not in the provided sections.
 
 Return ONLY valid JSON:
 {{
-  "front_headline": "Bold 6-10 word front-page headline",
-  "front_paragraphs": ["Para 1", "Para 2", "Para 3"]
+  "front_headline": "Sharp 6-10 word front-page headline with a clear personal hook",
+  "front_paragraphs": ["Para 1 (75-95 words)", "Para 2 (75-95 words)", "Para 3 (70-90 words)"]
 }}"""
 
     # Build de-duplicated fallback front editorial citing stories by [[slug:index]] without repeating full headlines
@@ -894,6 +910,8 @@ def main(argv: list[str] | None = None) -> int:
                 "employer": persona.get("employer", ""),
                 "tenure": persona.get("tenure"),
                 "undergrad": persona.get("undergrad", ""),
+                "alma_mater": persona.get("alma_mater", []),
+                "stakes": persona.get("stakes", ""),
                 "cities": persona.get("cities", []),
                 "roots_country": persona.get("roots_country", ""),
                 "favorites": persona.get("favorites", []),
