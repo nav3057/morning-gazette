@@ -6,7 +6,7 @@ import {
 import { inferBlueprintFromText, inferCareerTimeline } from "../onboarding/resumePdf";
 import { fuseBlueprintsCumulatively } from "../onboarding/dossierFusion";
 import { compileEditionFromPool, stage2ScoreFinalists } from "../engine/pipeline";
-import { detectAiProvider, sanitizeApiKey } from "../engine/geminiClient";
+import { detectAiProvider, normalizeHouseProxyUrl, sanitizeApiKey } from "../engine/geminiClient";
 import { getNextEditionSchedule } from "../outputs/FiniteEditionFooter";
 import { compileMorningAudioScript } from "../outputs/audioPlayer";
 import { resolveEditorialMood } from "../editor/moodEngine";
@@ -293,6 +293,11 @@ describe("Mood Engine, Free Multi-Provider Keys & Live Market Quotes", () => {
     expect(detectAiProvider("gsk_FakeGroqKey123456")).toBe("groq");
     expect(detectAiProvider("sk-or-v1-FakeOpenRouterKey")).toBe("openrouter");
     expect(sanitizeApiKey("  AQ.Fake\nKey\t123  ")).toBe("AQ.FakeKey123");
+    expect(
+      normalizeHouseProxyUrl(
+        "[https://morning-gazette-ai-proxy.morning-gazette.workers.dev](https://morning-gazette-ai-proxy.morning-gazette.workers.dev)/"
+      )
+    ).toBe("https://morning-gazette-ai-proxy.morning-gazette.workers.dev");
   });
 
   it("uses 2x daily Morning/Evening schedule and grammatically clean audio greeting", () => {

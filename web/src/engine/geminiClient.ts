@@ -102,11 +102,21 @@ export type AiProviderId = "gemini" | "groq" | "openrouter" | "house_proxy";
 
 export const HOUSE_PROXY_SENTINEL = "__HOUSE_TRIAL__";
 
+export function normalizeHouseProxyUrl(rawValue?: string): string {
+  const raw = (rawValue || "").trim();
+  if (!raw) return "";
+  // Defensively unwrap Markdown links like [https://...](https://...), quotes, or angle brackets
+  const mdMatch = raw.match(/\((https?:\/\/[^\s)]+)\)/i);
+  const directMatch = raw.match(/https?:\/\/[^\s\]\)"'<>]+/i);
+  const extracted = mdMatch?.[1] || directMatch?.[0] || "";
+  return extracted.replace(/\/+$/, "");
+}
+
 export function getHouseProxyUrl(): string {
   const raw =
     ((import.meta as unknown as { env?: Record<string, string | undefined> }).env
-      ?.VITE_HOUSE_AI_PROXY_URL || "").trim();
-  return raw.replace(/\/+$/, "");
+      ?.VITE_HOUSE_AI_PROXY_URL || "");
+  return normalizeHouseProxyUrl(raw);
 }
 
 export function hasEffectiveAiAccess(apiKey?: string): boolean {
