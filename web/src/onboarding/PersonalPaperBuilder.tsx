@@ -14,6 +14,8 @@ import { AI_CONTEXT_PROMPT, parseAiContextResponse } from "./aiContextPrompt";
 import { fuseBlueprintsCumulatively } from "./dossierFusion";
 import {
   getProviderDisplayName,
+  hasEffectiveAiAccess,
+  resolveEffectiveApiKey,
   sanitizeApiKey,
   testAiApiKey,
   type ApiKeyTestResult,
@@ -312,13 +314,15 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
 
     setBuilding(true);
     try {
+      const effectiveAiKey = resolveEffectiveApiKey(apiKey);
+      const canRefine = hasEffectiveAiAccess(apiKey);
       let fused: Blueprint | null = null;
 
       if (pdfText.trim()) {
         const { blueprint: pdfBp } = await buildBlueprintFromResumeOrBio(pdfText, {
           catalog,
-          apiKey: apiKey || undefined,
-          refineWithGemini: false,
+          apiKey: effectiveAiKey || undefined,
+          refineWithGemini: canRefine && !aiText.trim() && !combinedBio,
         });
         fused = pdfBp;
       }
@@ -330,8 +334,8 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
           (
             await buildBlueprintFromResumeOrBio(aiText, {
               catalog,
-              apiKey: apiKey || undefined,
-              refineWithGemini: false,
+              apiKey: effectiveAiKey || undefined,
+              refineWithGemini: canRefine && !combinedBio,
             })
           ).blueprint;
         fused = fused ? fuseBlueprintsCumulatively(fused, aiBp) : aiBp;
@@ -340,8 +344,8 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
       if (combinedBio) {
         const { blueprint: bioBp } = await buildBlueprintFromResumeOrBio(combinedBio, {
           catalog,
-          apiKey: apiKey || undefined,
-          refineWithGemini: false,
+          apiKey: effectiveAiKey || undefined,
+          refineWithGemini: canRefine,
         });
         fused = fused ? fuseBlueprintsCumulatively(fused, bioBp) : bioBp;
       }

@@ -288,6 +288,35 @@ function poolItemToCandidate(item: PoolItem, idx: number): CandidateItem {
   };
 }
 
+const PROMO_BOILERPLATE_PATTERNS = [
+  /(?:^|\s)prioritize\s+quanta(?:\s+magazine)?\s+on\s+google[^.!?]*[.!?]?/gi,
+  /(?:^|\s)make\s+quanta(?:\s+magazine)?\s+a\s+preferred\s+source[^.!?]*[.!?]?/gi,
+  /(?:^|\s)subscribe\s+to\s+our\s+newsletter(?:s)?[^.!?]*[.!?]?/gi,
+  /(?:^|\s)sign\s+up\s+for\s+(?:our|the)\s+(?:daily|weekly|free)?\s*newsletter[^.!?]*[.!?]?/gi,
+  /(?:^|\s)follow\s+us\s+on\s+google\s+news[^.!?]*[.!?]?/gi,
+  /(?:^|\s)support\s+independent\s+journalism[^.!?]*[.!?]?/gi,
+  /(?:^|\s)the\s+post\s+[^.!?]{3,100}\s+appeared\s+first\s+on\s+[^.!?]+[.!?]?/gi,
+];
+
+const IRRELEVANT_ITEM_RE =
+  /\b(?:ski\s+resort|horoscope|astrology|red\s+carpet|celebrity\s+gossip|promo\s+code|coupon\s+code|gift\s+guide|wordle\s+hint|crossword\s+clue|lottery\s+numbers|recipe\s+of\s+the\s+day)\b/i;
+
+function stripPromoBoilerplate(text: string): { cleaned: string; purelyPromo: boolean } {
+  const raw = (text || "").replace(/\s+/g, " ").trim();
+  if (!raw) return { cleaned: "", purelyPromo: false };
+  let cleaned = raw;
+  let matched = false;
+  for (const pat of PROMO_BOILERPLATE_PATTERNS) {
+    const next = cleaned.replace(pat, " ");
+    if (next !== cleaned) {
+      matched = true;
+      cleaned = next;
+    }
+  }
+  cleaned = cleaned.replace(/\s+/g, " ").replace(/^[\s\-–—|]+|[\s\-–—|]+$/g, "");
+  return { cleaned, purelyPromo: matched && cleaned.split(/\s+/).filter(Boolean).length < 6 };
+}
+
 export function stage1HygieneAndCluster(
   rawItems: CandidateItem[],
   options: {
@@ -304,21 +333,35 @@ export function stage1HygieneAndCluster(
   const mutedEntityList = (options.muteEntities || []).map((e) => e.trim().toLowerCase()).filter(Boolean);
   const globalTokens = options.globalPickedTokens ?? [];
 
-  const filtered = rawItems.filter((item) => {
-    if (mutedSrcSet.has(item.source.trim().toLowerCase())) return false;
-    const hay = `${item.title} ${item.snippet}`.toLowerCase();
-    if (mutedEntityList.some((m) => hay.includes(m))) return false;
+  const filterWithWindow = (newsMaxHours: number) =>
+    rawItems
+      .map((item) => {
+        const { cleaned, purelyPromo } = stripPromoBoilerplate(item.snippet || "");
+        return { item: { ...item, snippet: cleaned }, purelyPromo };
+      })
+      .filter(({ item, purelyPromo }) => {
+        if (purelyPromo) return false;
+        if (mutedSrcSet.has(item.source.trim().toLowerCase())) return false;
+        const hay = `${item.title} ${item.snippet}`.toLowerCase();
+        if (IRRELEVANT_ITEM_RE.test(hay)) return false;
+        if (mutedEntityList.some((m) => hay.includes(m))) return false;
 
-    const maxAgeHours = item.content_type === "article" ? 7 * 24 : 14 * 24;
-    const ageH = ageHoursFromIso(item.published_at, refMs);
-    if (item.published_at && ageH > maxAgeHours) return false;
+        const maxAgeHours = item.content_type === "article" ? newsMaxHours : 14 * 24;
+        const ageH = ageHoursFromIso(item.published_at, refMs);
+        if (item.published_at && ageH > maxAgeHours) return false;
 
-    const key = normalizeArticleKey(item.url, item.title);
-    const tKey = `t:${item.title.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 64)}`;
-    return !seenKeys.has(key) && !seenKeys.has(tKey);
-  });
+        const key = normalizeArticleKey(item.url, item.title);
+        const tKey = `t:${item.title.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 64)}`;
+        return !seenKeys.has(key) && !seenKeys.has(tKey);
+      })
+      .map(({ item }) => item);
 
-  const working = filtered.length > 0 ? filtered : rawItems.filter((i) => !mutedSrcSet.has(i.source.toLowerCase()));
+  // Prefer strict 72h freshness for news (matching daily edition & sample rules); relax to 7d only if <3 items
+  let filtered = filterWithWindow(3 * 24);
+  if (filtered.length < 3) {
+    filtered = filterWithWindow(7 * 24);
+  }
+  const working = filtered;
 
   const clusters: Array<{ tokens: Set<string>; item: CandidateItem }> = [];
   for (const item of working) {
@@ -1718,12 +1761,10 @@ export async function compileEditionFromPool(
   };
   const toneGuide = toneInstructionMap[blueprint.editorial.tone] || toneInstructionMap.economist_sharp;
 
-  // Stage 4: <= 2 section batch calls + <= 1 front editorial call (total <= 4 calls with Stage 3)
+  // Stage 4: max 2 sections per batch (16K output budget + split-retry, matching Layer 1 depth)
   let stage4Enhanced = false;
   if (apiKey && editionSections.some((s) => s.articles.length > 0)) {
     const newsSecs = editionSections.filter((s) => s.articles.length > 0);
-    const mid = Math.ceil(newsSecs.length / 2);
-    const batches = [newsSecs.slice(0, mid), newsSecs.slice(mid)].filter((b) => b.length > 0);
 
     const runStage4Batch = async (batch: EditionSection[]): Promise<void> => {
       const batchPayload = batch.map((s) => ({
@@ -1844,7 +1885,7 @@ Return ONLY valid JSON:
               }>;
             }
           >;
-        }>(apiKey, prompt);
+        }>(apiKey, prompt, { maxOutputTokens: 16384, timeoutMs: 55_000 });
         const resp = respMeta.data;
         llmProvider = respMeta.providerLabel;
         llmModel = respMeta.model;
@@ -1907,8 +1948,8 @@ Return ONLY valid JSON:
           for (const art of sec.articles) {
             const ua = byIdx.get(art.index);
             if (!ua) continue;
-            if (ua.box_headline) art.box_headline = clipWords(ua.box_headline, 11);
-            if (ua.box_hook) art.short_hook = clipWords(ua.box_hook, 24);
+            if (ua.box_headline) art.box_headline = cleanNonTruncatedHeadline(ua.box_headline) || ua.box_headline.trim();
+            if (ua.box_hook) art.short_hook = ua.box_hook.replace(/\s*(\.\.\.|…)+$/, "").trim();
             if (art.content_type === "podcast_brief") {
               if (ua.podcast_brief && art.podcast_brief) {
                 const upb = ua.podcast_brief;
@@ -1944,20 +1985,32 @@ Return ONLY valid JSON:
             }
           }
         }
-        // Automatically recover any section omitted by the LLM if call budget allows (keeps total <= 4)
-        if (missingSections.length > 0 && missingSections.length < batch.length && llmCalls < 3) {
+        // Automatically recover any section omitted by the LLM
+        if (missingSections.length > 0 && missingSections.length < batch.length) {
           await runStage4Batch(missingSections);
         }
       } catch (err) {
+        // Mirror Layer 1 resilience: split failed multi-section batch into smaller calls so no section stays raw
+        if (batch.length > 1) {
+          const splitAt = Math.ceil(batch.length / 2);
+          await Promise.all([
+            runStage4Batch(batch.slice(0, splitAt)),
+            runStage4Batch(batch.slice(splitAt)),
+          ]);
+          return;
+        }
         if (!firstLlmError) firstLlmError = formatFriendlyAiError(err, apiKey);
       }
     };
 
-    const maxStage4Batches = Math.max(0, 3 - llmCalls);
-    const batchesToRun = batches.slice(0, maxStage4Batches);
-    if (batchesToRun.length > 0) {
+    // Process at most 2 sections per Stage 4 call (matching Layer 1 depth & preventing JSON truncation)
+    const twoSecBatches: EditionSection[][] = [];
+    for (let i = 0; i < newsSecs.length; i += 2) {
+      twoSecBatches.push(newsSecs.slice(i, i + 2));
+    }
+    if (twoSecBatches.length > 0) {
       options?.onProgress?.("AI Editor synthesizing section briefs in parallel…");
-      await Promise.all(batchesToRun.map((batch) => runStage4Batch(batch)));
+      await Promise.all(twoSecBatches.map((batch) => runStage4Batch(batch)));
     }
   }
 
