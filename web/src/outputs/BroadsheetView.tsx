@@ -18,6 +18,7 @@ import { resolveCitations } from "../engine/pipeline";
 import {
   detectAiProvider,
   getProviderDisplayName,
+  hasEffectiveAiAccess,
   testAiApiKey,
   type ApiKeyTestResult,
 } from "../engine/geminiClient";
@@ -57,7 +58,15 @@ interface BroadsheetViewProps {
   demos?: DemoOption[];
   activeDemoId?: string;
   onSelectDemo?: (demo: DemoOption) => void;
-  onQuickBuildFromSentences?: (sentences: string) => Promise<void>;
+  onQuickBuildFromSentences?: (
+    sentences: string,
+    stylePrefs?: { tone?: EditorialTone; theme?: ThemeMode; audio_style?: AudioStyle }
+  ) => Promise<void>;
+  onSaveStyle?: (stylePrefs: {
+    tone: EditorialTone;
+    theme: ThemeMode;
+    audio_style: AudioStyle;
+  }) => Promise<void>;
   onShuffleDemo?: () => void;
   nextDemoLabel?: string;
   onOpenAiKeySetup?: () => void;
@@ -159,6 +168,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   activeDemoId,
   onSelectDemo,
   onQuickBuildFromSentences,
+  onSaveStyle,
   onShuffleDemo,
   nextDemoLabel,
   onOpenAiKeySetup,
@@ -186,6 +196,12 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   const [visitedSectionSlugs, setVisitedSectionSlugs] = useState<string[]>([]);
   const [twoSentenceDraft, setTwoSentenceDraft] = useState("");
   const [twoSentenceBusy, setTwoSentenceBusy] = useState(false);
+  const [styleTone, setStyleTone] = useState<EditorialTone>(
+    blueprint?.editorial.tone || "economist_sharp"
+  );
+  const [styleTheme, setStyleTheme] = useState<ThemeMode>(theme);
+  const [styleAudio, setStyleAudio] = useState<AudioStyle>(audioStyle);
+  const [styleSavedNotice, setStyleSavedNotice] = useState<string | null>(null);
   const [epubBusy, setEpubBusy] = useState(false);
   const [audioBusy, setAudioBusy] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
@@ -540,14 +556,14 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
             <nav className="nav-actions" aria-label="Newspaper navigation">
               <button
                 type="button"
-                className={`nav-tab ${screen.view === "front" ? "is-active" : ""}`}
+                className={`nav-tab nav-tab-primary ${screen.view === "front" ? "is-active" : ""}`}
                 onClick={() => setScreen({ view: "front" })}
               >
                 Front Page
               </button>
               <button
                 type="button"
-                className={`nav-tab ${screen.view === "hub" ? "is-active" : ""}`}
+                className={`nav-tab nav-tab-primary ${screen.view === "hub" || screen.view === "section" || screen.view === "stories" ? "is-active" : ""}`}
                 onClick={() => setScreen({ view: "hub" })}
               >
                 Sections
@@ -623,10 +639,10 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   <button
                     type="button"
                     className="btn btn-sm"
-                    title={nextDemoLabel ? `Next sample: ${nextDemoLabel}` : "Shuffle sample"}
+                    title={nextDemoLabel ? `Try another sample reader` : "Randomize reader profile"}
                     onClick={onShuffleDemo}
                   >
-                    ↻ Shuffle
+                    🎲 Randomize Reader
                   </button>
                 )}
                 <button
@@ -641,7 +657,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     }
                   }}
                 >
-                  Make Yours in 2 Sentences →
+                  Build &amp; Save Your Paper →
                 </button>
               </div>
             </div>
@@ -698,53 +714,76 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   </div>
                 )}
 
-                {edition.is_demo &&
-                  demos?.find((d) => d.id === (activeDemoId || edition.demo_id))?.summary && (
+                {edition.is_demo && (() => {
+                  const activeDemo = demos?.find((d) => d.id === (activeDemoId || edition.demo_id));
+                  if (!activeDemo) return null;
+                  const primaryCity = activeDemo.cities?.[0] || edition.weather?.location || "";
+                  const tieCity = activeDemo.cities?.[1] || edition.secondary_weather?.location || "";
+                  const tiesText = [tieCity, activeDemo.roots_country]
+                    .filter((v, i, arr) => Boolean(v) && arr.indexOf(v) === i)
+                    .join(" / ");
+                  return (
                     <div className="persona-summary-quote">
-                      <span className="kicker" style={{ marginBottom: 4 }}>
-                        Generated From This 2-Sentence Reader Profile
-                      </span>
-                      <p className="persona-summary-text">
-                        &ldquo;
-                        {
-                          demos.find((d) => d.id === (activeDemoId || edition.demo_id))
-                            ?.summary
-                        }
-                        &rdquo;
-                      </p>
-                    </div>
-                  )}
-
-                {/* 1-Tap Editorial Mood Strip (Understands Time, Weather, Tempo & Energy) */}
-                {!edition.is_demo && onChangeMood && (
-                  <div className="mood-strip">
-                    <div className="mood-strip-top">
-                      <span className="kicker" style={{ margin: 0 }}>
-                        Editor Mood · {edition.mood_label || "Auto"}
-                      </span>
-                      {edition.mood_note && (
-                        <span className="mood-note-text">{edition.mood_note}</span>
-                      )}
-                    </div>
-                    <div className="mood-pills-row">
-                      {MOOD_OPTIONS.map((m) => {
-                        const active = (effectiveBlueprint.editorial.mood || "auto") === m.id;
-                        return (
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 8,
+                          flexWrap: "wrap",
+                          marginBottom: 6,
+                        }}
+                      >
+                        <span className="kicker" style={{ margin: 0 }}>
+                          100% Reader Context · Sample Profile ({demos?.length || 10} Profiles)
+                        </span>
+                        {onShuffleDemo && (
                           <button
-                            key={m.id}
                             type="button"
-                            className={`mood-pill ${active ? "is-active" : ""}`}
-                            title={m.shortDesc}
-                            disabled={isRefreshing}
-                            onClick={() => void onChangeMood(m.id)}
+                            className="btn btn-sm"
+                            onClick={onShuffleDemo}
                           >
-                            <span>{m.icon}</span> {m.label}
+                            🎲 Randomize Reader
                           </button>
-                        );
-                      })}
+                        )}
+                      </div>
+                      <p className="persona-summary-text" style={{ marginBottom: 6 }}>
+                        Edited for <strong>{activeDemo.readerName || edition.reader_name}</strong>
+                        {activeDemo.role ? `, ${activeDemo.role}` : ""}
+                        {activeDemo.field ? ` in ${activeDemo.field}` : ""}
+                        {activeDemo.employer
+                          ? ` (${activeDemo.employer}${activeDemo.tenure ? ` · ${activeDemo.tenure} yrs` : ""})`
+                          : activeDemo.tenure
+                            ? ` (${activeDemo.tenure} yrs experience)`
+                            : ""}
+                        .
+                        {primaryCity ? ` Currently based in ${primaryCity}` : ""}
+                        {tiesText ? ` with ties to ${tiesText}` : ""}
+                        {primaryCity || tiesText ? "." : ""}
+                      </p>
+                      {activeDemo.summary && (
+                        <p className="persona-summary-text" style={{ margin: "0 0 6px 0", fontStyle: "italic" }}>
+                          &ldquo;{activeDemo.summary}&rdquo;
+                        </p>
+                      )}
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
+                        {activeDemo.undergrad && (
+                          <span className="badge">Roots: {activeDemo.undergrad}</span>
+                        )}
+                        {activeDemo.watchlist && activeDemo.watchlist.length > 0 && (
+                          <span className="badge">
+                            Watchlist: {activeDemo.watchlist.slice(0, 5).join(", ")}
+                          </span>
+                        )}
+                        {activeDemo.favorites && activeDemo.favorites.length > 0 && (
+                          <span className="badge">
+                            Interests: {activeDemo.favorites.slice(0, 3).join(" · ")}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 <div className="audio-bar">
                   <div>
@@ -836,43 +875,45 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
 
                 <p className="kicker">Page 1 · Front Editorial Morning Summary</p>
                 {edition.llm_error && (
-                  <div className="api-upgrade-banner api-error-banner">
+                  <div className="api-upgrade-banner api-error-banner" role="status">
                     <div>
-                      <strong>AI Editor Notice:</strong> {edition.llm_error}
+                      <strong>Editorial Desk Notice:</strong> {edition.llm_error}
                     </div>
                     <button
                       type="button"
                       className="btn btn-sm btn-dark"
                       onClick={() => setShowDeskDrawer(true)}
                     >
-                      Update Free Key →
+                      Open Editor&apos;s Desk →
                     </button>
                   </div>
                 )}
-                {!edition.is_demo && !edition.llm_enhanced && !edition.llm_error && (onSaveApiKeyInline || onOpenAiKeySetup) && (
-                  <div className="api-upgrade-banner">
-                    <div>
-                      <strong>Local Key-Free Mode:</strong> Compiled deterministically from the daily
-                      news pool without an AI key. Add a{" "}
-                      <strong>free Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter key</strong>{" "}
-                      at the Editor&apos;s Desk (stored only in browser localStorage) for AI-rewritten
-                      headlines &amp; analysis.
+                {!edition.is_demo &&
+                  !edition.llm_enhanced &&
+                  !edition.llm_error &&
+                  !hasEffectiveAiAccess(apiKey) &&
+                  (onSaveApiKeyInline || onOpenAiKeySetup) && (
+                    <div className="api-upgrade-banner">
+                      <div>
+                        <strong>Local Key-Free Mode:</strong> Compiled locally from today&apos;s
+                        news pool. Add your own Gemini, Groq, or OpenRouter key in the Editor&apos;s
+                        Desk for AI-rewritten headlines &amp; analysis.
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-dark"
+                        onClick={() => setShowDeskDrawer(true)}
+                      >
+                        Editor&apos;s Desk →
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-dark"
-                      onClick={() => setShowDeskDrawer(true)}
-                    >
-                      Editor&apos;s Desk →
-                    </button>
-                  </div>
-                )}
+                  )}
                 <div className="editorial-prose">
                   <h2 className="headline">{edition.editors_brief.headline}</h2>
                   {renderCitedBlock(edition.editors_brief.paragraphs || [])}
                 </div>
 
-                {edition.is_demo && onQuickBuildFromSentences && (
+                {onQuickBuildFromSentences && (
                   <form
                     id="inline-two-sentence-maker"
                     className="inline-two-sentence-box no-print"
@@ -881,7 +922,11 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                       if (!twoSentenceDraft.trim() || twoSentenceBusy) return;
                       setTwoSentenceBusy(true);
                       try {
-                        await onQuickBuildFromSentences(twoSentenceDraft);
+                        await onQuickBuildFromSentences(twoSentenceDraft, {
+                          tone: styleTone,
+                          theme: styleTheme,
+                          audio_style: styleAudio,
+                        });
                         setTwoSentenceDraft("");
                       } finally {
                         setTwoSentenceBusy(false);
@@ -889,10 +934,11 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     }}
                   >
                     <div className="kicker" style={{ marginBottom: 4 }}>
-                      Now Make Yours · Just 2 Sentences
+                      Build &amp; Save Your Own Newspaper
                     </div>
                     <h3 className="inline-two-sentence-title">
-                      Describe yourself in two sentences and watch today&apos;s paper rewrite for you.
+                      Describe your craft, cities &amp; interests in two sentences — and save your
+                      editorial style.
                     </h3>
                     <textarea
                       className="text-input inline-two-sentence-input"
@@ -902,24 +948,105 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                       value={twoSentenceDraft}
                       onChange={(e) => setTwoSentenceDraft(e.target.value)}
                     />
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: 10,
+                        alignItems: "center",
+                        marginBottom: 10,
+                        fontSize: "0.78rem",
+                      }}
+                    >
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <strong>Voice:</strong>
+                        <select
+                          aria-label="Editorial voice"
+                          className="select-input"
+                          style={{ width: "auto", padding: "3px 6px", fontSize: "0.76rem" }}
+                          value={styleTone}
+                          onChange={(e) => setStyleTone(e.target.value as EditorialTone)}
+                        >
+                          <option value="economist_sharp">Economist Sharp</option>
+                          <option value="blunt_bullets">Blunt Bullets</option>
+                          <option value="cozy_warm">Cozy Warm</option>
+                          <option value="academic_rigorous">Academic Rigorous</option>
+                        </select>
+                      </label>
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <strong>Look:</strong>
+                        <select
+                          aria-label="Newspaper theme"
+                          className="select-input"
+                          style={{ width: "auto", padding: "3px 6px", fontSize: "0.76rem" }}
+                          value={styleTheme}
+                          onChange={(e) => {
+                            const next = e.target.value as ThemeMode;
+                            setStyleTheme(next);
+                            onThemeChange(next);
+                          }}
+                        >
+                          <option value="broadsheet">Broadsheet</option>
+                          <option value="modern">Modern</option>
+                          <option value="eink_bw">E-Ink B&amp;W</option>
+                        </select>
+                      </label>
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <strong>Audio:</strong>
+                        <select
+                          aria-label="Audio style"
+                          className="select-input"
+                          style={{ width: "auto", padding: "3px 6px", fontSize: "0.76rem" }}
+                          value={styleAudio}
+                          onChange={(e) => setStyleAudio(e.target.value as AudioStyle)}
+                        >
+                          <option value="executive_5m">Executive</option>
+                          <option value="deep_dive_10m">Deep Dive</option>
+                          <option value="cozy_5m">Cozy</option>
+                        </select>
+                      </label>
+                    </div>
                     <div className="inline-two-sentence-actions">
                       <button
                         type="submit"
                         className="btn btn-dark"
                         disabled={twoSentenceBusy || isRefreshing || !twoSentenceDraft.trim()}
                       >
-                        {twoSentenceBusy ? "Printing your edition…" : "Print My Personal Paper →"}
+                        {twoSentenceBusy ? "Printing your edition…" : "Build & Save My Paper →"}
                       </button>
+                      {onSaveStyle && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={isRefreshing}
+                          onClick={async () => {
+                            await onSaveStyle({
+                              tone: styleTone,
+                              theme: styleTheme,
+                              audio_style: styleAudio,
+                            });
+                            setStyleSavedNotice("✓ Style saved to this browser.");
+                            window.setTimeout(() => setStyleSavedNotice(null), 3000);
+                          }}
+                        >
+                          Save Your Style
+                        </button>
+                      )}
                       {onStartPersonalOnboarding && (
                         <button
                           type="button"
                           className="btn btn-sm"
                           onClick={onStartPersonalOnboarding}
                         >
-                          Or use AI Prompt / Resume PDF →
+                          Full Setup / Resume PDF →
                         </button>
                       )}
                     </div>
+                    {styleSavedNotice && (
+                      <div style={{ marginTop: 6, fontSize: "0.78rem", fontWeight: 600 }}>
+                        {styleSavedNotice}
+                      </div>
+                    )}
                   </form>
                 )}
 
@@ -1003,6 +1130,39 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                         </button>
                       );
                     })}
+                  </div>
+                </section>
+              )}
+
+              {/* Editor Mood Strip placed at the bottom of the Front Page feed */}
+              {!edition.is_demo && onChangeMood && (
+                <section className="paper-box no-print" style={{ marginTop: 14 }}>
+                  <div className="mood-strip" style={{ margin: 0 }}>
+                    <div className="mood-strip-top">
+                      <span className="kicker" style={{ margin: 0 }}>
+                        Editor Mood · {edition.mood_label || "Auto"}
+                      </span>
+                      {edition.mood_note && (
+                        <span className="mood-note-text">{edition.mood_note}</span>
+                      )}
+                    </div>
+                    <div className="mood-pills-row">
+                      {MOOD_OPTIONS.map((m) => {
+                        const active = (effectiveBlueprint.editorial.mood || "auto") === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            className={`mood-pill ${active ? "is-active" : ""}`}
+                            title={m.shortDesc}
+                            disabled={isRefreshing}
+                            onClick={() => void onChangeMood(m.id)}
+                          >
+                            <span>{m.icon}</span> {m.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </section>
               )}

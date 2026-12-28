@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createDefaultBlueprint,
+  type AudioStyle,
   type Blueprint,
   type Edition,
   type EditionArticle,
   type EditionSection,
   type EditorialMood,
+  type EditorialTone,
   type PoliticsBusinessBias,
   type SectionEmphasis,
   type SourcesCatalog,
@@ -613,7 +615,11 @@ export const App: React.FC = () => {
 
   const handleShuffleDemo = async () => {
     if (demos.length === 0) return;
-    const nextIdx = (activeDemoIndex + 1) % demos.length;
+    let nextIdx = (activeDemoIndex + 1) % demos.length;
+    if (demos.length > 2) {
+      const candidates = demos.map((_, i) => i).filter((i) => i !== activeDemoIndex);
+      nextIdx = candidates[Math.floor(Math.random() * candidates.length)];
+    }
     setActiveDemoIndex(nextIdx);
     await handleOpenDemo(demos[nextIdx]);
     try {
@@ -704,7 +710,10 @@ export const App: React.FC = () => {
     return built;
   };
 
-  const handleQuickBuildFromSentences = async (sentences: string): Promise<void> => {
+  const handleQuickBuildFromSentences = async (
+    sentences: string,
+    stylePrefs?: { tone?: EditorialTone; theme?: ThemeMode; audio_style?: AudioStyle }
+  ): Promise<void> => {
     const trimmed = sentences.trim();
     if (!trimmed) return;
     const { blueprint: built } = await buildBlueprintFromResumeOrBio(trimmed, {
@@ -712,7 +721,37 @@ export const App: React.FC = () => {
       apiKey: apiKey || undefined,
       refineWithGemini: refineWithAi && Boolean(apiKey),
     });
+    if (stylePrefs) {
+      if (stylePrefs.tone) built.editorial.tone = stylePrefs.tone;
+      if (stylePrefs.theme) built.presentation.theme = stylePrefs.theme;
+      if (stylePrefs.audio_style) built.presentation.audio_style = stylePrefs.audio_style;
+    }
     await compileWithBlueprint(built, true, Boolean(blueprint));
+  };
+
+  const handleSaveStyle = async (stylePrefs: {
+    tone: EditorialTone;
+    theme: ThemeMode;
+    audio_style: AudioStyle;
+  }): Promise<void> => {
+    setTheme(stylePrefs.theme);
+    await setSetting("active_theme", stylePrefs.theme);
+    const base = blueprint || createDefaultBlueprint();
+    const updated: Blueprint = {
+      ...base,
+      editorial: { ...base.editorial, tone: stylePrefs.tone },
+      presentation: {
+        ...base.presentation,
+        theme: stylePrefs.theme,
+        audio_style: stylePrefs.audio_style,
+      },
+    };
+    setBlueprint(updated);
+    await saveBlueprint(updated);
+    setStatusMsg("Your newspaper style has been saved to this browser.");
+    if (blueprint && edition && !edition.is_demo) {
+      await compileWithBlueprint(updated, true, true);
+    }
   };
 
   const handleClearEditionCache = async () => {
@@ -1276,6 +1315,7 @@ export const App: React.FC = () => {
           activeDemoId={edition.demo_id || demos[activeDemoIndex]?.id}
           onSelectDemo={handleOpenDemo}
           onQuickBuildFromSentences={handleQuickBuildFromSentences}
+          onSaveStyle={handleSaveStyle}
           onShuffleDemo={demos.length > 1 ? handleShuffleDemo : undefined}
           nextDemoLabel={
             demos.length > 1 ? demos[(activeDemoIndex + 1) % demos.length]?.title : undefined

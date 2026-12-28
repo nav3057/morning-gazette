@@ -269,29 +269,29 @@ export function formatFriendlyAiError(err: unknown, apiKey?: string): string {
   const provider = getProviderDisplayName(apiKey || "");
   if (/HOUSE_LIMIT_REACHED/i.test(raw)) {
     if (/global/i.test(raw)) {
-      return "Today's free House Editor pool (200 calls/day) is full. Paste your own free Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter (sk-or-…) key to continue AI editing.";
+      return "Today's complimentary AI editing pool has reached capacity. Add your own Gemini, Groq, or OpenRouter key in the Editor's Desk to continue.";
     }
-    return "You've used all 3 free AI-edited papers. Paste your own free Gemini (AIza… / AQ.…), Groq (gsk_…), or OpenRouter (sk-or-…) key to continue AI editing.";
+    return "You have used all 3 complimentary AI-edited editions. Add your own Gemini, Groq, or OpenRouter key in the Editor's Desk to continue.";
   }
   if (/ACCESS_TOKEN_TYPE_UNSUPPORTED/i.test(raw)) {
-    return `${provider} rejected this AQ. key — ensure it is a Google AI Studio or Vertex Express key with Generative Language API enabled.`;
+    return `${provider} could not authorize this key. Please confirm it is an active Google AI Studio or Vertex Express key with the Generative Language API enabled.`;
   }
   if (/API_KEY_INVALID|401|403|invalid api key|incorrect api key|UNAUTHENTICATED|PERMISSION_DENIED/i.test(raw)) {
-    return `${provider} rejected this API key (401/403) — check that you copied the full key without extra text.`;
+    return `${provider} could not verify this API key. Please check that the full key was copied cleanly and try again.`;
   }
   if (/429|RESOURCE_EXHAUSTED|rate limit|quota/i.test(raw)) {
-    return `${provider} quota/rate limit hit (429). Wait a minute or switch to a free Groq (gsk_…) or OpenRouter (sk-or-…) key.`;
+    return `${provider} is temporarily rate-limited. Please wait a moment and retry, or switch providers in the Editor's Desk.`;
   }
   if (/404|NOT_FOUND/i.test(raw)) {
-    return `${provider} model unavailable for this key (404) — fell back to local key-free edition.`;
+    return `The selected ${provider} model is currently unavailable for this key. Showing your local edition instead.`;
   }
   if (/timed out|TimeoutError|AbortError/i.test(raw)) {
-    return `${provider} request timed out — kept your local key-free edition instead.`;
+    return `${provider} took longer than expected to respond. Showing your local edition instead.`;
   }
   if (/Failed to fetch|NetworkError|CORS|TypeError: Load failed/i.test(raw)) {
-    return `Could not reach ${provider} from the browser (network/CORS/offline) — compiled local key-free edition instead.`;
+    return `Unable to reach ${provider} right now. Please check your connection — showing your local edition instead.`;
   }
-  return `${provider} error (${raw.slice(0, 120)}) — fell back to local key-free edition.`;
+  return `Editorial AI encountered an unexpected issue. Showing your local edition instead.`;
 }
 
 function extractJsonObject<T = Record<string, unknown>>(text: string): T {

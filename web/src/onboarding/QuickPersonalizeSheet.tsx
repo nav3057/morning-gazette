@@ -465,7 +465,7 @@ export const QuickPersonalizeSheet: React.FC<QuickPersonalizeSheetProps> = ({
           </div>
         </div>
 
-        {onSaveApiKey && (
+        {onSaveApiKey && !hasEffectiveAiAccess(apiKey) && (
           <div
             style={{
               margin: "0 0 12px 0",

@@ -136,24 +136,36 @@ a {
 
 .nav-tab {
   background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-bottom: 2.5px solid transparent;
+  border-radius: 4px;
+  padding: 6px 10px;
   font-family: var(--font-sans);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.84rem;
+  font-weight: 700;
   color: var(--ink-soft);
   cursor: pointer;
-  transition: color 140ms ease, border-color 140ms ease;
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.nav-tab-primary {
+  font-weight: 800;
+  color: var(--ink);
+  background: rgba(122, 82, 48, 0.08);
+  border-color: rgba(122, 82, 48, 0.25);
+  letter-spacing: 0.01em;
 }
 
 .nav-tab:hover {
   color: var(--ink);
+  background: rgba(122, 82, 48, 0.14);
 }
 
 .nav-tab.is-active {
-  color: var(--ink);
-  font-weight: 700;
+  color: #ffffff;
+  background: var(--ink);
+  font-weight: 800;
+  border-color: var(--ink);
   border-bottom-color: var(--ink);
 }
 

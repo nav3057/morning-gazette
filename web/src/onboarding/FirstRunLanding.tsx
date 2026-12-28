@@ -721,7 +721,8 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
               </div>
             )}
 
-            {/* Always-Visible API Key Quick Bar (Stage 1) */}
+            {/* Optional API Key Quick Bar (hidden when House AI proxy is active) */}
+            {!hasEffectiveAiAccess(apiKey) && (
             <div
               style={{
                 marginTop: 8,
@@ -793,6 +794,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 </div>
               )}
             </div>
+            )}
 
             {externalNotice && (
               <div className="landing-notice">{externalNotice}</div>

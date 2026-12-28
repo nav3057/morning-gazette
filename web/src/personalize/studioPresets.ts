@@ -18,6 +18,15 @@ export interface DemoOption {
   readerName?: string;
   locationTag?: string;
   summary?: string;
+  role?: string;
+  field?: string;
+  employer?: string;
+  tenure?: number;
+  undergrad?: string;
+  cities?: string[];
+  roots_country?: string;
+  favorites?: string[];
+  watchlist?: string[];
 }
 
 export interface StarterCombo {

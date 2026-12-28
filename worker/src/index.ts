@@ -13,6 +13,7 @@
 export interface Env {
   GEMINI_API_KEY: string;
   MG_QUOTA: KVNamespace;
+  TEST_MODE?: string;
   USER_FREE_BUILDS?: string;
   MAX_CALLS_PER_BUILD?: string;
   GLOBAL_DAILY_LIMIT?: string;
@@ -105,14 +106,16 @@ export default {
       const gCount = Number((await env.MG_QUOTA.get(`g:${today}`)) || 0);
       const globalLimit = Math.max(10, Number(env.GLOBAL_DAILY_LIMIT || 200));
       const userFreeBuilds = Math.max(1, Number(env.USER_FREE_BUILDS || 3));
+      const isTestMode = String(env.TEST_MODE || "").toLowerCase() === "true";
       return new Response(
         JSON.stringify({
           ok: Boolean(env.GEMINI_API_KEY),
           key_configured: Boolean(env.GEMINI_API_KEY),
+          test_mode: isTestMode,
           user_free_builds: userFreeBuilds,
           global_daily_limit: globalLimit,
           global_calls_today: gCount,
-          global_calls_remaining: Math.max(0, globalLimit - gCount),
+          global_calls_remaining: isTestMode ? "unlimited_test_mode" : Math.max(0, globalLimit - gCount),
         }),
         { status: 200, headers }
       );
@@ -129,6 +132,7 @@ export default {
       );
     }
 
+    const isTestMode = String(env.TEST_MODE || "").toLowerCase() === "true";
     const userFreeBuilds = Math.max(1, Number(env.USER_FREE_BUILDS || 3));
     const maxCallsPerBuild = Math.max(1, Number(env.MAX_CALLS_PER_BUILD || 4));
     const globalLimit = Math.max(10, Number(env.GLOBAL_DAILY_LIMIT || 200));
@@ -166,39 +170,39 @@ export default {
     const distinctBuildsUsed = Object.keys(record.builds).length;
     const isNewBuild = !(buildId in record.builds);
 
-    if (isNewBuild && distinctBuildsUsed >= userFreeBuilds) {
+    if (!isTestMode && isNewBuild && distinctBuildsUsed >= userFreeBuilds) {
       return new Response(
         JSON.stringify({
           code: "HOUSE_LIMIT_REACHED",
           scope: "user",
           limit: userFreeBuilds,
           remaining_free_builds: 0,
-          message: `You've used all ${userFreeBuilds} free AI-edited papers. Paste your own free Gemini, Groq, or OpenRouter key to keep building AI papers.`,
+          message: `You've used all ${userFreeBuilds} complimentary AI-edited editions. Add your own API key in the Editor's Desk to continue.`,
         }),
         { status: 429, headers }
       );
     }
 
-    if (!isNewBuild && existingBuildCalls >= maxCallsPerBuild) {
+    if (!isTestMode && !isNewBuild && existingBuildCalls >= maxCallsPerBuild) {
       return new Response(
         JSON.stringify({
           code: "HOUSE_LIMIT_REACHED",
           scope: "user",
           limit: maxCallsPerBuild,
           remaining_free_builds: Math.max(0, userFreeBuilds - distinctBuildsUsed),
-          message: "Per-edition free AI call budget reached for this build.",
+          message: "Complimentary call budget reached for this edition.",
         }),
         { status: 429, headers }
       );
     }
 
-    if (gCount >= globalLimit) {
+    if (!isTestMode && gCount >= globalLimit) {
       return new Response(
         JSON.stringify({
           code: "HOUSE_LIMIT_REACHED",
           scope: "global",
           limit: globalLimit,
-          message: `Today's free House Editor pool (${globalLimit} calls/day) is full. Paste your own free Gemini, Groq, or OpenRouter key to continue.`,
+          message: `Today's complimentary AI edition pool (${globalLimit} calls/day) has reached capacity. Add your own API key in the Editor's Desk to continue.`,
         }),
         { status: 429, headers }
       );

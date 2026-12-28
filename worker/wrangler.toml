@@ -7,9 +7,11 @@ compatibility_date = "2026-01-01"
 # and paste its `id` below before running `npx wrangler deploy`.
 [[kv_namespaces]]
 binding = "MG_QUOTA"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "8dfaf2f017ac4477951db1fcc829acec"
 
 [vars]
+# Set TEST_MODE = "false" before the public LinkedIn launch to enforce 3 free builds/user + 200 calls/day
+TEST_MODE = "true"
 USER_FREE_BUILDS = "3"
 MAX_CALLS_PER_BUILD = "4"
 GLOBAL_DAILY_LIMIT = "200"

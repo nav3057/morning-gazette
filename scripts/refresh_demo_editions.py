@@ -889,6 +889,15 @@ def main(argv: list[str] | None = None) -> int:
                 "locationTag": persona["locationTag"],
                 "summary": persona["summary"],
                 "subtitle": persona["subtitle"],
+                "role": persona.get("role", ""),
+                "field": persona.get("field", ""),
+                "employer": persona.get("employer", ""),
+                "tenure": persona.get("tenure"),
+                "undergrad": persona.get("undergrad", ""),
+                "cities": persona.get("cities", []),
+                "roots_country": persona.get("roots_country", ""),
+                "favorites": persona.get("favorites", []),
+                "watchlist": persona.get("watchlist", []),
                 "file": f"./demos/{persona['id']}.json",
             }
         )
