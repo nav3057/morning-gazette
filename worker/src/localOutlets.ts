@@ -487,6 +487,105 @@ export const LOCAL_OUTLET_METROS: readonly LocalMetroEntry[] = [
       { name: "The Siasat Daily", url: "https://www.siasat.com/feed/", kind: "newspaper" },
     ],
   },
+  {
+    key: "rotterdam_nl",
+    label: "Rotterdam / Netherlands",
+    aliases: ["rotterdam", "rotterdam nl", "rotterdam netherlands", "amsterdam", "netherlands", "holland"],
+    feeds: [
+      { name: "NL Times", url: "https://nltimes.nl/rssfeed2", kind: "newspaper" },
+      { name: "DutchNews.nl", url: "https://www.dutchnews.nl/feed/", kind: "newspaper" },
+    ],
+  },
+  {
+    key: "oslo_no",
+    label: "Oslo, Norway",
+    aliases: ["oslo", "oslo no", "oslo norway", "norway", "bergen"],
+    feeds: [
+      { name: "The Local Norway", url: "https://feeds.thelocal.com/rss/no", kind: "newspaper" },
+      { name: "Life in Norway", url: "https://www.lifeinnorway.net/feed/", kind: "local" },
+    ],
+  },
+  {
+    key: "seville_es",
+    label: "Seville / Spain",
+    aliases: ["seville", "sevilla", "seville es", "seville spain", "madrid", "barcelona", "andalusia", "spain"],
+    feeds: [
+      { name: "El Pais English", url: "https://feeds.elpais.com/mrss-s/pages/ep/site/english.elpais.com/portada", kind: "newspaper" },
+      { name: "The Olive Press", url: "https://www.theolivepress.es/feed/", kind: "newspaper" },
+    ],
+  },
+  {
+    key: "halifax_ca",
+    label: "Halifax / Atlantic Canada",
+    aliases: ["halifax", "halifax ns", "halifax canada", "halifax nova scotia", "nova scotia", "atlantic canada"],
+    feeds: [
+      { name: "CBC Nova Scotia", url: "https://www.cbc.ca/webfeed/rss/rss-canada-novascotia", kind: "public" },
+      { name: "SaltWire Halifax", url: "https://www.saltwire.com/halifax/feed/", kind: "newspaper" },
+    ],
+  },
+  {
+    key: "montreal_ca",
+    label: "Montréal, Canada",
+    aliases: ["montreal", "montreal qc", "montreal quebec", "montreal canada", "quebec"],
+    feeds: [
+      { name: "CBC Montreal", url: "https://www.cbc.ca/webfeed/rss/rss-canada-montreal", kind: "public" },
+      { name: "Montreal Gazette", url: "https://montrealgazette.com/feed", kind: "newspaper" },
+    ],
+  },
+  {
+    key: "vienna_at",
+    label: "Vienna, Austria",
+    aliases: ["vienna", "vienna at", "vienna austria", "wien", "austria"],
+    feeds: [
+      { name: "The Local Austria", url: "https://feeds.thelocal.com/rss/at", kind: "newspaper" },
+      { name: "Vienna Online English", url: "https://www.vindobona.org/rss/news", kind: "local" },
+    ],
+  },
+  {
+    key: "edinburgh_uk",
+    label: "Edinburgh / Scotland",
+    aliases: ["edinburgh", "edinburgh uk", "edinburgh gb", "edinburgh scotland", "glasgow", "scotland"],
+    feeds: [
+      { name: "BBC News Scotland", url: "https://feeds.bbci.co.uk/news/scotland/rss.xml", kind: "public" },
+      { name: "The Scotsman", url: "https://www.scotsman.com/rss", kind: "newspaper" },
+    ],
+  },
+  {
+    key: "dublin_ie",
+    label: "Dublin / Cork, Ireland",
+    aliases: ["dublin", "dublin ie", "dublin ireland", "cork", "cork ireland", "ireland"],
+    feeds: [
+      { name: "RTE News Ireland", url: "https://www.rte.ie/feeds/rss/?index=/news/", kind: "public" },
+      { name: "The Irish Times", url: "https://www.irishtimes.com/cmlink/news-1.1319192", kind: "newspaper" },
+    ],
+  },
+  {
+    key: "zurich_ch",
+    label: "Zurich / Switzerland",
+    aliases: ["zurich", "zurich ch", "zurich switzerland", "geneva", "basel", "switzerland"],
+    feeds: [
+      { name: "SWI swissinfo.ch", url: "https://www.swissinfo.ch/eng/rss/top-news", kind: "public" },
+      { name: "The Local Switzerland", url: "https://feeds.thelocal.com/rss/ch", kind: "newspaper" },
+    ],
+  },
+  {
+    key: "singapore_sg",
+    label: "Singapore",
+    aliases: ["singapore", "singapore sg"],
+    feeds: [
+      { name: "Channel NewsAsia Singapore", url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10416", kind: "tv" },
+      { name: "The Straits Times Singapore", url: "https://www.straitstimes.com/news/singapore/rss.xml", kind: "newspaper" },
+    ],
+  },
+  {
+    key: "tokyo_jp",
+    label: "Tokyo / Kyoto, Japan",
+    aliases: ["tokyo", "tokyo jp", "tokyo japan", "kyoto", "kyoto japan", "osaka", "japan"],
+    feeds: [
+      { name: "Japan Today", url: "https://japantoday.com/feed/atom", kind: "newspaper" },
+      { name: "NHK World Japan", url: "https://www3.nhk.or.jp/rss/news/cat0.xml", kind: "public" },
+    ],
+  },
 ];
 
 const ALIAS_INDEX = new Map<string, LocalMetroEntry>();

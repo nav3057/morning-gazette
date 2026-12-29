@@ -690,20 +690,32 @@ async function fetchLiveGeoNews(
 
   let items = mergeAndDedupeItems(parsedBatches, maxItems);
 
-  // Fallback for unlisted towns if Google News Geo returned fewer than 3 fresh items
+  // Fallback for unlisted/international cities if Google News Geo returned fewer than 3 fresh items.
+  // Never quote "City, CC" (e.g. "Rotterdam, NL" returns 0 results); search bare city + expanded country name!
   if (items.length < 3) {
+    const cityParts = cleanCity.split(",").map((p) => p.trim()).filter(Boolean);
+    const bareCity = cityParts[0] || cleanCity;
+    const regionPart = cityParts[1] || "";
+    const CC_NAME_MAP: Record<string, string> = {
+      NL: "Netherlands", NO: "Norway", ES: "Spain", CA: "Canada", AT: "Austria",
+      JP: "Japan", GB: "UK", UK: "UK", IE: "Ireland", CO: "Colombia", DE: "Germany",
+      FR: "France", CH: "Switzerland", SG: "Singapore", IN: "India", BR: "Brazil",
+      MX: "Mexico", AU: "Australia",
+    };
+    const expandedRegion = CC_NAME_MAP[regionPart.toUpperCase()] || regionPart;
+    const fallbackSearch = `${bareCity} ${expandedRegion}`.replace(/\s+/g, " ").trim();
     const fallbackGUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(
-      `"${cleanCity}" local news when:2d`
+      `${fallbackSearch} news when:2d`
     )}&hl=en-US&gl=US&ceid=US:en`;
     const fallbackBUrl = `https://www.bing.com/news/search?q=${encodeURIComponent(
-      `${cleanCity} local news`
+      `${fallbackSearch} news`
     )}&format=rss&qft=interval%3d%227%22&mkt=en-US&setlang=en-US`;
     const [fgXml, fbXml] = await Promise.all([
       fetchRssWithTimeout(fallbackGUrl, 4000),
       fetchRssWithTimeout(fallbackBUrl, 4000),
     ]);
     const extra: LiveNewsItem[][] = [items];
-    const cityTerms = extractQueryTerms(cleanCity);
+    const cityTerms = extractQueryTerms(bareCity);
     if (fbXml) {
       extra.push(
         parseRssItems(fbXml, {

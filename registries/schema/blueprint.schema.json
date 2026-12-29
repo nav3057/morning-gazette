@@ -331,6 +331,10 @@
         "role": {
           "type": "string",
           "enum": ["current", "work", "roots", "travel"]
+        },
+        "country_code": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
         }
       }
     },

@@ -11,7 +11,9 @@ import {
   buildBlueprintFromResumeOrBio,
   detectNonEnglishRequest,
   extractTextFromPdfFile,
+  finalizeBlueprint,
   geocodeCityViaOpenMeteo,
+  summarizePdfTextForIntake,
 } from "./resumePdf";
 import { AI_CONTEXT_PROMPT, parseAiContextResponse } from "./aiContextPrompt";
 import { fuseBlueprintsCumulatively } from "./dossierFusion";
@@ -413,7 +415,8 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
       let fused: Blueprint | null = null;
 
       if (pdfText.trim()) {
-        const { blueprint: pdfBp } = await buildBlueprintFromResumeOrBio(pdfText, {
+        const trimmedPdf = summarizePdfTextForIntake(pdfText);
+        const { blueprint: pdfBp } = await buildBlueprintFromResumeOrBio(trimmedPdf, {
           catalog,
           apiKey: effectiveAiKey || undefined,
           refineWithGemini: canRefine && !aiText.trim() && !combinedBio,
@@ -421,17 +424,17 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
         fused = pdfBp;
       }
 
+      let rawAiCities: string[] = [];
       if (aiText.trim()) {
         const aiParsed = parseAiContextResponse(aiText, { catalog });
-        const aiBp =
-          aiParsed.blueprint ||
-          (
-            await buildBlueprintFromResumeOrBio(aiText, {
-              catalog,
-              apiKey: effectiveAiKey || undefined,
-              refineWithGemini: canRefine && !combinedBio,
-            })
-          ).blueprint;
+        rawAiCities = aiParsed.rawCities || [];
+        const aiBp = await finalizeBlueprint(aiParsed.blueprint, {
+          rawText: aiText,
+          rawCityStrings: rawAiCities,
+          catalog,
+          apiKey: effectiveAiKey || undefined,
+          refineWithGemini: canRefine && !combinedBio,
+        });
         fused = fused ? fuseBlueprintsCumulatively(fused, aiBp) : aiBp;
       }
 
@@ -459,7 +462,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
           .filter(Boolean);
         fused.profile.alma_mater = Array.from(
           new Set([...(fused.profile.alma_mater || []), ...schools])
-        ).slice(0, 6);
+        ).slice(0, 5);
       }
       if (interestsQuick.trim()) {
         const favs = interestsQuick
@@ -474,6 +477,10 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
       fused.editorial.tone = tone;
       fused.presentation.theme = selectedTheme;
       fused.presentation.audio_style = audioStyle;
+      fused = await finalizeBlueprint(fused, {
+        rawCityStrings: rawAiCities,
+        catalog,
+      });
 
       const resolvedLang = detectedLang || fused.profile.requested_language;
       if (resolvedLang) {

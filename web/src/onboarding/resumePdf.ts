@@ -1,4 +1,5 @@
 import {
+  clampBlueprintToSchema,
   createDefaultBlueprint,
   validateBlueprint,
   type Blueprint,
@@ -1324,13 +1325,37 @@ export function detectNonEnglishRequest(rawText: string): string | null {
   return null;
 }
 
+export function summarizePdfTextForIntake(rawText: string, maxChars = 3800): string {
+  const cleaned = (rawText || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/^\s*Page\s+\d+\s+of\s+\d+\s*$/gim, "")
+    .replace(/^\s*(?:Contact|Top Skills|Languages|Certifications|Honors-Awards|Publications|Licenses\s*&\s*Certifications)\s*$/gim, (m) => `\n${m.trim()}:`)
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  if (cleaned.length <= maxChars) return cleaned;
+  // Preserve header/location/summary + experience + education + skills without hitting prompt ceiling
+  const head = cleaned.slice(0, Math.floor(maxChars * 0.65));
+  const eduIdx = cleaned.search(/\b(?:Education|Skills|Interests|Watchlist|Topics)\b/i);
+  if (eduIdx > head.length) {
+    const tailBudget = maxChars - head.length - 16;
+    const tail = cleaned.slice(eduIdx, eduIdx + tailBudget);
+    return `${head}\n...\n${tail}`.slice(0, maxChars);
+  }
+  return cleaned.slice(0, maxChars);
+}
+
 export function extractMentionedCityPhrases(rawText: string): ExtractedCityPhrase[] {
   const out: ExtractedCityPhrase[] = [];
   const seen = new Set<string>();
   const text = rawText || "";
+  const isAllCapsTickerLike = (s: string) => {
+    const first = s.split(",")[0].trim();
+    return /^[A-Z0-9^.=_-]{1,5}$/.test(first);
+  };
   const push = (raw: string, role: BlueprintCity["role"]) => {
     const clean = raw.replace(/[.;:!?]+$/, "").trim();
     if (clean.length < 3 || clean.length > 52) return;
+    if (isAllCapsTickerLike(clean)) return;
     if (/^(?:the|a|an|my|our|your|this|that|local|remote|hybrid|global|world|tech|ai|us|usa|uk|eu)\b/i.test(clean)) return;
     const basePart = clean.split(",")[0].trim().toLowerCase();
     // Never geocode a nationality adjective, bare country name, or bare US state name as a city
@@ -1344,10 +1369,12 @@ export function extractMentionedCityPhrases(rawText: string): ExtractedCityPhras
   };
 
   // 1. Match explicit "City, State/Country" patterns FIRST (e.g., "Paris, Texas", "Portland, Maine", "Columbus, Ohio", "Guadalajara, Mexico")
-  const cityCommaRe = /\b([A-Z\u00C0-\u024F][a-zA-Z\u00C0-\u024F'.-]+(?:\s+[A-Z\u00C0-\u024F][a-zA-Z\u00C0-\u024F'.-]+){0,2}),\s*([A-Z]{2}|[A-Z][a-zA-Z\u00C0-\u024F]+(?:\s+[A-Z][a-zA-Z\u00C0-\u024F]+)?)\b/g;
+  // Reject all-caps ticker pairs like "BA, DAL" or "MUB, TLT"
+  const cityCommaRe = /\b([A-Z\u00C0-\u024F][a-z\u00C0-\u024F'.-]+(?:\s+[A-Z\u00C0-\u024F][a-zA-Z\u00C0-\u024F'.-]+){0,2}),\s*([A-Z]{2}|[A-Z][a-zA-Z\u00C0-\u024F]+(?:\s+[A-Z][a-zA-Z\u00C0-\u024F]+)?)\b/g;
   for (const m of text.matchAll(cityCommaRe)) {
     const idx = m.index ?? 0;
     const before = text.slice(Math.max(0, idx - 60), idx);
+    if (/\b(?:watchlist|tickers?|hold|holding|stocks?|etfs?)\s*:?\s*$/i.test(before)) continue;
     // Do NOT treat "family-owned" as hometown roots!
     const isRoots = /\b(parents\s+(?:still\s+)?live|originally\s+from|roots\s+in|grew\s+up|born\s+in|hometown|ties\s+to|family\s+(?:still\s+)?(?:in|lives))\b/i.test(before);
     push(`${m[1]}, ${m[2]}`, isRoots ? "roots" : "current");
@@ -1412,6 +1439,9 @@ export async function geocodeCityViaOpenMeteo(
     };
     const results = data.results || [];
     if (results.length === 0) return null;
+    const foldAccents = (s: string) =>
+      s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    const cityNorm = foldAccents(cityOnly);
     let best = results[0];
     if (regionHint) {
       const matched = results.find((r) => {
@@ -1426,11 +1456,21 @@ export async function geocodeCityViaOpenMeteo(
           (adminAbbr && adminAbbr === regionHint)
         );
       });
-      if (matched) best = matched;
+      if (!matched) return null; // Never fall back to a wrong country/state when regionHint was explicit!
+      best = matched;
+    }
+    const bestNorm = foldAccents(best.name || "");
+    if (
+      cityNorm.length >= 3 &&
+      bestNorm !== cityNorm &&
+      !bestNorm.includes(cityNorm) &&
+      !cityNorm.includes(bestNorm)
+    ) {
+      return null;
     }
     const cc = (best.country_code || "").toUpperCase();
     const stateAbbr = cc === "US" && best.admin1 ? US_STATE_ABBR[best.admin1.toLowerCase()] : "";
-    const suffix = stateAbbr || cc;
+    const suffix = cc === "US" ? stateAbbr || "US" : best.country || cc;
     const formattedName = suffix ? `${best.name}, ${suffix}` : best.name;
     return {
       name: formattedName.slice(0, 80),
@@ -1438,6 +1478,7 @@ export async function geocodeCityViaOpenMeteo(
       lon: Number(best.longitude.toFixed(4)),
       expires_at: null,
       role,
+      ...(cc && /^[A-Z]{2}$/.test(cc) ? { country_code: cc } : {}),
     };
   } catch {
     return null;
@@ -2775,12 +2816,13 @@ Return ONLY valid JSON:
       localOnly,
       inputText
     );
-    const check = validateBlueprint(merged);
+    const clamped = clampBlueprintToSchema(merged);
+    const check = validateBlueprint(clamped);
     if (check.valid) {
       return {
-        blueprint: merged,
+        blueprint: clamped,
         refinedByAi: true,
-        matchedDomains: merged.sections.flatMap((s) => s.source_domains),
+        matchedDomains: clamped.sections.flatMap((s) => s.source_domains),
       };
     }
     console.warn("[MorningGazette] AI profile patch failed validation:", check.errors);
@@ -2789,10 +2831,103 @@ Return ONLY valid JSON:
   }
 
   return {
-    blueprint: deterministic.blueprint,
+    blueprint: clampBlueprintToSchema(deterministic.blueprint),
     refinedByAi: false,
     matchedDomains: deterministic.matchedDomains,
   };
+}
+
+const COUNTRY_NAME_BY_CODE: Record<string, string> = {
+  US: "united states", CA: "canada", GB: "united kingdom", UK: "united kingdom",
+  NL: "netherlands", NO: "norway", ES: "spain", AT: "austria", JP: "japan",
+  IE: "ireland", CO: "colombia", DE: "germany", FR: "france", CH: "switzerland",
+  SG: "singapore", IN: "india", BR: "brazil", MX: "mexico", AU: "australia",
+};
+
+/**
+ * Unified async Blueprint finalizer for ALL 3 input methods (Bio, AI Prompt JSON, PDF):
+ * - Geocodes explicit rawCityStrings (e.g. AI-prompt `parsedJson.cities`: first=current, rest=roots)
+ * - Re-verifies cities lacking `country_code` via Open-Meteo
+ * - Clears `roots_country` when identical to the primary city's country
+ * - Ensures `checklist_interests` is populated and clamps all schema-bounded arrays (`alma_mater <= 5`, etc.)
+ */
+export async function finalizeBlueprint(
+  bp: Blueprint,
+  options?: {
+    rawText?: string;
+    rawCityStrings?: string[];
+    catalog?: SourcesCatalog | null;
+    apiKey?: string;
+    refineWithGemini?: boolean;
+  }
+): Promise<Blueprint> {
+  let next = clampBlueprintToSchema(bp);
+
+  // 1. Geocode explicit rawCityStrings (e.g., AI Prompt JSON `cities` array) in order: first = current, rest = roots
+  const rawCityStrings = (options?.rawCityStrings || []).map((s) => String(s || "").trim()).filter(Boolean);
+  if (rawCityStrings.length > 0) {
+    const geocoded = (
+      await Promise.all(
+        rawCityStrings.slice(0, 5).map((q, idx) =>
+          geocodeCityViaOpenMeteo(q, idx === 0 ? "current" : "roots")
+        )
+      )
+    ).filter((c): c is BlueprintCity => c !== null);
+    if (geocoded.length > 0) {
+      const seen = new Set<string>();
+      const ordered: BlueprintCity[] = [];
+      for (const c of geocoded) {
+        const k = c.name.split(",")[0].trim().toLowerCase();
+        if (!seen.has(k)) {
+          seen.add(k);
+          ordered.push(c);
+        }
+      }
+      next.profile.cities = ordered.slice(0, 5);
+    }
+  } else if (next.profile.cities.length > 0) {
+    // Re-verify cities lacking country_code via Open-Meteo when fetch is available
+    const verified = await Promise.all(
+      next.profile.cities.slice(0, 5).map(async (c) => {
+        if (c.country_code) return c;
+        const geo = await geocodeCityViaOpenMeteo(c.name, c.role || "current");
+        return geo || c;
+      })
+    );
+    next.profile.cities = verified.slice(0, 5);
+  }
+
+  // 2. Clear roots_country when it equals the primary city's own country
+  const primaryCity = next.profile.cities.find((c) => c.role === "current") || next.profile.cities[0];
+  if (primaryCity && next.profile.roots_country) {
+    const rootsLow = next.profile.roots_country.trim().toLowerCase();
+    const ccName = primaryCity.country_code ? COUNTRY_NAME_BY_CODE[primaryCity.country_code] : "";
+    const citySuffix = (primaryCity.name.split(",")[1] || "").trim().toLowerCase();
+    if (
+      (ccName && (rootsLow === ccName || rootsLow === primaryCity.country_code?.toLowerCase())) ||
+      (citySuffix.length >= 3 && rootsLow === citySuffix)
+    ) {
+      delete next.profile.roots_country;
+    }
+  }
+
+  // 3. Ensure checklist_interests is populated from boost_entities + personal_favorites if empty
+  if (!next.profile.checklist_interests || next.profile.checklist_interests.length === 0) {
+    const derived = Array.from(
+      new Set([
+        ...(next.editorial.boost_entities || []),
+        ...(next.profile.personal_favorites || []),
+      ])
+    )
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 2)
+      .slice(0, 12);
+    if (derived.length > 0) {
+      next.profile.checklist_interests = derived;
+    }
+  }
+
+  return clampBlueprintToSchema(next);
 }
 
 function inferDomainForInterest(interest: string, bp: Blueprint): string {

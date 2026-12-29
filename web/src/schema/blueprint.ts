@@ -67,6 +67,7 @@ export interface BlueprintCity {
   lon: number;
   expires_at?: string | null;
   role?: CityRole;
+  country_code?: string;
 }
 
 export interface BlueprintCustomFeed {
@@ -581,6 +582,7 @@ export const BLUEPRINT_JSON_SCHEMA = {
               lon: { type: "number", minimum: -180, maximum: 180 },
               expires_at: { type: ["string", "null"], format: "date" },
               role: { type: "string", enum: ["current", "work", "roots", "travel"] },
+              country_code: { type: "string", pattern: "^[A-Z]{2}$" },
             },
           },
         },
@@ -968,4 +970,91 @@ export function createDefaultBlueprint(overrides?: Partial<Blueprint>): Blueprin
     editorial: { ...base.editorial, ...(overrides.editorial || {}) },
     presentation: { ...base.presentation, ...(overrides.presentation || {}) },
   };
+}
+
+/**
+ * Safely clamp all schema-bounded Blueprint arrays and invariants before AJV validation
+ * so LinkedIn PDFs (e.g. >5 alma_mater entries) or multi-source merges never fail validation.
+ */
+export function clampBlueprintToSchema(bp: Blueprint): Blueprint {
+  const next = structuredClone(bp);
+  next.version = "1.0";
+  next.profile.outside_bubble_locked = true;
+  if (next.profile.name) next.profile.name = next.profile.name.trim().slice(0, 60) || "Reader";
+  if (next.profile.role) next.profile.role = next.profile.role.trim().slice(0, 100) || "Reader";
+  if (next.profile.field) next.profile.field = next.profile.field.trim().slice(0, 100) || "General";
+  if (next.profile.roots_country) next.profile.roots_country = next.profile.roots_country.trim().slice(0, 60);
+  if (Array.isArray(next.profile.alma_mater)) {
+    next.profile.alma_mater = Array.from(
+      new Set(next.profile.alma_mater.map((s) => String(s || "").trim().slice(0, 80)).filter(Boolean))
+    ).slice(0, 5);
+  }
+  if (Array.isArray(next.profile.past_institutions)) {
+    next.profile.past_institutions = Array.from(
+      new Set(next.profile.past_institutions.map((s) => String(s || "").trim().slice(0, 80)).filter(Boolean))
+    ).slice(0, 8);
+  }
+  if (Array.isArray(next.profile.personal_favorites)) {
+    next.profile.personal_favorites = Array.from(
+      new Set(next.profile.personal_favorites.map((s) => String(s || "").trim().slice(0, 60)).filter(Boolean))
+    ).slice(0, 10);
+  }
+  if (Array.isArray(next.profile.checklist_interests)) {
+    next.profile.checklist_interests = Array.from(
+      new Set(next.profile.checklist_interests.map((s) => String(s || "").trim().slice(0, 80)).filter(Boolean))
+    ).slice(0, 12);
+  }
+  if (Array.isArray(next.profile.watchlist)) {
+    next.profile.watchlist = Array.from(
+      new Set(
+        next.profile.watchlist
+          .map((t) => String(t || "").trim().toUpperCase())
+          .filter((t) => /^[A-Z0-9^.=_-]{1,12}$/.test(t))
+      )
+    ).slice(0, 15);
+  }
+  if (Array.isArray(next.profile.cities)) {
+    next.profile.cities = next.profile.cities
+      .filter((c) => c && c.name && Number.isFinite(c.lat) && Number.isFinite(c.lon))
+      .map((c) => ({
+        name: String(c.name).trim().slice(0, 80),
+        lat: Number(c.lat),
+        lon: Number(c.lon),
+        expires_at: c.expires_at ?? null,
+        ...(c.role ? { role: c.role } : {}),
+        ...(c.country_code && /^[A-Z]{2}$/.test(c.country_code) ? { country_code: c.country_code } : {}),
+      }))
+      .slice(0, 5);
+  }
+  if (Array.isArray(next.profile.growth_goals)) {
+    next.profile.growth_goals = Array.from(
+      new Set(next.profile.growth_goals.map((g) => String(g || "").trim().slice(0, 160)).filter(Boolean))
+    ).slice(0, 10);
+  }
+  if (Array.isArray(next.editorial.boost_entities)) {
+    next.editorial.boost_entities = Array.from(
+      new Set(next.editorial.boost_entities.map((e) => String(e || "").trim().slice(0, 60)).filter(Boolean))
+    ).slice(0, 25);
+  }
+  if (Array.isArray(next.editorial.mute_entities)) {
+    next.editorial.mute_entities = Array.from(
+      new Set(next.editorial.mute_entities.map((e) => String(e || "").trim().slice(0, 60)).filter(Boolean))
+    ).slice(0, 25);
+  }
+  if (Array.isArray(next.editorial.rejected_suggestions)) {
+    next.editorial.rejected_suggestions = Array.from(
+      new Set(next.editorial.rejected_suggestions.map((s) => String(s || "").trim().slice(0, 80)).filter(Boolean))
+    ).slice(-30);
+  }
+  if (Array.isArray(next.sections) && next.sections.length > 12) {
+    next.sections = next.sections.slice(0, 12);
+  }
+  if (Array.isArray(next.sections) && next.sections.length > 0) {
+    const hasFalseSlot = next.sections.some((s) => s.outside_bubble_slot === false);
+    const hasTrueSlot = next.sections.some((s) => s.outside_bubble_slot === true);
+    if (hasFalseSlot && !hasTrueSlot) {
+      next.sections[next.sections.length - 1].outside_bubble_slot = true;
+    }
+  }
+  return next;
 }

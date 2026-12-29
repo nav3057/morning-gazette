@@ -38,6 +38,8 @@ import {
 import {
   buildBlueprintFromResumeOrBio,
   extractTextFromPdfFile,
+  finalizeBlueprint,
+  summarizePdfTextForIntake,
 } from "./onboarding/resumePdf";
 import { parseAiContextResponse } from "./onboarding/aiContextPrompt";
 import { FirstRunLanding } from "./onboarding/FirstRunLanding";
@@ -1192,18 +1194,24 @@ export const App: React.FC = () => {
     if (!text || text.length < 20) {
       throw new Error("Could not extract readable text from that PDF. Try the Copy-Paste AI Prompt instead.");
     }
-    const { blueprint: built } = await buildBlueprintFromResumeOrBio(text, {
+    const { blueprint: built } = await buildBlueprintFromResumeOrBio(summarizePdfTextForIntake(text), {
       catalog,
       apiKey: apiKey || undefined,
       refineWithGemini: refineWithAi && Boolean(apiKey),
     });
-    return built;
+    return finalizeBlueprint(built, { catalog });
   };
 
   const handleFirstRunParseAiContext = async (rawText: string): Promise<Blueprint | null> => {
     if (!rawText.trim()) return null;
-    const { blueprint: built } = parseAiContextResponse(rawText, { catalog });
-    return built;
+    const { blueprint: built, rawCities } = parseAiContextResponse(rawText, { catalog });
+    return finalizeBlueprint(built, {
+      rawText,
+      rawCityStrings: rawCities,
+      catalog,
+      apiKey: apiKey || undefined,
+      refineWithGemini: refineWithAi && Boolean(apiKey),
+    });
   };
 
   const handleQuickBuildFromSentences = async (

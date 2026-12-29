@@ -222,7 +222,7 @@ function sanitizeStringArray(arr: unknown, maxItems: number, maxLen: number): st
 export function parseAiContextResponse(
   rawText: string,
   options?: { catalog?: SourcesCatalog | null; readerName?: string }
-): { blueprint: Blueprint; matchedDomains: string[]; parsedStructuredJson: boolean } {
+): { blueprint: Blueprint; matchedDomains: string[]; parsedStructuredJson: boolean; rawCities: string[] } {
   const parsedJson = tryExtractJsonObject(rawText);
 
   // Build clean narrative text strictly from JSON values (never raw JSON keys like "cities")
@@ -247,8 +247,9 @@ export function parseAiContextResponse(
   });
 
   if (!parsedJson) {
-    return { ...base, parsedStructuredJson: false };
+    return { ...base, parsedStructuredJson: false, rawCities: [] };
   }
+  const rawCities = sanitizeStringArray(parsedJson.cities, 5, 80);
 
   const next = structuredClone(base.blueprint);
   if (parsedJson.name && String(parsedJson.name).trim()) {
@@ -333,8 +334,8 @@ export function parseAiContextResponse(
   const tickers = sanitizeStringArray(parsedJson.watchlist, 12, 12)
     .map((t) => t.toUpperCase())
     .filter((t) => /^[A-Z0-9^.=_-]{1,12}$/.test(t));
-  if (tickers.length > 0) {
-    next.profile.watchlist = Array.from(new Set([...tickers, ...next.profile.watchlist])).slice(0, 12);
+  if (Array.isArray(parsedJson.watchlist)) {
+    next.profile.watchlist = Array.from(new Set(tickers)).slice(0, 15);
   }
 
   const goals = sanitizeStringArray(parsedJson.growth_goals, 8, 120);
@@ -347,6 +348,12 @@ export function parseAiContextResponse(
     next.editorial.boost_entities = Array.from(
       new Set([...boosts, ...next.editorial.boost_entities])
     ).slice(0, 22);
+  }
+
+  // Map explicit topics_to_boost + personal_favorites into checklist_interests so AI-prompt beats aren't lost!
+  const explicitInterests = Array.from(new Set([...boosts, ...favs])).slice(0, 12);
+  if (explicitInterests.length > 0) {
+    next.profile.checklist_interests = explicitInterests;
   }
 
   const mutes = sanitizeStringArray(parsedJson.topics_to_mute, 15, 60);
@@ -398,6 +405,7 @@ export function parseAiContextResponse(
     blueprint: check.valid ? next : base.blueprint,
     matchedDomains: base.matchedDomains,
     parsedStructuredJson: true,
+    rawCities,
   };
 }
 

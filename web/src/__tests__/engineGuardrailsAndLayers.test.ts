@@ -2,8 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildLiveQueriesForBlueprint,
   extractHardExclusions,
+  extractMentionedCityPhrases,
+  finalizeBlueprint,
   inferBlueprintFromText,
+  summarizePdfTextForIntake,
 } from "../onboarding/resumePdf";
+import { parseAiContextResponse } from "../onboarding/aiContextPrompt";
+import { clampBlueprintToSchema } from "../schema/blueprint";
 import { generateInferredSuggestions } from "../onboarding/ecosystemGraph";
 import {
   clearLiveSignalsPrefetchCache,
@@ -1343,5 +1348,66 @@ describe("Iteration 2 Surgical Fixes: N3/N5/N1/M2/M3/M4 & Strict <=72h / <=24h G
     const n2Titles = n2Ed.sections.flatMap((s) => s.articles.map((a) => a.title)).join(" | ");
     expect(n2Titles).toMatch(/Vulkan 1\.4 Mesh Shader/i);
     expect(n2Titles).not.toMatch(/Real Time Crime Center|Steam Down|Alamo Bowl|ARCHIVE:|Latest Polls/i);
+  });
+
+  it("C2: rejects all-caps stock tickers as cities, preserves Paris TX, clamps >5 alma_mater, and unifies AI-prompt intake", async () => {
+    // 1. Ticker pairs never geocode as cities; Paris, Texas resolves
+    const tickerPhrases = extractMentionedCityPhrases("Watchlist: BA, DAL, UAL. I hold MUB, TLT, VTEB.");
+    expect(tickerPhrases).toHaveLength(0);
+    const parisPhrases = extractMentionedCityPhrases("Based in Paris, Texas covering energy.");
+    expect(parisPhrases.map((p) => p.query)).toContain("Paris, Texas");
+
+    // 2. Schema clamp prevents /profile/alma_mater > 5 crash
+    const bp = inferBlueprintFromText("Semiconductor engineer in San Jose.").blueprint;
+    bp.profile.alma_mater = ["MIT", "Stanford", "IIT Delhi", "ETH Zurich", "CMU", "Caltech", "Oxford", "Cambridge"];
+    const clamped = clampBlueprintToSchema(bp);
+    expect(clamped.profile.alma_mater).toHaveLength(5);
+    expect(validateBlueprint(clamped).valid).toBe(true);
+
+    // 3. LinkedIn PDF smart trim stays under intake cap while retaining education/skills
+    const longLinkedin = `ELENA VANCE\nSenior Analyst, Chicago\n${"Experience bullet. ".repeat(300)}\nEducation\nMBA University of Chicago\nSkills: Municipal Bonds, Fixed Income`;
+    const trimmed = summarizePdfTextForIntake(longLinkedin, 1200);
+    expect(trimmed.length).toBeLessThanOrEqual(1200);
+    expect(trimmed).toContain("ELENA VANCE");
+    expect(trimmed).toContain("Education");
+
+    // 4. AI-prompt JSON populates checklist_interests and rawCities for finalizeBlueprint
+    const aiJson = JSON.stringify({
+      name: "Kenichi",
+      role: "Portfolio Strategist",
+      field: "Global Fixed Income",
+      cities: ["Vienna, Austria", "Kyoto, Japan"],
+      roots_country: "Japan",
+      watchlist: ["EURJPY=X"],
+      topics_to_boost: ["classical music", "European arts funding", "Japanese bonds"],
+      personal_favorites: ["Austrian rail"],
+    });
+    const parsed = parseAiContextResponse(aiJson);
+    expect(parsed.rawCities).toEqual(["Vienna, Austria", "Kyoto, Japan"]);
+    expect(parsed.blueprint.profile.checklist_interests).toContain("classical music");
+    expect(parsed.blueprint.profile.watchlist).toEqual(["EURJPY=X"]);
+
+    // 5. finalizeBlueprint clears roots_country when identical to primary city's country
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: string | URL) => {
+      const u = String(url);
+      if (u.includes("Vienna")) {
+        return new Response(JSON.stringify({ results: [{ name: "Vienna", latitude: 48.2082, longitude: 16.3738, country_code: "AT", country: "Austria" }] }), { status: 200 });
+      }
+      if (u.includes("Kyoto")) {
+        return new Response(JSON.stringify({ results: [{ name: "Kyoto", latitude: 35.0116, longitude: 135.7681, country_code: "JP", country: "Japan" }] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ results: [] }), { status: 200 });
+    }) as typeof fetch;
+    try {
+      const finalized = await finalizeBlueprint(parsed.blueprint, { rawCityStrings: parsed.rawCities });
+      expect(finalized.profile.cities[0].name).toBe("Vienna, Austria");
+      expect(finalized.profile.cities[0].country_code).toBe("AT");
+      expect(finalized.profile.cities[1].name).toBe("Kyoto, Japan");
+      expect(finalized.profile.cities[1].country_code).toBe("JP");
+      expect(finalized.profile.roots_country).toBe("Japan");
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 });

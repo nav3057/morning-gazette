@@ -1720,12 +1720,24 @@ function isUsCoordinates(lat: number, lon: number): boolean {
   return inLower48 || inAlaska || inHawaii;
 }
 
+const NON_US_NORTH_AMERICA_RE =
+  /\b(?:montr[eé]al|toronto|vancouver|halifax|ottawa|calgary|edmonton|winnipeg|qu[eé]bec|canada|nova\s+scotia|ontario|british\s+columbia|mexico|guadalajara|monterrey|cdmx)\b/i;
+
+function isUsCityForUnits(cityName: string, lat: number, lon: number, countryCode?: string): boolean {
+  if (countryCode && /^[A-Z]{2}$/.test(countryCode)) {
+    return countryCode === "US";
+  }
+  if (NON_US_NORTH_AMERICA_RE.test(cityName)) return false;
+  return isUsCoordinates(lat, lon);
+}
+
 export async function fetchWeatherForCity(
   cityName: string,
   lat: number,
-  lon: number
+  lon: number,
+  countryCode?: string
 ): Promise<WeatherData | null> {
-  const useFahrenheit = isUsCoordinates(lat, lon);
+  const useFahrenheit = isUsCityForUnits(cityName, lat, lon, countryCode);
   const unitParam = useFahrenheit ? "fahrenheit" : "celsius";
   const unitSymbol = useFahrenheit ? "°F" : "°C";
   const url =
@@ -2104,7 +2116,7 @@ function startLiveSignalsFetch(bp: Blueprint): Promise<LiveSignalsPrefetchPayloa
       ? fetchLiveQuotes(tickers).catch(() => ({ quotes: {}, source: "Yahoo Finance", fetched_at: "" }))
       : Promise.resolve({ quotes: {}, source: "Yahoo Finance", fetched_at: "" }),
     activeCities.length > 0
-      ? Promise.all(activeCities.map((c) => fetchWeatherForCity(c.name, c.lat, c.lon).catch(() => null)))
+      ? Promise.all(activeCities.map((c) => fetchWeatherForCity(c.name, c.lat, c.lon, c.country_code).catch(() => null)))
       : Promise.resolve([]),
   ]).then(([fetchedNews, quotesRes, weatherArr]) => ({
     liveNews: fetchedNews as unknown as PoolItem[],
