@@ -13,6 +13,7 @@ import {
   extractTextFromPdfFile,
   finalizeBlueprint,
   geocodeCityViaOpenMeteo,
+  inferBlueprintFromText,
   summarizePdfTextForIntake,
 } from "./resumePdf";
 import { AI_CONTEXT_PROMPT, parseAiContextResponse } from "./aiContextPrompt";
@@ -98,26 +99,34 @@ const PROVIDER_GUIDES: Record<
   },
 };
 
-function computeContextRichness(inputs: {
+interface KeyContextChecklist {
+  filledCount: number;
+  totalCount: number;
+  items: Array<{
+    id: "role" | "industry" | "city" | "home" | "interests";
+    label: string;
+    filled: boolean;
+    valuePreview?: string;
+    suggestionHint?: string;
+  }>;
+}
+
+function computeKeyContextChecklist(inputs: {
   bioText: string;
   aiText: string;
   pdfName: string;
   roleQuick: string;
+  industryQuick: string;
   homeCountryQuick: string;
   cityQuick: string;
   almaMaterQuick: string;
   interestsQuick: string;
-}): {
-  score: number;
-  minTarget: number;
-  meetsMin: boolean;
-  label: string;
-  missingPrompts: Array<{ id: string; gain: string; prompt: string }>;
-} {
+}): KeyContextChecklist {
   const combined = [
     inputs.bioText,
     inputs.aiText,
     inputs.roleQuick,
+    inputs.industryQuick,
     inputs.homeCountryQuick,
     inputs.cityQuick,
     inputs.almaMaterQuick,
@@ -125,92 +134,56 @@ function computeContextRichness(inputs: {
   ]
     .join(" ")
     .trim();
-  const words = combined ? combined.split(/\s+/).length : 0;
 
-  let score = 0;
-  if (inputs.bioText.trim().length >= 25) score += 28;
-  else if (inputs.bioText.trim().length >= 10) score += 14;
-  if (inputs.aiText.trim().length >= 40) score += 35;
-  if (inputs.pdfName) score += 45;
+  const hasRole = Boolean(inputs.roleQuick.trim());
+  const hasIndustry = Boolean(inputs.industryQuick.trim());
+  const hasCity = Boolean(inputs.cityQuick.trim());
+  const hasHome = Boolean(inputs.homeCountryQuick.trim());
+  const hasInterests = Boolean(inputs.interestsQuick.trim()) || combined.split(/\s+/).length >= 25;
 
-  const hasRole =
-    Boolean(inputs.roleQuick.trim()) ||
-    /\b(engineer|manager|pm|founder|scientist|doctor|analyst|student|teacher|director|lead|developer|designer|researcher|vp|ceo|cto)\b/i.test(
-      combined
-    );
-  const hasCity =
-    Boolean(inputs.cityQuick.trim()) ||
-    /\b(san jose|fremont|san francisco|new york|nyc|boston|seattle|austin|chicago|london|munich|tokyo|toronto|dublin|bengaluru|mumbai|delhi|paris|sydney|singapore)\b/i.test(
-      combined
-    );
-  const hasHome =
-    Boolean(inputs.homeCountryQuick.trim()) ||
-    /\b(originally from|roots in|ties to|from india|from france|from germany|from japan|from china|from uk|from brazil|from mexico|from canada|from nigeria|from australia|from switzerland|delhi|mumbai|hyderabad|lyon|basel|osaka|lagos)\b/i.test(
-      combined
-    );
-  const hasAlma =
-    Boolean(inputs.almaMaterQuick.trim()) ||
-    /\b(stanford|mit|harvard|berkeley|iit|eth|oxford|cambridge|columbia|waterloo|cmu|caltech|university|college|phd|mba|msc)\b/i.test(
-      combined
-    );
-  const hasInterests =
-    Boolean(inputs.interestsQuick.trim()) || words >= 24;
-
-  if (hasRole) score += 18;
-  if (hasCity) score += 14;
-  if (hasHome) score += 16;
-  if (hasAlma) score += 10;
-  if (hasInterests) score += 12;
-
-  // Open-ended cap above 100% (up to 140% for multi-source fusion)
-  const capped = Math.min(140, score);
-  const minTarget = 60;
-  const meetsMin = capped >= minTarget;
-  const label =
-    capped >= 100
-      ? "Deep Personal Editor (100%+)"
-      : capped >= minTarget
-        ? "Ready for Hidden-Dot Synthesis"
-        : "Add a few signals to unlock hidden-dot links";
-
-  const missingPrompts: Array<{ id: string; gain: string; prompt: string }> = [];
-  if (!hasRole) {
-    missingPrompts.push({
+  const items: KeyContextChecklist["items"] = [
+    {
       id: "role",
-      gain: "+18%",
-      prompt: "Role, company & years of experience",
-    });
-  }
-  if (!hasCity) {
-    missingPrompts.push({
+      label: "Role & Company",
+      filled: hasRole,
+      valuePreview: inputs.roleQuick.trim() || undefined,
+      suggestionHint: "Add your job title or current focus",
+    },
+    {
+      id: "industry",
+      label: "Industry / Field",
+      filled: hasIndustry,
+      valuePreview: inputs.industryQuick.trim() || undefined,
+      suggestionHint: "Add your core sector or sub-specialty",
+    },
+    {
       id: "city",
-      gain: "+14%",
-      prompt: "Current city (for local policy & weather)",
-    });
-  }
-  if (!hasHome) {
-    missingPrompts.push({
+      label: "Current City",
+      filled: hasCity,
+      valuePreview: inputs.cityQuick.trim() || undefined,
+      suggestionHint: "Unlocks local news, °F/°C weather & geo breaking wire",
+    },
+    {
       id: "home",
-      gain: "+16%",
-      prompt: "Home country / roots city (unlocks bilateral hidden dots)",
-    });
-  }
-  if (!hasAlma) {
-    missingPrompts.push({
-      id: "alma",
-      gain: "+10%",
-      prompt: "Alma mater / academic roots (e.g., Stanford, IIT)",
-    });
-  }
-  if (!hasInterests) {
-    missingPrompts.push({
+      label: "Home Country / Roots",
+      filled: hasHome,
+      valuePreview: inputs.homeCountryQuick.trim() || undefined,
+      suggestionHint: "Optional second country or hometown corridor",
+    },
+    {
       id: "interests",
-      gain: "+12%",
-      prompt: "Interests & stocks outside work",
-    });
-  }
+      label: "Key Beats & Watchlist",
+      filled: hasInterests,
+      valuePreview: inputs.interestsQuick.trim() || undefined,
+      suggestionHint: "Named beats, hobbies, or stock tickers",
+    },
+  ];
 
-  return { score: capped, minTarget, meetsMin, label, missingPrompts };
+  return {
+    filledCount: items.filter((i) => i.filled).length,
+    totalCount: items.length,
+    items,
+  };
 }
 
 export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
@@ -248,6 +221,9 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
     ].filter((x) => x && x !== "Builder & Lifelong Learner");
     return parts.join(", ");
   });
+  const [industryQuick, setIndustryQuick] = useState(
+    () => existingBlueprint?.profile.field || ""
+  );
   const [cityQuick, setCityQuick] = useState(() => {
     const cur = existingBlueprint?.profile.cities?.find((c) => c.role === "current") || existingBlueprint?.profile.cities?.[0];
     return cur?.name || "";
@@ -259,10 +235,14 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
     () => (existingBlueprint?.profile.alma_mater || []).join(", ")
   );
   const [interestsQuick, setInterestsQuick] = useState(() => {
+    const beats = existingBlueprint?.profile.checklist_interests || [];
     const favs = existingBlueprint?.profile.personal_favorites || [];
     const tickers = existingBlueprint?.profile.watchlist || [];
-    return [...favs, ...tickers].join(", ");
+    return Array.from(new Set([...beats, ...favs, ...tickers])).join(", ");
   });
+  const [autoFillNotice, setAutoFillNotice] = useState<string | null>(null);
+  const [parsedLocationHints, setParsedLocationHints] = useState<string[]>([]);
+  const contextPanelRef = useRef<HTMLElement | null>(null);
 
   // Save Your Style controls
   const [tone, setTone] = useState<EditorialTone>(
@@ -322,20 +302,121 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
     return (pendingBlueprint.editorial.boost_entities || []).slice(0, 10);
   }, [pendingBlueprint]);
 
-  const richness = useMemo(
+  const keyChecklist = useMemo(
     () =>
-      computeContextRichness({
+      computeKeyContextChecklist({
         bioText,
         aiText,
         pdfName,
         roleQuick,
+        industryQuick,
         homeCountryQuick,
         cityQuick,
         almaMaterQuick,
         interestsQuick,
       }),
-    [bioText, aiText, pdfName, roleQuick, homeCountryQuick, cityQuick, almaMaterQuick, interestsQuick]
+    [bioText, aiText, pdfName, roleQuick, industryQuick, homeCountryQuick, cityQuick, almaMaterQuick, interestsQuick]
   );
+
+  // Instant local extraction from Option 1 (Bio), Option 2 (AI prompt), or Option 3 (Resume PDF)
+  // Auto-fills Role, Industry, Current City, Home Country, Alma Mater & Key Beats/Tickers into the Context Panel below!
+  const applyQuickContextFromSource = (
+    sourceKind: "bio" | "ai" | "pdf",
+    rawSourceText: string,
+    scrollIntoView = true
+  ) => {
+    const clean = rawSourceText.trim();
+    if (!clean) {
+      setBuildError(
+        sourceKind === "bio"
+          ? "Write 2+ sentences in Option 1 first."
+          : sourceKind === "ai"
+            ? "Paste your ChatGPT/Claude/Gemini reply in Option 2 first."
+            : "Upload a Resume or LinkedIn PDF in Option 3 first."
+      );
+      return;
+    }
+    setBuildError(null);
+    let parsedBp: Blueprint;
+    let rawCityHints: string[] = [];
+    if (sourceKind === "ai") {
+      const res = parseAiContextResponse(clean, { catalog });
+      parsedBp = res.blueprint;
+      rawCityHints = res.rawCities || [];
+    } else {
+      const res = inferBlueprintFromText(
+        sourceKind === "pdf" ? summarizePdfTextForIntake(clean) : clean,
+        { catalog }
+      );
+      parsedBp = res.blueprint;
+    }
+
+    const roleStr = [
+      parsedBp.profile.role && parsedBp.profile.role !== "Builder & Lifelong Learner"
+        ? parsedBp.profile.role
+        : "",
+      parsedBp.profile.current_employer || "",
+    ]
+      .filter(Boolean)
+      .join(", ");
+    if (roleStr) setRoleQuick(roleStr);
+    if (parsedBp.profile.field && parsedBp.profile.field !== "Technology, Science & Macro") {
+      setIndustryQuick(parsedBp.profile.field);
+    }
+
+    const primaryCity =
+      rawCityHints[0] ||
+      parsedBp.profile.cities.find((c) => c.role === "current")?.name ||
+      parsedBp.profile.cities[0]?.name ||
+      "";
+    if (primaryCity) setCityQuick(primaryCity);
+
+    const roots =
+      parsedBp.profile.roots_country ||
+      rawCityHints[1] ||
+      parsedBp.profile.cities.find((c) => c.role === "roots")?.name ||
+      "";
+    if (roots) setHomeCountryQuick(roots);
+
+    if (parsedBp.profile.alma_mater && parsedBp.profile.alma_mater.length > 0) {
+      setAlmaMaterQuick(parsedBp.profile.alma_mater.join(", "));
+    }
+
+    const extractedBeats = Array.from(
+      new Set([
+        ...(parsedBp.profile.checklist_interests || []),
+        ...(parsedBp.profile.personal_favorites || []),
+        ...(parsedBp.profile.watchlist || []),
+      ])
+    )
+      .filter((x) => x.length >= 2 && !/\blocal$/i.test(x))
+      .slice(0, 10);
+    if (extractedBeats.length > 0) {
+      setInterestsQuick(extractedBeats.join(", "));
+    }
+
+    // Collect grounded secondary city/roots hints parsed from the user's own text
+    const locHints = Array.from(
+      new Set([
+        ...rawCityHints.slice(1),
+        ...parsedBp.profile.cities.map((c) => c.name),
+        ...(parsedBp.profile.roots_country ? [parsedBp.profile.roots_country] : []),
+      ])
+    ).filter((loc) => loc && loc.toLowerCase() !== primaryCity.toLowerCase());
+    setParsedLocationHints(locHints.slice(0, 4));
+
+    const labelMap = {
+      bio: "Option 1 (2-sentence bio)",
+      ai: "Option 2 (AI context prompt)",
+      pdf: "Option 3 (Resume PDF)",
+    };
+    setAutoFillNotice(`Auto-filled your key editor context from ${labelMap[sourceKind]} — review or tighten any blank field below.`);
+    if (scrollIntoView) {
+      window.setTimeout(() => {
+        contextPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 60);
+    }
+  };
 
   const handleCopyPrompt = async () => {
     try {
@@ -358,6 +439,8 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
       } else {
         setPdfText(text);
         setPdfName(file.name);
+        // Immediately auto-fill Quick Context Boosters from the locally parsed PDF
+        applyQuickContextFromSource("pdf", text, true);
       }
     } catch (err) {
       setBuildError(err instanceof Error ? err.message : "Unable to read PDF locally.");
@@ -370,6 +453,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
     setBuildError(null);
     const structuredQuickBits = [
       roleQuick.trim() ? `Role & company: ${roleQuick.trim()}.` : "",
+      industryQuick.trim() ? `Industry & field: ${industryQuick.trim()}.` : "",
       cityQuick.trim() ? `Currently based in ${cityQuick.trim()}.` : "",
       homeCountryQuick.trim() ? `Originally from / home country ties: ${homeCountryQuick.trim()}.` : "",
       almaMaterQuick.trim() ? `Alma mater & academic roots: ${almaMaterQuick.trim()}.` : "",
@@ -398,7 +482,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
     const detectedLang = detectNonEnglishRequest([combinedBio, aiText].join(" "));
     setNonEnglishNote(
       detectedLang
-        ? `Coming soon in ${detectedLang}! Version 1 of The Morning Gazette is edited in English — your edition will cover your topics & region in English.`
+        ? `Morning Gazette is English-only for V1 — your edition will cover your ${detectedLang}-region beats and cities in English.`
         : null
     );
 
@@ -453,6 +537,9 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
       }
 
       // Apply explicit quick-boosters and chosen style
+      if (industryQuick.trim() && fused.profile.field === "Technology, Science & Macro") {
+        fused.profile.field = industryQuick.trim().slice(0, 100);
+      }
       if (homeCountryQuick.trim() && !fused.profile.roots_country) {
         fused.profile.roots_country = homeCountryQuick.trim();
       }
@@ -478,16 +565,19 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
       fused.editorial.tone = tone;
       fused.presentation.theme = selectedTheme;
       fused.presentation.audio_style = audioStyle;
+      // Record initial section priority order for Step 2 Pre-AI Tailor controls
+      fused.editorial.section_priority = fused.sections
+        .filter((s) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section)
+        .map((s) => s.slug);
       fused = await finalizeBlueprint(fused, {
         rawCityStrings: rawAiCities,
         catalog,
       });
 
-      const resolvedLang = detectedLang || fused.profile.requested_language;
-      if (resolvedLang) {
-        fused.profile.requested_language = resolvedLang;
+      // English-only V1: never promise non-English edition delivery in Verify
+      if (detectedLang) {
         setNonEnglishNote(
-          `Coming soon in ${resolvedLang}! Version 1 of The Morning Gazette is edited in English — your edition will cover your topics & region in English.`
+          `Morning Gazette is English-only for V1 — your edition will cover your beats & region in English.`
         );
       }
 
@@ -756,52 +846,205 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
           </a>
         </section>
 
-        {/* Gamified Context Richness Meter (Min 60% · Open-Ended 100%+) */}
-        <section className="paper-box mg-richness-card">
+        {/* 3 Combinable Input Cards — START HERE */}
+        <div className="mg-builder-3grid">
+          {/* Channel 1: Describe Yourself */}
+          <section className="paper-box" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 8 }}>
+            <div>
+              <span className="kicker">Option 1 · Describe Yourself</span>
+              <h3 style={{ margin: "2px 0 6px", fontSize: "1.05rem" }}>2+ Sentences About You</h3>
+              <p className="muted-meta" style={{ margin: "0 0 8px", fontSize: "0.8rem" }}>
+                Write naturally about your role, industry, current city, home country, and beats (English edition).
+              </p>
+              <textarea
+                className="text-input"
+                aria-label="Describe yourself in two or more sentences"
+                rows={5}
+                style={{ width: "100%", resize: "vertical" }}
+                placeholder="e.g., I'm a process engineer in San Jose with 7 years in semiconductor equipment, originally from Delhi (IIT Roorkee & Stanford). I track CHIPS Act rules, HBM4 memory, Bay Area energy, and US–India tech ties."
+                value={bioText}
+                onChange={(e) => setBioText(e.target.value)}
+              />
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm btn-dark"
+              disabled={!bioText.trim()}
+              onClick={() => applyQuickContextFromSource("bio", bioText, true)}
+            >
+              Extract &amp; Fill Key Context ↓
+            </button>
+          </section>
+
+          {/* Channel 2: Paste from Existing AI LLM */}
+          <section className="paper-box" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 8 }}>
+            <div>
+              <span className="kicker">Option 2 · Use Your Existing AI</span>
+              <h3 style={{ margin: "2px 0 6px", fontSize: "1.05rem" }}>
+                ChatGPT / Claude / Gemini Context
+              </h3>
+              <p className="muted-meta" style={{ margin: "0 0 8px", fontSize: "0.8rem" }}>
+                Copy our 1-click prompt into your favorite AI chat, then paste the summary here.
+              </p>
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{ marginBottom: 8 }}
+                onClick={() => void handleCopyPrompt()}
+              >
+                {promptCopied ? "✓ Prompt Copied!" : "📋 Copy AI Context Prompt"}
+              </button>
+              <textarea
+                className="text-input"
+                aria-label="Paste summary from ChatGPT, Claude, or Gemini"
+                rows={4}
+                style={{ width: "100%", resize: "vertical" }}
+                placeholder="Paste the reply from ChatGPT, Claude, or Gemini here…"
+                value={aiText}
+                onChange={(e) => setAiText(e.target.value)}
+              />
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm btn-dark"
+              disabled={!aiText.trim()}
+              onClick={() => applyQuickContextFromSource("ai", aiText, true)}
+            >
+              Extract &amp; Fill Key Context ↓
+            </button>
+          </section>
+
+          {/* Channel 3: Resume / LinkedIn PDF */}
+          <section className="paper-box" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 8 }}>
+            <div>
+              <span className="kicker">Option 3 · Local PDF Parsing</span>
+              <h3 style={{ margin: "2px 0 6px", fontSize: "1.05rem" }}>
+                Resume or LinkedIn PDF
+              </h3>
+              <p className="muted-meta" style={{ margin: "0 0 10px", fontSize: "0.8rem" }}>
+                Read 100% locally in your browser via <code>pdf.js</code>. Zero bytes leave your device.
+              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                style={{ display: "none" }}
+                onChange={(e) => {
+                  void handlePdfUpload(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-sm btn-dark"
+                disabled={pdfBusy}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {pdfBusy ? "Reading PDF locally…" : pdfName ? "Replace PDF" : "Choose Resume / LinkedIn PDF"}
+              </button>
+              {pdfName && (
+                <div
+                  style={{
+                    marginTop: 10,
+                    padding: "8px 10px",
+                    background: "rgba(22, 163, 74, 0.08)",
+                    borderRadius: 4,
+                    fontSize: "0.8rem",
+                  }}
+                >
+                  ✓ Loaded locally: <strong>{pdfName}</strong> ({pdfText.split(/\s+/).length} words extracted in browser)
+                </div>
+              )}
+            </div>
+            {pdfText && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => applyQuickContextFromSource("pdf", pdfText, true)}
+              >
+                Re-fill Key Context from PDF ↓
+              </button>
+            )}
+          </section>
+        </div>
+
+        {/* Personal Editor Key Context Checklist & Auto-Filled Quick Context Boosters (BELOW Options 1-3) */}
+        <section ref={contextPanelRef} className="paper-box mg-richness-card" style={{ marginTop: 14 }}>
           <div className="mg-richness-head">
             <div>
               <span className="kicker" style={{ margin: 0 }}>
-                Personal Editor Context Meter (Min {richness.minTarget}% · No Upper Cap)
+                Personal Editor Context · Auto-Filled From Options 1–3
               </span>
-              <h2 style={{ margin: "2px 0 0", fontSize: "1.1rem" }}>
-                {richness.score}% — {richness.label}
+              <h2 style={{ margin: "2px 0 0", fontSize: "1.08rem" }}>
+                {keyChecklist.filledCount} of {keyChecklist.totalCount} Key Persona Signals Captured
               </h2>
             </div>
             <span
-              className={`badge ${richness.meetsMin ? "badge-journal" : ""}`}
+              className={`badge ${keyChecklist.filledCount >= 3 ? "badge-journal" : ""}`}
               style={{ fontSize: "0.75rem" }}
             >
-              {richness.meetsMin ? "✓ Ready to Connect Hidden Dots" : `Need ${Math.max(0, richness.minTarget - richness.score)}% more`}
+              {keyChecklist.filledCount >= 3 ? "✓ Ready for Personalized Edition" : "Fill or extract above to sharpen"}
             </span>
           </div>
 
-          <div className="mg-richness-track" role="progressbar" aria-valuenow={richness.score} aria-valuemin={0} aria-valuemax={140}>
+          {autoFillNotice && (
             <div
-              className="mg-richness-fill"
-              style={{ width: `${Math.min(100, Math.round((richness.score / 120) * 100))}%` }}
-            />
-            <span className="mg-richness-min-mark" style={{ left: "50%" }} title="60% minimum recommended context">
-              60% min
-            </span>
+              role="status"
+              style={{
+                marginTop: 8,
+                padding: "6px 10px",
+                borderRadius: 4,
+                background: "rgba(22, 163, 74, 0.08)",
+                fontSize: "0.8rem",
+              }}
+            >
+              ✓ {autoFillNotice}
+            </div>
+          )}
+
+          {/* Clean Structured Signal Pills (no confusing % bar or 60% minimum gate) */}
+          <div className="mg-verify-chip-row" style={{ marginTop: 10, marginBottom: 8 }}>
+            {keyChecklist.items.map((item) => (
+              <span
+                key={item.id}
+                className="mg-verify-chip"
+                style={{
+                  opacity: item.filled ? 1 : 0.72,
+                  borderStyle: item.filled ? "solid" : "dashed",
+                }}
+                title={item.valuePreview || item.suggestionHint}
+              >
+                {item.filled ? "✓" : "○"} {item.label}
+                {item.valuePreview ? `: ${item.valuePreview.slice(0, 26)}${item.valuePreview.length > 26 ? "…" : ""}` : ""}
+              </span>
+            ))}
           </div>
 
           <div className="mg-gamify-grid">
             <div className="kicker" style={{ gridColumn: "1 / -1", margin: "4px 0 0" }}>
-              Quick Context Boosters — Fill Any to Sharpen Hidden-Dot Connections:
+              Quick Context Fields — Auto-Populated From Above (Edit or Fill Any Missing Spot):
             </div>
             <input
               type="text"
               className="input-text input-compact"
-              aria-label="Role, company and years of experience"
-              placeholder="+18% Role (e.g. Owner, Nurse, Analyst)"
+              aria-label="Role and company"
+              placeholder="Role & company (e.g. LNG Trading Head, Nurse Practitioner)"
               value={roleQuick}
               onChange={(e) => setRoleQuick(e.target.value)}
             />
             <input
               type="text"
               className="input-text input-compact"
+              aria-label="Industry or core field"
+              placeholder="Industry / field (e.g. Semiconductors, Fintech, Healthcare)"
+              value={industryQuick}
+              onChange={(e) => setIndustryQuick(e.target.value)}
+            />
+            <input
+              type="text"
+              className="input-text input-compact"
               aria-label="Current city"
-              placeholder="+14% Current city (e.g. Columbus, OH)"
+              placeholder="Current city (e.g. Singapore, London, Austin, TX)"
               value={cityQuick}
               onChange={(e) => setCityQuick(e.target.value)}
             />
@@ -809,7 +1052,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
               type="text"
               className="input-text input-compact"
               aria-label="Home country or roots city"
-              placeholder="+16% Home country (e.g. Mexico, India)"
+              placeholder="Home country / roots (optional, e.g. India, UK, Lebanon)"
               value={homeCountryQuick}
               onChange={(e) => setHomeCountryQuick(e.target.value)}
             />
@@ -817,112 +1060,41 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
               type="text"
               className="input-text input-compact"
               aria-label="Alma mater or academic roots"
-              placeholder="+10% Alma mater (e.g. Stanford, IIT)"
+              placeholder="Alma mater (optional, e.g. Stanford, IIT)"
               value={almaMaterQuick}
               onChange={(e) => setAlmaMaterQuick(e.target.value)}
             />
             <input
               type="text"
               className="input-text input-compact"
-              aria-label="Interests outside work and watchlist tickers"
-              style={{ gridColumn: "1 / -1" }}
-              placeholder="+12% Interests & tickers (e.g. cricket, NVDA)"
+              aria-label="Key beats, interests and stock tickers"
+              placeholder="Key beats & tickers (e.g. LNG, SHEL, EU sanctions)"
               value={interestsQuick}
               onChange={(e) => setInterestsQuick(e.target.value)}
             />
           </div>
+
+          {/* Grounded Inline Suggestions for Unfilled Location/Roots strictly from parsed text */}
+          {(!cityQuick.trim() || !homeCountryQuick.trim()) && parsedLocationHints.length > 0 && (
+            <div style={{ marginTop: 10, fontSize: "0.8rem" }}>
+              <span className="muted-meta">Detected in your profile — tap to fill: </span>
+              {parsedLocationHints.map((loc) => (
+                <button
+                  key={loc}
+                  type="button"
+                  className="btn btn-sm"
+                  style={{ marginLeft: 6, marginTop: 4 }}
+                  onClick={() => {
+                    if (!cityQuick.trim()) setCityQuick(loc);
+                    else if (!homeCountryQuick.trim()) setHomeCountryQuick(loc);
+                  }}
+                >
+                  + {loc}
+                </button>
+              ))}
+            </div>
+          )}
         </section>
-
-        {/* 3 Combinable Input Cards */}
-        <div className="mg-builder-3grid">
-          {/* Channel 1: Describe Yourself */}
-          <section className="paper-box">
-            <span className="kicker">Option 1 · Describe Yourself</span>
-            <h3 style={{ margin: "2px 0 6px", fontSize: "1.05rem" }}>2+ Sentences About You</h3>
-            <p className="muted-meta" style={{ margin: "0 0 8px", fontSize: "0.8rem" }}>
-              Write naturally about your job, industry, cities, home country, and what matters to you.
-            </p>
-            <textarea
-              className="text-input"
-              aria-label="Describe yourself in two or more sentences"
-              rows={5}
-              style={{ width: "100%", resize: "vertical" }}
-              placeholder="e.g., I'm a process engineer in San Jose with 7 years in semiconductor equipment, originally from Delhi (IIT Roorkee & Stanford). I track CHIPS Act rules, HBM4 memory, Bay Area energy, and US–India tech ties."
-              value={bioText}
-              onChange={(e) => setBioText(e.target.value)}
-            />
-          </section>
-
-          {/* Channel 2: Paste from Existing AI LLM */}
-          <section className="paper-box">
-            <span className="kicker">Option 2 · Use Your Existing AI</span>
-            <h3 style={{ margin: "2px 0 6px", fontSize: "1.05rem" }}>
-              ChatGPT / Claude / Gemini Context
-            </h3>
-            <p className="muted-meta" style={{ margin: "0 0 8px", fontSize: "0.8rem" }}>
-              Copy our 1-click prompt into your favorite AI chat, then paste the summary here.
-            </p>
-            <button
-              type="button"
-              className="btn btn-sm btn-dark"
-              style={{ marginBottom: 8 }}
-              onClick={() => void handleCopyPrompt()}
-            >
-              {promptCopied ? "✓ Prompt Copied!" : "📋 Copy AI Context Prompt"}
-            </button>
-            <textarea
-              className="text-input"
-              aria-label="Paste summary from ChatGPT, Claude, or Gemini"
-              rows={4}
-              style={{ width: "100%", resize: "vertical" }}
-              placeholder="Paste the reply from ChatGPT, Claude, or Gemini here…"
-              value={aiText}
-              onChange={(e) => setAiText(e.target.value)}
-            />
-          </section>
-
-          {/* Channel 3: Resume / LinkedIn PDF */}
-          <section className="paper-box">
-            <span className="kicker">Option 3 · Local PDF Parsing</span>
-            <h3 style={{ margin: "2px 0 6px", fontSize: "1.05rem" }}>
-              Resume or LinkedIn PDF
-            </h3>
-            <p className="muted-meta" style={{ margin: "0 0 10px", fontSize: "0.8rem" }}>
-              Read 100% locally in your browser via <code>pdf.js</code>. Zero bytes leave your device.
-            </p>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/pdf,.pdf"
-              style={{ display: "none" }}
-              onChange={(e) => {
-                void handlePdfUpload(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-            <button
-              type="button"
-              className="btn btn-sm btn-dark"
-              disabled={pdfBusy}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {pdfBusy ? "Reading PDF locally…" : pdfName ? "Replace PDF" : "Choose Resume / LinkedIn PDF"}
-            </button>
-            {pdfName && (
-              <div
-                style={{
-                  marginTop: 10,
-                  padding: "8px 10px",
-                  background: "rgba(22, 163, 74, 0.08)",
-                  borderRadius: 4,
-                  fontSize: "0.8rem",
-                }}
-              >
-                ✓ Loaded locally: <strong>{pdfName}</strong> ({pdfText.split(/\s+/).length} words extracted in browser)
-              </div>
-            )}
-          </section>
-        </div>
 
         {/* Save Your Style + Build CTA */}
         <section className="paper-box" style={{ marginTop: 14 }}>
@@ -1150,13 +1322,107 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
                 </div>
               </div>
 
-              <div style={{ marginBottom: 10, fontSize: "0.84rem" }}>
-                <strong>Sections:</strong>{" "}
-                {pendingBlueprint.sections.map((s) => s.title).join(" · ")}
+              {/* Pre-AI Section Tailoring & Priority Controls (Item #12) */}
+              <div style={{ marginBottom: 14 }}>
+                <strong style={{ fontSize: "0.84rem" }}>
+                  Tailor &amp; Prioritize Your Sections (Before AI Editing):
+                </strong>
+                <p className="muted-meta" style={{ margin: "2px 0 8px", fontSize: "0.78rem" }}>
+                  Move your highest-priority beats (current role, industry, stocks, local city) to the top, or remove sections you don&apos;t want today.
+                </p>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {pendingBlueprint.sections.map((sec, idx) => {
+                    const isLockedOyb = sec.slug === "outside_bubble" || Boolean(sec.is_outside_bubble_section);
+                    const coreCount = pendingBlueprint.sections.filter(
+                      (s) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section
+                    ).length;
+                    const moveSection = (delta: number) => {
+                      const targetIdx = idx + delta;
+                      if (targetIdx < 0 || targetIdx >= pendingBlueprint.sections.length) return;
+                      const targetSec = pendingBlueprint.sections[targetIdx];
+                      if (targetSec.slug === "outside_bubble" || targetSec.is_outside_bubble_section) return;
+                      const next = structuredClone(pendingBlueprint);
+                      const [moved] = next.sections.splice(idx, 1);
+                      next.sections.splice(targetIdx, 0, moved);
+                      next.editorial.section_priority = next.sections
+                        .filter((s) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section)
+                        .map((s) => s.slug);
+                      setPendingBlueprint(next);
+                    };
+                    const removeSection = () => {
+                      if (isLockedOyb || coreCount <= 1) return;
+                      const next = structuredClone(pendingBlueprint);
+                      next.sections = next.sections.filter((_, i) => i !== idx);
+                      next.editorial.section_priority = next.sections
+                        .filter((s) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section)
+                        .map((s) => s.slug);
+                      setPendingBlueprint(next);
+                    };
+                    return (
+                      <div
+                        key={sec.slug}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: 8,
+                          padding: "7px 10px",
+                          borderRadius: 6,
+                          border: "1px solid var(--rule-light, rgba(0,0,0,0.14))",
+                          fontSize: "0.84rem",
+                        }}
+                      >
+                        <span>
+                          <strong>{isLockedOyb ? "Locked" : `#${idx + 1}`}</strong> · {sec.title}
+                          {idx === 0 && !isLockedOyb ? (
+                            <span className="muted-meta" style={{ marginLeft: 6, fontSize: "0.75rem" }}>
+                              (Leads Page 1)
+                            </span>
+                          ) : null}
+                        </span>
+                        {!isLockedOyb && (
+                          <span style={{ display: "inline-flex", gap: 4 }}>
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              disabled={idx === 0}
+                              aria-label={`Move ${sec.title} up`}
+                              onClick={() => moveSection(-1)}
+                            >
+                              ↑
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              disabled={
+                                idx >= pendingBlueprint.sections.length - 1 ||
+                                pendingBlueprint.sections[idx + 1]?.slug === "outside_bubble" ||
+                                Boolean(pendingBlueprint.sections[idx + 1]?.is_outside_bubble_section)
+                              }
+                              aria-label={`Move ${sec.title} down`}
+                              onClick={() => moveSection(1)}
+                            >
+                              ↓
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              disabled={coreCount <= 1}
+                              aria-label={`Remove ${sec.title}`}
+                              onClick={removeSection}
+                            >
+                              ✕
+                            </button>
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
                 {pendingBlueprint.profile.roots_country && (
-                  <>
-                    {" "}· <strong>Home/Ties:</strong> {pendingBlueprint.profile.roots_country}
-                  </>
+                  <div style={{ marginTop: 8, fontSize: "0.82rem" }}>
+                    <strong>Home / Ties:</strong> {pendingBlueprint.profile.roots_country}
+                  </div>
                 )}
               </div>
 

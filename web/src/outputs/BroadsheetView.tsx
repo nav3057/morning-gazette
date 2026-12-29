@@ -111,6 +111,20 @@ const AUDIO_STYLE_LABELS: Record<AudioStyle, string> = {
   none: "Executive",
 };
 
+function formatWeatherEmoji(raw?: string): string {
+  const s = (raw || "").trim().toLowerCase();
+  if (!s) return "☀";
+  if (s === "sun" || s === "clear" || s === "sunny") return "☀";
+  if (s === "partly_cloudy" || s === "partly-cloudy" || s === "partly cloudy") return "⛅";
+  if (s === "cloud" || s === "cloudy" || s === "overcast") return "☁";
+  if (s === "rain" || s === "showers" || s === "drizzle") return "🌧";
+  if (s === "snow" || s === "sleet") return "❄";
+  if (s === "fog" || s === "mist" || s === "haze") return "🌫";
+  if (s === "storm" || s === "thunderstorm") return "⛈";
+  if (/^[a-z0-9_-]{3,}$/.test(s)) return "⛅";
+  return raw || "☀";
+}
+
 function formatClockHHMM(iso?: string): string {
   if (!iso) return "";
   const ts = Date.parse(iso);
@@ -185,8 +199,8 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   demos,
   activeDemoId,
   onSelectDemo,
-  onQuickBuildFromSentences,
-  onSaveStyle,
+  onQuickBuildFromSentences: _onQuickBuildFromSentences,
+  onSaveStyle: _onSaveStyle,
   onShuffleDemo,
   shufflesLeft,
   nextDemoLabel: _nextDemoLabel,
@@ -227,17 +241,23 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   });
   const [acceptedSuggestionIds, setAcceptedSuggestionIds] = useState<string[]>([]);
   const [dismissedSuggestionIds, setDismissedSuggestionIds] = useState<string[]>([]);
-  const [twoSentenceDraft, setTwoSentenceDraft] = useState("");
-  const [twoSentenceBusy, setTwoSentenceBusy] = useState(false);
-  const [styleTone, setStyleTone] = useState<EditorialTone>(
-    blueprint?.editorial.tone || "economist_sharp"
-  );
-  const [styleTheme, setStyleTheme] = useState<ThemeMode>(theme);
-  const [styleAudio, setStyleAudio] = useState<AudioStyle>(audioStyle);
-  const [styleSavedNotice, setStyleSavedNotice] = useState<string | null>(null);
   const [epubBusy, setEpubBusy] = useState(false);
   const [audioBusy, setAudioBusy] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [expandedStoriesBySlug, setExpandedStoriesBySlug] = useState<Record<string, boolean>>({});
+  const [sampleCtaTick, setSampleCtaTick] = useState(0);
+
+  useEffect(() => {
+    if (!edition.is_demo) return;
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) return;
+    const iv = window.setInterval(() => {
+      setSampleCtaTick((t) => t + 1);
+    }, 2200);
+    return () => window.clearInterval(iv);
+  }, [edition.is_demo]);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [audioModel, setAudioModel] = useState<string | null>(null);
   const [showScript, setShowScript] = useState(false);
@@ -705,6 +725,52 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
         </header>
 
         <main className="main-container">
+          {/* Multi-Page Newspaper Navigation Strip: Page 1 (Front) → Page 2 (Section Hub) → Page 3+ (Section Editorials) */}
+          <nav
+            aria-label="Broadsheet pages"
+            className="no-print"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 6,
+              padding: "6px 0 10px",
+              marginBottom: 8,
+              borderBottom: "1px solid var(--border)",
+            }}
+          >
+            <button
+              type="button"
+              className={`btn btn-sm ${screen.view === "front" ? "btn-dark" : ""}`}
+              onClick={() => setScreen({ view: "front" })}
+            >
+              Page 1 · Front Page
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${screen.view === "hub" ? "btn-dark" : ""}`}
+              onClick={() => setScreen({ view: "hub" })}
+            >
+              Page 2 · Section Hub
+            </button>
+            {newsSections.map((sec, sIdx) => {
+              const pageNumber = 3 + sIdx;
+              const isActive =
+                (screen.view === "section" || screen.view === "stories" || screen.view === "article") &&
+                screen.slug === sec.slug;
+              return (
+                <button
+                  key={sec.slug}
+                  type="button"
+                  className={`btn btn-sm ${isActive ? "btn-dark" : ""}`}
+                  onClick={() => setScreen({ view: "section", slug: sec.slug })}
+                >
+                  Page {pageNumber} · {sec.title}
+                </button>
+              );
+            })}
+          </nav>
+
           {edition.is_demo && onStartPersonalOnboarding && (
             <div
               className="persona-compact-cta no-print"
@@ -744,7 +810,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   className="btn btn-sm btn-dark"
                   onClick={() => onStartPersonalOnboarding()}
                 >
-                  Build &amp; Save Your Paper →
+                  Build Your Own Personal Paper →
                 </button>
               </div>
             </div>
@@ -801,7 +867,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   <div className="front-weather-strip" aria-label="Local weather summary">
                     <div className="front-weather-pills">
                       <span className="front-weather-pill">
-                        <span aria-hidden="true">{edition.weather.icon || "☀"}</span>
+                        <span aria-hidden="true">{formatWeatherEmoji(edition.weather.icon)}</span>
                         <strong>{edition.weather.location}</strong>
                         <span>
                           {edition.weather.current_temp}
@@ -813,7 +879,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                       </span>
                       {edition.secondary_weather && (
                         <span className="front-weather-pill" style={{ color: "var(--ink-soft)" }}>
-                          <span aria-hidden="true">{edition.secondary_weather.icon || "☁"}</span>
+                          <span aria-hidden="true">{formatWeatherEmoji(edition.secondary_weather.icon)}</span>
                           <span>
                             {edition.secondary_weather.location}: {edition.secondary_weather.current_temp}
                             {edition.secondary_weather.unit_symbol} · {edition.secondary_weather.condition}
@@ -1079,10 +1145,10 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     )}
                 </div>
 
-                {/* World's Front Page · Cannot-Miss Breaking Events (separate from personal sections) */}
+                {/* World's Front Page · Geo-Tagged Cannot-Miss Breaking Wire (2–3 items, 0 extra AI calls) */}
                 {edition.major_world_events && edition.major_world_events.length > 0 && (() => {
-                  const visibleEvents = edition.major_world_events.filter((e) => !e.hidden_by_exclusion);
-                  const hiddenEvents = edition.major_world_events.filter((e) => e.hidden_by_exclusion);
+                  const visibleEvents = edition.major_world_events.filter((e) => !e.hidden_by_exclusion).slice(0, 3);
+                  const hiddenEvents = edition.major_world_events.filter((e) => e.hidden_by_exclusion).slice(0, 3);
                   return (
                     <aside
                       aria-label="World's Front Page major breaking events"
@@ -1095,11 +1161,19 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                         borderRadius: 4,
                       }}
                     >
-                      <div className="kicker" style={{ marginBottom: 4 }}>
+                      <div className="kicker" style={{ marginBottom: 6 }}>
                         World&apos;s Front Page · Cannot-Miss Breaking Wire
                       </div>
                       {visibleEvents.map((ev) => (
-                        <div key={ev.url || ev.title} style={{ marginBottom: 6, fontSize: "0.86rem", lineHeight: 1.45 }}>
+                        <div key={ev.url || ev.title} style={{ marginBottom: 7, fontSize: "0.86rem", lineHeight: 1.45 }}>
+                          {ev.geo_scope && (
+                            <span
+                              className={`badge ${ev.geo_scope === "GLOBAL" ? "badge-journal" : ""}`}
+                              style={{ fontSize: "0.68rem", marginRight: 6, fontWeight: 700 }}
+                            >
+                              {ev.geo_scope}
+                            </span>
+                          )}
                           <a
                             href={ev.url}
                             target="_blank"
@@ -1132,6 +1206,11 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                           {revealHiddenWorldEvents &&
                             hiddenEvents.map((ev) => (
                               <div key={ev.url || ev.title} style={{ marginTop: 6, fontSize: "0.84rem" }}>
+                                {ev.geo_scope && (
+                                  <span className="badge" style={{ fontSize: "0.68rem", marginRight: 6 }}>
+                                    {ev.geo_scope}
+                                  </span>
+                                )}
                                 <a
                                   href={ev.url}
                                   target="_blank"
@@ -1151,142 +1230,107 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   );
                 })()}
 
-                {onQuickBuildFromSentences && (
-                  <form
-                    id="inline-two-sentence-maker"
-                    className="inline-two-sentence-box no-print"
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      if (!twoSentenceDraft.trim() || twoSentenceBusy) return;
-                      setTwoSentenceBusy(true);
-                      try {
-                        await onQuickBuildFromSentences(twoSentenceDraft, {
-                          tone: styleTone,
-                          theme: styleTheme,
-                          audio_style: styleAudio,
-                        });
-                        setTwoSentenceDraft("");
-                      } finally {
-                        setTwoSentenceBusy(false);
-                      }
-                    }}
-                  >
-                    <div className="kicker" style={{ marginBottom: 4 }}>
-                      Build &amp; Save Your Own Newspaper
-                    </div>
-                    <h3 className="inline-two-sentence-title">
-                      Describe your craft, cities &amp; interests in two sentences — and save your
-                      editorial style.
-                    </h3>
-                    <textarea
-                      className="text-input inline-two-sentence-input"
-                      rows={3}
-                      aria-label="Describe yourself in two sentences"
-                      placeholder="e.g., I'm a process engineer at Applied Materials in San Jose, originally from Lyon, France. I follow sub-2nm chips, HBM4 packaging, Bay Area housing, and European energy."
-                      value={twoSentenceDraft}
-                      onChange={(e) => setTwoSentenceDraft(e.target.value)}
-                    />
-                    <div
+                {/* Upgraded Live-Feed Block CTA — SHOWN ONLY ON SAMPLE EDITIONS (Hidden once user has their own personal paper!) */}
+                {edition.is_demo && onStartPersonalOnboarding && (() => {
+                  const feedBlocks = [
+                    { tag: "LIVE WIRE", text: "Your Role & Industry → Tailored Front Page Editorial" },
+                    { tag: "LOCAL PULSE", text: "Your City & Home Country → Live Local News + °F/°C Weather" },
+                    { tag: "ZERO PADDING", text: "Your Watchlist & Exclusions → Native Currencies & Hard Filters" },
+                    { tag: "5-ARTICLE READ", text: "Page 1 Front → Page 2 Hub → Pages 3+ Section Editorials" },
+                  ];
+                  const activeBlockIdx = sampleCtaTick % feedBlocks.length;
+                  return (
+                    <section
+                      id="inline-two-sentence-maker"
+                      className="inline-two-sentence-box no-print"
+                      aria-label="Build Your Own Personal Paper"
                       style={{
                         display: "flex",
-                        flexWrap: "wrap",
+                        flexDirection: "column",
                         gap: 10,
-                        alignItems: "center",
-                        marginBottom: 10,
-                        fontSize: "0.78rem",
+                        borderLeft: "3px solid var(--accent-red, #b91c1c)",
                       }}
                     >
-                      <label style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                        <strong>Voice:</strong>
-                        <select
-                          aria-label="Editorial voice"
-                          className="select-input"
-                          style={{ width: "auto", padding: "3px 6px", fontSize: "0.76rem" }}
-                          value={styleTone}
-                          onChange={(e) => setStyleTone(e.target.value as EditorialTone)}
-                        >
-                          <option value="economist_sharp">Economist Sharp</option>
-                          <option value="blunt_bullets">Blunt Bullets</option>
-                          <option value="cozy_warm">Cozy Warm</option>
-                          <option value="academic_rigorous">Academic Rigorous</option>
-                        </select>
-                      </label>
-                      <label style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                        <strong>Look:</strong>
-                        <select
-                          aria-label="Newspaper theme"
-                          className="select-input"
-                          style={{ width: "auto", padding: "3px 6px", fontSize: "0.76rem" }}
-                          value={styleTheme}
-                          onChange={(e) => {
-                            const next = e.target.value as ThemeMode;
-                            setStyleTheme(next);
-                            onThemeChange(next);
-                          }}
-                        >
-                          <option value="broadsheet">Broadsheet</option>
-                          <option value="modern">Modern</option>
-                          <option value="eink_bw">E-Ink B&amp;W</option>
-                        </select>
-                      </label>
-                      <label style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                        <strong>Audio:</strong>
-                        <select
-                          aria-label="Audio style"
-                          className="select-input"
-                          style={{ width: "auto", padding: "3px 6px", fontSize: "0.76rem" }}
-                          value={styleAudio}
-                          onChange={(e) => setStyleAudio(e.target.value as AudioStyle)}
-                        >
-                          <option value="executive_5m">Executive</option>
-                          <option value="deep_dive_10m">Deep Dive</option>
-                          <option value="cozy_5m">Cozy</option>
-                        </select>
-                      </label>
-                    </div>
-                    <div className="inline-two-sentence-actions">
-                      <button
-                        type="submit"
-                        className="btn btn-dark"
-                        disabled={twoSentenceBusy || isRefreshing || !twoSentenceDraft.trim()}
-                      >
-                        {twoSentenceBusy ? "Printing your edition…" : "Build & Save My Paper →"}
-                      </button>
-                      {onSaveStyle && (
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <div>
+                          <div className="kicker" style={{ margin: 0 }}>
+                            Live Pressroom Preview · Circulation: 1
+                          </div>
+                          <h3 className="inline-two-sentence-title" style={{ margin: "2px 0 0" }}>
+                            Build Your Own Personal Paper
+                          </h3>
+                        </div>
                         <button
                           type="button"
-                          className="btn btn-sm"
-                          disabled={isRefreshing}
-                          onClick={async () => {
-                            await onSaveStyle({
-                              tone: styleTone,
-                              theme: styleTheme,
-                              audio_style: styleAudio,
-                            });
-                            setStyleSavedNotice("✓ Style saved to this browser.");
-                            window.setTimeout(() => setStyleSavedNotice(null), 3000);
-                          }}
-                        >
-                          Save Your Style
-                        </button>
-                      )}
-                      {onStartPersonalOnboarding && (
-                        <button
-                          type="button"
-                          className="btn btn-sm"
+                          className="btn btn-dark"
                           onClick={onStartPersonalOnboarding}
                         >
-                          Full Setup / Resume PDF →
+                          Build Your Own Personal Paper →
                         </button>
-                      )}
-                    </div>
-                    {styleSavedNotice && (
-                      <div style={{ marginTop: 6, fontSize: "0.78rem", fontWeight: 600 }}>
-                        {styleSavedNotice}
                       </div>
-                    )}
-                  </form>
-                )}
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                          gap: 8,
+                        }}
+                      >
+                        {feedBlocks.map((blk, bIdx) => {
+                          const isActive = bIdx === activeBlockIdx;
+                          return (
+                            <div
+                              key={blk.tag}
+                              style={{
+                                padding: "8px 10px",
+                                borderRadius: 6,
+                                border: isActive
+                                  ? "1px solid var(--accent-red, #b91c1c)"
+                                  : "1px solid var(--border)",
+                                background: isActive
+                                  ? "rgba(185, 28, 28, 0.06)"
+                                  : "var(--paper-soft, rgba(0,0,0,0.02))",
+                                transition: "all 0.35s ease",
+                                fontSize: "0.78rem",
+                                lineHeight: 1.35,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 6,
+                                  fontWeight: 700,
+                                  fontSize: "0.7rem",
+                                  letterSpacing: "0.05em",
+                                  marginBottom: 3,
+                                }}
+                              >
+                                <span
+                                  className={isActive ? "mg-pr-pulse-dot" : undefined}
+                                  style={
+                                    isActive
+                                      ? undefined
+                                      : {
+                                          display: "inline-block",
+                                          width: 6,
+                                          height: 6,
+                                          borderRadius: "50%",
+                                          background: "var(--ink-soft)",
+                                          opacity: 0.4,
+                                        }
+                                  }
+                                  aria-hidden="true"
+                                />
+                                <span>{blk.tag}</span>
+                              </div>
+                              <div>{blk.text}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  );
+                })()}
 
                 {newsSections.length > 0 && (
                   <section className="front-headlines-strip" aria-label="Today's front-page headlines">
@@ -1531,8 +1575,9 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
               </div>
 
               <div className="grid-2x3">
-                {newsSections.map((sec) => {
+                {newsSections.map((sec, sIdx) => {
                   const isOutside = isOutsideBubbleSection(sec);
+                  const pageNumber = 3 + sIdx;
                   return (
                   <button
                     key={sec.slug}
@@ -1543,12 +1588,13 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     <div>
                       {isOutside ? (
                         <div className="badge-row" style={{ marginBottom: 6 }}>
+                          <span className="badge">PAGE {pageNumber}</span>
                           <span className="badge badge-bubble">
                             OUTSIDE YOUR BUBBLE · ADJACENT PERSPECTIVE
                           </span>
                         </div>
                       ) : (
-                        <div className="kicker">{sec.articles.length} Stories</div>
+                        <div className="kicker">Page {pageNumber} · {sec.articles.length} {sec.articles.length === 1 ? "Story" : "Stories"}</div>
                       )}
                       <h3 style={{ margin: "0 0 6px 0", fontSize: "1.12rem" }}>{sec.title}</h3>
                       <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--ink-soft)" }}>
@@ -1557,8 +1603,8 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     </div>
                     <span className="kicker" style={{ margin: 0, textAlign: "right" }}>
                       {isOutside
-                        ? `Explore ${sec.articles.length} Adjacent Perspective →`
-                        : "Read Section Editorial →"}
+                        ? `Read Page ${pageNumber} Adjacent Perspective →`
+                        : `Read Page ${pageNumber} Editorial →`}
                     </span>
                   </button>
                   );
@@ -1656,8 +1702,14 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
             </section>
           )}
 
-          {/* SCREEN 3: SECTION EDITORIAL (WITH DEDICATED PODCAST PULSE ONE-PAGER) */}
-          {screen.view === "section" && currentSection && (
+          {/* PAGES 3+: DEDICATED SECTION EDITORIAL PAGE WITH BOTTOM "EXPLORE STORIES" DRAWER */}
+          {screen.view === "section" && currentSection && (() => {
+            const currentSecIdx = newsSections.findIndex((s) => s.slug === currentSection.slug);
+            const pageNum = currentSecIdx >= 0 ? 3 + currentSecIdx : 3;
+            const prevSec = currentSecIdx > 0 ? newsSections[currentSecIdx - 1] : null;
+            const nextSec = currentSecIdx >= 0 && currentSecIdx < newsSections.length - 1 ? newsSections[currentSecIdx + 1] : null;
+            const storiesExpanded = Boolean(expandedStoriesBySlug[currentSection.slug]);
+            return (
             <article className="paper-box">
               <div className="badge-row" style={{ justifyContent: "space-between" }}>
                 <button
@@ -1665,27 +1717,32 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   className="btn btn-sm"
                   onClick={() => setScreen({ view: "hub" })}
                 >
-                  ← Sections Hub
+                  ← Page 2 · Section Hub
                 </button>
                 <span className="kicker" style={{ margin: 0 }}>
                   {currentSection.slug === "podcast_pulse" ? (
-                    "🎙 Podcast Pulse · One-Pager Digest"
+                    `Page ${pageNum} · 🎙 Podcast Pulse Digest`
                   ) : isOutsideBubbleSection(currentSection) ? (
                     <span className="badge badge-bubble">
-                      OUTSIDE YOUR BUBBLE · ADJACENT PERSPECTIVE
+                      PAGE {pageNum} · OUTSIDE YOUR BUBBLE
                     </span>
                   ) : (
-                    `Page 3 · ${currentSection.title} Editorial`
+                    `Page ${pageNum} · ${currentSection.title} Editorial`
                   )}
                 </span>
                 <button
                   type="button"
                   className="btn btn-sm btn-dark"
-                  onClick={() => setScreen({ view: "stories", slug: currentSection.slug })}
+                  onClick={() =>
+                    setExpandedStoriesBySlug((prev) => ({
+                      ...prev,
+                      [currentSection.slug]: !prev[currentSection.slug],
+                    }))
+                  }
                 >
-                  {currentSection.slug === "podcast_pulse"
-                    ? `All ${currentSection.articles.length} Episodes →`
-                    : "2×3 Stories Grid →"}
+                  {storiesExpanded
+                    ? `Hide ${currentSection.articles.length} Stories ▲`
+                    : `Explore ${currentSection.articles.length} Stories ▼`}
                 </button>
               </div>
 
@@ -1833,26 +1890,173 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 {renderCitedBlock(currentSection.editorial_paragraphs || [], currentSection.slug)}
               </div>
 
+              {/* Bottom "Explore Stories" Drawer right beneath this Section Editorial */}
+              <section
+                aria-label={`Explore stories in ${currentSection.title}`}
+                style={{
+                  marginTop: 18,
+                  paddingTop: 14,
+                  borderTop: "1px solid var(--border)",
+                }}
+              >
+                <button
+                  type="button"
+                  className="btn"
+                  style={{
+                    width: "100%",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "10px 14px",
+                  }}
+                  onClick={() =>
+                    setExpandedStoriesBySlug((prev) => ({
+                      ...prev,
+                      [currentSection.slug]: !prev[currentSection.slug],
+                    }))
+                  }
+                >
+                  <span style={{ textAlign: "left" }}>
+                    <strong>
+                      {storiesExpanded ? "Hide" : "Explore"} Stories in {currentSection.title} (
+                      {currentSection.articles.length})
+                    </strong>
+                    <span
+                      style={{
+                        display: "block",
+                        fontSize: "0.76rem",
+                        color: "var(--ink-soft)",
+                        fontWeight: 400,
+                      }}
+                    >
+                      {storiesExpanded
+                        ? "Showing the curated source stories behind this editorial"
+                        : "Tap to inspect the individual wire stories picked for this section"}
+                    </span>
+                  </span>
+                  <span style={{ fontWeight: 700, fontSize: "0.8rem" }}>
+                    {storiesExpanded ? "Collapse ▲" : "Explore ▼"}
+                  </span>
+                </button>
+
+                {storiesExpanded && (
+                  <div className="grid-2x3" style={{ marginTop: 12 }}>
+                    {currentSection.articles.map((art) => (
+                      <div key={art.uid} className="grid-card">
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          style={{ cursor: "pointer" }}
+                          onClick={() =>
+                            setScreen({
+                              view: "article",
+                              slug: currentSection.slug,
+                              index: art.index,
+                            })
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setScreen({
+                                view: "article",
+                                slug: currentSection.slug,
+                                index: art.index,
+                              });
+                            }
+                          }}
+                        >
+                          <div className="badge-row">
+                            {art.is_outside_bubble && (
+                              <span className="badge badge-bubble">OUTSIDE YOUR BUBBLE</span>
+                            )}
+                            {(art.developing_this_week || art.freshness_window === "120h") && (
+                              <span className="badge">DEVELOPING THIS WEEK</span>
+                            )}
+                            {art.content_type === "podcast_brief" && (
+                              <span className="badge badge-podcast">PODCAST BRIEF</span>
+                            )}
+                            {art.is_peer_reviewed_journal && (
+                              <span className="badge badge-journal">JOURNAL</span>
+                            )}
+                            {art.is_wire_only && <span className="badge">WIRE</span>}
+                            <span className="kicker" style={{ margin: 0 }}>
+                              {art.source}
+                              {art.published_at ? ` · ${formatShortStoryDate(art.published_at)}` : ""}
+                            </span>
+                          </div>
+                          <h3 style={{ margin: "0 0 6px 0", fontSize: "1.02rem" }}>
+                            {art.index}. {art.box_headline}
+                          </h3>
+                          <p style={{ margin: "0 0 6px 0", fontSize: "0.86rem" }}>
+                            {art.short_hook}
+                          </p>
+                        </div>
+                        <div
+                          style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            gap: 6,
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            paddingTop: 6,
+                            borderTop: "1px solid var(--border)",
+                          }}
+                        >
+                          {renderArticleActions ? renderArticleActions(art, currentSection) : <span />}
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() =>
+                              setScreen({
+                                view: "article",
+                                slug: currentSection.slug,
+                                index: art.index,
+                              })
+                            }
+                          >
+                            Read Brief →
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* Newspaper Page-Turn Footer */}
               <div className="screen-nav-footer">
                 <button
                   type="button"
                   className="btn"
-                  onClick={() => setScreen({ view: "hub" })}
+                  onClick={() =>
+                    prevSec
+                      ? setScreen({ view: "section", slug: prevSec.slug })
+                      : setScreen({ view: "hub" })
+                  }
                 >
-                  ← All Sections
+                  {prevSec ? `← Page ${pageNum - 1}: ${prevSec.title}` : "← Page 2: Section Hub"}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-dark"
-                  onClick={() => setScreen({ view: "stories", slug: currentSection.slug })}
-                >
-                  {currentSection.slug === "podcast_pulse"
-                    ? `Browse All ${currentSection.articles.length} Podcast Briefs →`
-                    : `Browse ${currentSection.articles.length} Stories →`}
-                </button>
+                {nextSec ? (
+                  <button
+                    type="button"
+                    className="btn btn-dark"
+                    onClick={() => setScreen({ view: "section", slug: nextSec.slug })}
+                  >
+                    Page {pageNum + 1}: {nextSec.title} →
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-dark"
+                    onClick={() => setScreen({ view: "front" })}
+                  >
+                    Back to Page 1: Front Page →
+                  </button>
+                )}
               </div>
             </article>
-          )}
+            );
+          })()}
 
           {/* SCREEN 4: 2x3 STORY GRID */}
           {screen.view === "stories" && currentSection && (
@@ -1911,6 +2115,9 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                       <div className="badge-row">
                         {art.is_outside_bubble && (
                           <span className="badge badge-bubble">OUTSIDE YOUR BUBBLE</span>
+                        )}
+                        {(art.developing_this_week || art.freshness_window === "120h") && (
+                          <span className="badge">DEVELOPING THIS WEEK</span>
                         )}
                         {art.content_type === "podcast_brief" && (
                           <span className="badge badge-podcast">PODCAST BRIEF</span>
@@ -2002,6 +2209,9 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   <span className="badge badge-bubble">
                     OUTSIDE YOUR BUBBLE · ADJACENT PERSPECTIVE
                   </span>
+                )}
+                {(currentArticle.developing_this_week || currentArticle.freshness_window === "120h") && (
+                  <span className="badge">DEVELOPING THIS WEEK</span>
                 )}
                 {currentArticle.content_type === "podcast_brief" && (
                   <span className="badge badge-podcast">PODCAST BRIEF</span>

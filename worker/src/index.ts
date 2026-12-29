@@ -56,6 +56,8 @@ interface FetchNewsQueryInput {
   type?: "search" | "geo";
   city?: string;
   interest_tag?: string;
+  max_age_hours?: number;
+  ladder_level?: "L0" | "L1" | "L2";
 }
 
 interface LiveNewsItem {
@@ -74,6 +76,8 @@ interface LiveNewsItem {
   query_label?: string;
   interest_tag?: string;
   geo_tag?: string;
+  ladder_level?: "L0" | "L1" | "L2";
+  freshness_window?: "72h" | "120h";
 }
 
 interface CachedQuoteEntry {
@@ -331,20 +335,31 @@ function stripPromoBoilerplate(snippet: string): string {
 }
 
 const NON_ARTICLE_PAGE_RE =
-  /\b(?:current\s+weather|hourly\s+weather|10-day\s+forecast|extended\s+forecast|air\s+quality\s+index|aqi\s+today|exchange\s+rate\s+today|live\s+rate\s+chart|currency\s+converter|is\s+hiring|now\s+hiring|jobs?\s+in\s+[A-Z]|careers?\s+at\s+)\b|^\s*convert\s+\d+(?:\.\d+)?\s+[a-z0-9]{2,8}\b.*\bto\s+[a-z0-9]{2,8}\b|,\s*(?:LP|L\.P\.|Inc\.|Corp\.|PLC|Ltd\.?)\s*\([A-Z0-9.:-]{1,8}\)\s*$|\([A-Z]{1,5}\)\s*(?:stock|share\s+price|quote|chart)?\s*$/i;
+  /\b(?:current\s+weather|hourly\s+weather|10-day\s+forecast|extended\s+forecast|weather\s+forecast|air\s+quality\s+index|aqi\s+today|exchange\s+rate\s+today|live\s+rate\s+chart|currency\s+converter|stock\s+price\s+history|share\s+price\s+history|historical\s+stock\s+price|stock\s+forecast|price\s+forecast|price\s+target\s+and\s+forecast|grade\s*(?:&|and)\s*metrics|quant\s+rating|valuation\s+metrics|dividend\s+history|market\s+cap\s+history|live\s+share\s+price|share\s+price\s+today|stock\s+quote|is\s+hiring|now\s+hiring|jobs?\s+in\s+[A-Z]|careers?\s+at\s+)\b|^\s*convert\s+\d+(?:\.\d+)?\s+[a-z0-9]{2,8}\b.*\bto\s+[a-z0-9]{2,8}\b|,\s*(?:LP|L\.P\.|Inc\.|Corp\.|PLC|Ltd\.?)\s*\([A-Z0-9.:-]{1,8}\)\s*$|\([A-Z]{1,5}\)\s*(?:stock|share\s+price|quote|chart|forecast|history|price|metrics)?\s*$/i;
 
 const FOREIGN_LATIN_STOPWORDS: Record<string, Set<string>> = {
   es: new Set(["el", "la", "los", "las", "del", "para", "con", "una", "por", "que", "como", "sobre", "tras", "ante"]),
   fr: new Set(["le", "la", "les", "des", "du", "dans", "pour", "avec", "sur", "une", "est", "sont", "aux", "par"]),
   de: new Set(["der", "die", "das", "und", "mit", "für", "von", "ein", "eine", "ist", "sind", "nach", "über", "bei"]),
   pt: new Set(["dos", "das", "com", "para", "uma", "pelo", "pela", "não", "mais", "como", "sobre", "após"]),
+  da: new Set(["og", "det", "der", "med", "til", "fra", "som", "på", "af", "efter", "bliver", "ikke", "kan", "vil", "mod", "vejr", "regn", "dansk", "danmark", "vejrudsigt", "blæst", "sne", "byger", "grader"]),
+  nl: new Set(["het", "een", "van", "voor", "met", "op", "aan", "door", "maar", "niet", "zijn", "wordt", "naar", "over"]),
+  vi: new Set(["của", "và", "các", "trong", "cho", "tại", "với", "được", "này", "khi", "sau", "từ", "về", "không", "những", "người"]),
 };
+const VIETNAMESE_SPECIFIC_RE = /[\u0102\u0103\u0110\u0111\u01A0\u01A1\u01AF\u01B0\u1EA0-\u1EF9]/g;
+const SCANDINAVIAN_WEATHER_RE = /\b(?:regn|byger|vejr|vejrudsigt|blæst|slud|nedbør|tordenvejr|solskin)\b/i;
 const ENGLISH_TITLE_STOPWORDS = new Set([
   "the", "of", "to", "in", "for", "on", "with", "at", "by", "from", "as", "is", "are", "was", "after", "over", "new",
 ]);
 
 function isLikelyForeignLatinTitle(title: string): boolean {
-  const words = (title || "").toLowerCase().match(/[a-z\u00c0-\u024f]{2,}/g) || [];
+  const raw = title || "";
+  // Vietnamese uses distinctive stacked diacritics absent in English
+  const viChars = raw.match(VIETNAMESE_SPECIFIC_RE) || [];
+  if (viChars.length >= 2) return true;
+  if (SCANDINAVIAN_WEATHER_RE.test(raw)) return true;
+
+  const words = raw.toLowerCase().match(/[a-z\u00c0-\u024f\u1e00-\u1eff]{2,}/g) || [];
   if (words.length < 4) return false;
   let enHits = 0;
   for (const w of words) {
@@ -355,7 +370,7 @@ function isLikelyForeignLatinTitle(title: string): boolean {
     for (const w of words) {
       if (sw.has(w)) fHits += 1;
     }
-    if (fHits >= 3 && fHits > enHits) return true;
+    if ((fHits >= 3 && fHits > enHits) || (fHits >= 2 && enHits === 0)) return true;
   }
   return false;
 }
@@ -478,6 +493,7 @@ interface ParseRssOptions {
   queryTerms?: string[];
   fallbackSource?: string;
   defaultTier?: "tier_1_primary" | "tier_2_trade" | "tier_3_wire";
+  ladderLevel?: "L0" | "L1" | "L2";
 }
 
 export function parseRssItems(xml: string, opts: ParseRssOptions): LiveNewsItem[] {
@@ -576,6 +592,7 @@ export function parseRssItems(xml: string, opts: ParseRssOptions): LiveNewsItem[
     const snippetQuality = isGoogleAggStub ? "headline_only" : classifySnippetQuality(title, finalSnippet);
     const publishedIso = new Date(pubMs).toISOString();
 
+    const ageHours = (nowMs - pubMs) / 3_600_000;
     const item: LiveNewsItem = {
       id: `live_${opts.domain}_${i}_${Math.abs(pubMs).toString(36)}`,
       title,
@@ -592,6 +609,8 @@ export function parseRssItems(xml: string, opts: ParseRssOptions): LiveNewsItem[
       query_label: opts.queryLabel,
       ...(opts.interestTag ? { interest_tag: opts.interestTag } : {}),
       ...(opts.geoTag ? { geo_tag: opts.geoTag } : {}),
+      ...(opts.ladderLevel ? { ladder_level: opts.ladderLevel } : {}),
+      freshness_window: ageHours > 72 ? "120h" : "72h",
     };
     out.push(item);
   }
@@ -781,7 +800,9 @@ function rehydrateCachedNewsItems(
   domain: string,
   queryLabel: string,
   interestTag: string,
-  geoTag?: string
+  geoTag?: string,
+  maxAgeMs: number = MAX_ARTICLE_AGE_MS,
+  ladderLevel?: "L0" | "L1" | "L2"
 ): LiveNewsItem[] {
   const nowMs = Date.now();
   const out: LiveNewsItem[] = [];
@@ -789,7 +810,8 @@ function rehydrateCachedNewsItems(
     const pubMs = Date.parse(item.published_at);
     if (Number.isNaN(pubMs)) continue;
     if (pubMs > nowMs + MAX_FUTURE_SKEW_MS) continue;
-    if (nowMs - pubMs > MAX_ARTICLE_AGE_MS) continue;
+    if (nowMs - pubMs > maxAgeMs) continue;
+    const ageHours = (nowMs - pubMs) / 3_600_000;
     out.push({
       ...item,
       domain,
@@ -797,6 +819,8 @@ function rehydrateCachedNewsItems(
       query_label: queryLabel,
       interest_tag: interestTag,
       ...(geoTag ? { geo_tag: geoTag } : {}),
+      ...(ladderLevel ? { ladder_level: ladderLevel } : {}),
+      freshness_window: ageHours > 72 ? "120h" : "72h",
     });
   }
   return out;
@@ -949,12 +973,18 @@ async function fetchLiveSearchNews(
   interestTag: string,
   maxItems: number,
   env: Env,
-  ctx?: ExecutionContext
+  ctx?: ExecutionContext,
+  maxAgeHours: number = 72,
+  ladderLevel?: "L0" | "L1" | "L2"
 ): Promise<{ items: LiveNewsItem[]; cacheHit: boolean }> {
   const cleanQ = query.trim().slice(0, 140);
   if (!cleanQ) return { items: [], cacheHit: false };
 
-  const cacheHash = await sha256Hex(`v5|search|${cleanQ.toLowerCase()}|${maxItems}`);
+  const clampedHours = Math.max(24, Math.min(120, Math.round(maxAgeHours || 72)));
+  const ageLimitMs = clampedHours * 3_600_000;
+  const gnewsWhen = clampedHours > 72 ? "5d" : "2d";
+
+  const cacheHash = await sha256Hex(`v6|search|${cleanQ.toLowerCase()}|${maxItems}|${clampedHours}`);
   const cacheKey = `nc:${cacheHash}`;
 
   const cachedRaw = await readIsolatedCache(env, cacheKey);
@@ -963,7 +993,7 @@ async function fetchLiveSearchNews(
       const parsed = JSON.parse(cachedRaw) as LiveNewsItem[];
       if (Array.isArray(parsed)) {
         return {
-          items: rehydrateCachedNewsItems(parsed, domain, label, interestTag),
+          items: rehydrateCachedNewsItems(parsed, domain, label, interestTag, undefined, ageLimitMs, ladderLevel),
           cacheHit: true,
         };
       }
@@ -973,9 +1003,9 @@ async function fetchLiveSearchNews(
   }
 
   const qTerms = extractQueryTerms(cleanQ);
-  // Primary: Google News RSS (fresh 2-day window, English US)
+  // Primary: Google News RSS (2-day default or 5-day on 120h ladder, English US)
   const gnewsUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(
-    `${cleanQ} when:2d`
+    `${cleanQ} when:${gnewsWhen}`
   )}&hl=en-US&gl=US&ceid=US:en`;
   const gXml = await fetchRssWithTimeout(gnewsUrl, 4800);
   const gItems = gXml
@@ -985,7 +1015,9 @@ async function fetchLiveSearchNews(
         rawQuery: cleanQ,
         interestTag,
         maxItems: Math.max(maxItems, 10),
+        maxAgeMs: ageLimitMs,
         queryTerms: qTerms,
+        ladderLevel,
       })
     : [];
 
@@ -1002,9 +1034,12 @@ async function fetchLiveSearchNews(
       const bingItems = parseRssItems(bingXml, {
         domain,
         queryLabel: label,
+        rawQuery: cleanQ,
         interestTag,
         maxItems: Math.max(maxItems, 10),
+        maxAgeMs: ageLimitMs,
         queryTerms: qTerms,
+        ladderLevel,
       });
       // Place Bing first so rich descriptions & unwrapped direct URLs win dedup merges
       batches.unshift(bingItems);
@@ -1016,6 +1051,49 @@ async function fetchLiveSearchNews(
     writeIsolatedCache(env, cacheKey, JSON.stringify(items), NEWS_CACHE_TTL_SECONDS, ctx);
   }
   return { items, cacheHit: false };
+}
+
+export function formatQuotePrice(symbol: string, price: number, currency?: string): string {
+  const sym = symbol.trim().toUpperCase();
+  const numStr =
+    price >= 1000
+      ? Math.round(price).toLocaleString("en-US")
+      : price.toFixed(2);
+
+  // Market indices and FX pairs carry no currency prefix
+  if (sym.startsWith("^") || sym.includes("=X")) {
+    return numStr;
+  }
+
+  const cur = (currency || "").trim();
+  const curUp = cur.toUpperCase();
+
+  // London pence (Yahoo Finance returns "GBp" or "GBX", or ".L" suffix)
+  if (cur === "GBp" || curUp === "GBX" || (sym.endsWith(".L") && (!cur || cur === "GBp" || curUp === "GBX"))) {
+    const pStr = price >= 100 ? price.toFixed(1).replace(/\.0$/, "") : price.toFixed(2);
+    return `${pStr}p`;
+  }
+  if (curUp === "GBP") return `£${numStr}`;
+  if (curUp === "INR" || (!cur && (sym.endsWith(".NS") || sym.endsWith(".BO")))) return `₹${numStr}`;
+  if (curUp === "CHF" || (!cur && sym.endsWith(".SW"))) return `CHF ${numStr}`;
+  if (
+    curUp === "EUR" ||
+    (!cur && /\.(?:PA|DE|AS|MI|MC|BR|VI|HE|IR|F)$/.test(sym))
+  ) {
+    return `€${numStr}`;
+  }
+  if (curUp === "JPY" || curUp === "CNY" || curUp === "CNH" || (!cur && /\.(?:T|SS|SZ)$/.test(sym))) {
+    return `¥${numStr}`;
+  }
+  if (curUp === "HKD" || (!cur && sym.endsWith(".HK"))) return `HK$${numStr}`;
+  if (curUp === "SGD" || (!cur && sym.endsWith(".SI"))) return `S$${numStr}`;
+  if (curUp === "AUD" || (!cur && sym.endsWith(".AX"))) return `A$${numStr}`;
+  if (curUp === "CAD" || (!cur && /\.(?:TO|V)$/.test(sym))) return `C$${numStr}`;
+  if (curUp === "KRW" || (!cur && /\.(?:KS|KQ)$/.test(sym))) return `₩${numStr}`;
+  if (curUp === "SEK" || curUp === "NOK" || curUp === "DKK" || curUp === "AED" || curUp === "SAR" || curUp === "ZAR") {
+    return `${curUp} ${numStr}`;
+  }
+  return `$${numStr}`;
 }
 
 async function fetchLiveQuote(
@@ -1033,7 +1111,7 @@ async function fetchLiveQuote(
   const sym = symbol.trim().toUpperCase();
   if (!/^[A-Z0-9^.=_-]{1,12}$/.test(sym)) return null;
 
-  const cacheHash = await sha256Hex(`quote:${sym}`);
+  const cacheHash = await sha256Hex(`v2:quote:${sym}`);
   const cacheKey = `nc:${cacheHash}`;
   const cachedRaw = await readIsolatedCache(env, cacheKey);
   if (cachedRaw) {
@@ -1083,11 +1161,7 @@ async function fetchLiveQuote(
     if (!Number.isFinite(price) || price <= 0) return null;
     const pct = Number.isFinite(prev) && prev > 0 ? ((price - prev) / prev) * 100 : 0;
     const isUp = pct >= 0;
-    const prefix = sym.startsWith("^") || sym.includes("=X") ? "" : "$";
-    const formattedPrice =
-      price >= 1000
-        ? `${prefix}${Math.round(price).toLocaleString("en-US")}`
-        : `${prefix}${price.toFixed(2)}`;
+    const formattedPrice = formatQuotePrice(sym, price, meta?.currency);
     const changePct = `${isUp ? "+" : ""}${pct.toFixed(2)}%`;
     const fetchedAt = new Date().toISOString();
 
@@ -1224,7 +1298,22 @@ export default {
               .toLowerCase() || "world_markets";
           const label = String(q?.label || queryText).trim().slice(0, 80);
           const interestTag = String(q?.interest_tag || label || queryText).trim().slice(0, 80);
-          return fetchLiveSearchNews(queryText, domain, label, interestTag, maxPerQuery, env, ctx);
+          const maxAgeHours = typeof q?.max_age_hours === "number" ? q.max_age_hours : 72;
+          const ladderLevel =
+            q?.ladder_level === "L0" || q?.ladder_level === "L1" || q?.ladder_level === "L2"
+              ? q.ladder_level
+              : undefined;
+          return fetchLiveSearchNews(
+            queryText,
+            domain,
+            label,
+            interestTag,
+            maxPerQuery,
+            env,
+            ctx,
+            maxAgeHours,
+            ladderLevel
+          );
         })
       );
 

@@ -769,20 +769,24 @@ export function generateInferredSuggestions(bp: Blueprint): InferredSuggestion[]
     candidates.push(sug);
   };
 
-  // 1. Two Homes Corridor (strictly when user explicitly stated a roots country or distinct roots city)
+  // 1. Two Homes Corridor (strictly grounded in explicitly stated role/grid signals + roots)
+  const roleFieldHay = `${role} ${field}`.toLowerCase();
   if (
     curCityShort &&
     rootsPlace &&
     curCityShort.toLowerCase() !== rootsPlace.toLowerCase()
   ) {
-    const isEnergy = /\b(grid|energy|solar|battery|power|clean energy|climate)\b/i.test(profileHay);
-    const isSemis = /\b(semiconductor|wafer|chip|etch|lithography|asml|lam research|foundry)\b/i.test(profileHay);
-    if (isEnergy && rootsCountry) {
+    const isGridCleanEnergyRole =
+      /\b(power\s+grid|electric\s+grid|grid\s+engineer|grid\s+storage|utility[- ]scale|clean[- ]energy|renewable\s+energy|solar\s+grid)\b/i.test(
+        roleFieldHay
+      ) && /\b(power\s+grid|solar|battery\s+storage|clean[- ]energy|renewable)\b/i.test(profileHay);
+    const isSemis = /\b(semiconductor|wafer|chip|etch|lithography|asml|lam research|foundry)\b/i.test(roleFieldHay);
+    if (isGridCleanEnergyRole && rootsCountry) {
       pushCandidate({
         id: `sug_corridor_${slugKey(rootsCountry)}_clean_energy`,
         title: `${rootsCountry} Clean-Energy & Grid Buildout`,
-        reason: `Because: you live in ${curCityShort}, work in energy/grid systems, and noted ties to ${rootsPlace}`,
-        pitch: `Track utility-scale solar, battery tenders, and grid policy linking ${rootsCountry}'s buildout to US power markets.`,
+        reason: `Because: your ${role || "profile"} focuses on grid & clean-energy systems and noted ties to ${rootsPlace}`,
+        pitch: `Track utility-scale solar, battery tenders, and grid policy linking ${rootsCountry}'s buildout to global power markets.`,
         interest_tag: `${rootsCountry} grid & storage`,
         target_domain: "climate_energy",
         section_title: "Climate & Energy Grid",
@@ -790,9 +794,9 @@ export function generateInferredSuggestions(bp: Blueprint): InferredSuggestion[]
     } else if (isSemis && rootsCountry) {
       pushCandidate({
         id: `sug_corridor_${slugKey(rootsCountry)}_semis`,
-        title: `US–${rootsCountry} Chip & Tech Corridor`,
+        title: `${curCityShort}–${rootsCountry} Chip & Tech Corridor`,
         reason: `Because: you work in semiconductors in ${curCityShort} and noted roots in ${rootsPlace}`,
-        pitch: `Follow cross-border fab investments, assembly partnerships, and talent pipelines between the Bay Area and ${rootsCountry}.`,
+        pitch: `Follow cross-border fab investments, assembly partnerships, and talent pipelines between ${curCityShort} and ${rootsCountry}.`,
         interest_tag: `${rootsCountry} semiconductor corridor`,
         target_domain: "semiconductors",
         section_title: "Semiconductors & Chips",
@@ -810,9 +814,9 @@ export function generateInferredSuggestions(bp: Blueprint): InferredSuggestion[]
     }
   }
 
-  // 2. Industry × Origin / Region
+  // 2. Industry × Origin / Region (strictly require explicit domain match — never infer emergency care from generic medicine/nursing!)
   if (curCityShort) {
-    if (/\b(emergency|er nurse|hospital|nursing|clinical|medicine)\b/i.test(profileHay)) {
+    if (/\b(emergency\s+(?:room|department|medicine|care)|er\s+nurse|trauma\s+center|paramedic)\b/i.test(profileHay)) {
       pushCandidate({
         id: `sug_ind_origin_${slugKey(curCityShort)}_heat_health`,
         title: `${curCityShort} Heat & Public Health Dispatch`,
@@ -876,11 +880,14 @@ export function generateInferredSuggestions(bp: Blueprint): InferredSuggestion[]
       target_domain: "economics_macro",
       section_title: "Economics & Macro",
     });
-  } else if (/\b(retirement|pension|pensions|medicare)\b/i.test(profileHay)) {
+  } else if (/\b(retirement|pension|pensions)\b/i.test(profileHay)) {
+    const isEducator = /\b(teacher|public\s+education|school\s+district|educator)\b/i.test(profileHay);
     pushCandidate({
       id: "sug_stage_public_pensions",
       title: "Public Pensions & Municipal Bond Health",
-      reason: "Because: you work in public education and track retirement and pension planning",
+      reason: isEducator
+        ? "Because: you work in public education and track retirement and pension planning"
+        : "Because: you explicitly track retirement and pension planning",
       pitch: "Track state pension funding ratios, Social Security rules, and inflation-protected retirement strategies.",
       interest_tag: "public pension solvency",
       target_domain: "finance_investing",

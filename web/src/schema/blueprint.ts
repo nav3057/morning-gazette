@@ -138,6 +138,7 @@ export interface BlueprintEditorial {
   editor_note?: string;
   rejected_suggestions?: string[];
   interest_ladder?: InterestLadderEntry[];
+  section_priority?: string[];
 }
 
 export interface BlueprintPresentation {
@@ -194,6 +195,8 @@ export interface PoolItem {
   interest_tag?: string;
   snippet_quality?: "rich" | "headline_only";
   is_live_wire?: boolean;
+  ladder_level?: "L0" | "L1" | "L2";
+  freshness_window?: "72h" | "120h";
 }
 
 export interface PoolPodcastItem {
@@ -434,6 +437,7 @@ export interface MajorWorldEvent {
   outlet_count: number;
   summary: string;
   hidden_by_exclusion?: boolean;
+  geo_scope?: string;
 }
 
 export interface Edition {
@@ -799,6 +803,16 @@ export const BLUEPRINT_JSON_SCHEMA = {
               l2_query: { type: "string", minLength: 1, maxLength: 140 },
               target_section_slug: { type: "string", minLength: 1, maxLength: 40 },
             },
+          },
+        },
+        section_priority: {
+          type: "array",
+          maxItems: 12,
+          items: {
+            type: "string",
+            pattern: "^[a-z0-9_]+$",
+            minLength: 1,
+            maxLength: 40,
           },
         },
       },

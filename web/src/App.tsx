@@ -64,8 +64,9 @@ import {
   parseHistoryText,
   type HistoryAnalysisResult,
 } from "./onboarding/historyImport";
-import { runFreshOnOpen } from "./engine/pipeline";
+import { clearLiveSignalsPrefetchCache, runFreshOnOpen } from "./engine/pipeline";
 import {
+  clearHouseTrialBuild,
   clearStoredApiKey,
   getProviderDisplayName,
   readStoredApiKey,
@@ -1755,11 +1756,13 @@ export const App: React.FC = () => {
     if (
       typeof window !== "undefined" &&
       typeof window.confirm === "function" &&
-      !window.confirm("Reset all local Morning Gazette profile data, saved editions, and preferences on this device?")
+      !window.confirm("Reset all local Morning Gazette profile data, saved editions, trial state, and preferences on this device?")
     ) {
       return;
     }
     await clearAllState();
+    clearHouseTrialBuild();
+    clearLiveSignalsPrefetchCache();
     try {
       if (typeof window !== "undefined" && window.localStorage) {
         const toRemove: string[] = [];
@@ -1769,18 +1772,53 @@ export const App: React.FC = () => {
         }
         for (const k of toRemove) window.localStorage.removeItem(k);
       }
+      if (typeof window !== "undefined" && window.sessionStorage) {
+        const sRemove: string[] = [];
+        for (let i = 0; i < window.sessionStorage.length; i += 1) {
+          const k = window.sessionStorage.key(i);
+          if (k && k.startsWith("mg_")) sRemove.push(k);
+        }
+        for (const k of sRemove) window.sessionStorage.removeItem(k);
+      }
     } catch {
       // ignore storage errors
     }
     setBlueprint(null);
     setSnapshots([]);
     setTasteProfile(createEmptyTasteProfile());
-    setEdition(null);
     setApiKey("");
     setSharedBanner(null);
-    setShowStudio(true);
-    setStudioTab("start");
-    setStatusMsg("Cleared all local IndexedDB data on this device.");
+    setErrorMsg(null);
+    setShowStudio(false);
+    setShowBuilderPage(false);
+    setSampleOverlayMode(null);
+
+    // Return user cleanly to the first page showing a fresh default paper
+    const defaultDemo = demos[0] || FALLBACK_DEMOS[0];
+    if (defaultDemo) {
+      const cached = demoCacheRef.current[defaultDemo.id];
+      if (cached) {
+        setEdition(cached);
+        setActiveDemoIndex(0);
+      } else {
+        try {
+          const resp = await fetch(defaultDemo.file);
+          if (resp.ok) {
+            const demoEdition = (await resp.json()) as Edition;
+            demoCacheRef.current[defaultDemo.id] = demoEdition;
+            setEdition(demoEdition);
+            setActiveDemoIndex(0);
+          } else {
+            setEdition(null);
+          }
+        } catch {
+          setEdition(null);
+        }
+      }
+    } else {
+      setEdition(null);
+    }
+    setStatusMsg("Local data & trial session reset — back on the front page.");
   };
 
   const handleApplyBlueprint = useCallback(

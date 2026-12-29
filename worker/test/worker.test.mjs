@@ -33,7 +33,7 @@ const code = built.outputFiles[0].text;
 const dataUrl = `data:text/javascript;base64,${Buffer.from(code, "utf8").toString("base64")}`;
 const workerMod = await import(dataUrl);
 const worker = workerMod.default;
-const { parseRssItems } = workerMod;
+const { parseRssItems, formatQuotePrice } = workerMod;
 
 // In-memory atomic Durable Object mock (single-threaded JS execution mirrors DO SQLite atomicity)
 function createMockQuotaLedgerNamespace() {
@@ -301,7 +301,74 @@ try {
   });
   assert.equal(pensionItems.length, 0, "Public Safety Concerns must be rejected on public pensions query");
 
-  console.log("ALL 7 WORKER UNIT TESTS PASSED!");
+  // Test 8: Reject Danish rain/weather, Vietnamese duplicates, Stock Price History, Stock Forecast & Grade & Metrics
+  const noiseXml = `
+    <rss><channel>
+      <item><title>Vejrudsigt: Meget regn og blæst over hele Danmark i dag</title><link>https://example.dk/w1</link><pubDate>${pubNow}</pubDate><description>Kraftig regn rammer Jylland og Sjælland med hård vind.</description></item>
+      <item><title>Tàu chở khí LNG của Qatar bị tấn công tại eo biển Hormuz</title><link>https://example.vn/v1</link><pubDate>${pubNow}</pubDate><description>Báo cáo cho thấy tàu chở khí tự nhiên hóa lỏng gặp sự cố.</description></item>
+      <item><title>Regeneron Pharmaceuticals (REGN) Stock Price History &amp; Historical Data</title><link>https://example.com/q1</link><pubDate>${pubNow}</pubDate><description>View daily stock price history for REGN.</description></item>
+      <item><title>Kadant (KAI) Stock Forecast &amp; Price Target 2027</title><link>https://example.com/q2</link><pubDate>${pubNow}</pubDate><description>Analyst stock forecast and consensus targets.</description></item>
+      <item><title>Shell PLC (SHEL) Grade &amp; Metrics Valuation Scorecard</title><link>https://example.com/q3</link><pubDate>${pubNow}</pubDate><description>Quant rating and valuation metrics for SHEL.</description></item>
+      <item><title>Regeneron Reports Phase 3 Oncology Survival Benefit in Clinical Trial</title><link>https://example.com/ok1</link><pubDate>${pubNow}</pubDate><description>Regeneron Pharmaceuticals announced positive late-stage oncology trial data across global sites today.</description></item>
+    </channel></rss>`;
+
+  const cleanNoise = parseRssItems(noiseXml, {
+    domain: "biotech_health",
+    queryLabel: "Regeneron",
+    rawQuery: "Regeneron",
+    maxItems: 10,
+    queryTerms: ["regeneron"],
+    ladderLevel: "L0",
+  });
+  assert.equal(cleanNoise.length, 1, "Only valid English Regeneron article must pass");
+  assert.equal(cleanNoise[0].ladder_level, "L0");
+  assert.equal(cleanNoise[0].freshness_window, "72h");
+
+  // Also test unfiltered parse rejects Danish weather, Vietnamese LNG, Stock Forecast, Grade & Metrics
+  const unfilteredNoise = parseRssItems(noiseXml, {
+    domain: "world_markets",
+    queryLabel: "test",
+    maxItems: 10,
+  });
+  assert.equal(unfilteredNoise.length, 1, "Danish rain, Vietnamese LNG, Stock Price History/Forecast, Grade & Metrics must all be rejected");
+
+  // Test 9: Native quote currency formatting
+  assert.equal(formatQuotePrice("LT.NS", 3612.4, "INR"), "₹3,612");
+  assert.equal(formatQuotePrice("LT.NS", 850.25), "₹850.25");
+  assert.equal(formatQuotePrice("PGHN.SW", 1248.0, "CHF"), "CHF 1,248");
+  assert.equal(formatQuotePrice("HSBA.L", 784.5, "GBp"), "784.5p");
+  assert.equal(formatQuotePrice("HSBA.L", 784.0), "784p");
+  assert.equal(formatQuotePrice("ASML.AS", 720.5, "EUR"), "€720.50");
+  assert.equal(formatQuotePrice("SHEL", 99.25, "USD"), "$99.25");
+  assert.equal(formatQuotePrice("^GSPC", 5980.1, "USD"), "5,980");
+
+  // Test 10: 120h freshness window accepts 96h story when maxAgeMs is 120h and stamps freshness_window="120h"
+  const pub96h = new Date(Date.now() - 96 * 3_600_000).toUTCString();
+  const xml96h = `<rss><channel><item><title>Pulp and Paper Equipment Orders Rebound Across North America</title><link>https://example.com/p96</link><pubDate>${pub96h}</pubDate><description>Industrial pulp and paper machinery manufacturers saw strong backlog growth this week.</description></item></channel></rss>`;
+  const rejected72 = parseRssItems(xml96h, {
+    domain: "supply_chain_manufacturing",
+    queryLabel: "pulp and paper equipment",
+    rawQuery: "pulp and paper equipment",
+    maxItems: 5,
+    maxAgeMs: 72 * 3_600_000,
+    queryTerms: ["pulp", "paper", "equipment"],
+    ladderLevel: "L1",
+  });
+  assert.equal(rejected72.length, 0, "96h story must be rejected under 72h cap");
+  const accepted120 = parseRssItems(xml96h, {
+    domain: "supply_chain_manufacturing",
+    queryLabel: "pulp and paper equipment",
+    rawQuery: "pulp and paper equipment",
+    maxItems: 5,
+    maxAgeMs: 120 * 3_600_000,
+    queryTerms: ["pulp", "paper", "equipment"],
+    ladderLevel: "L1",
+  });
+  assert.equal(accepted120.length, 1, "96h story must be accepted under 120h ladder");
+  assert.equal(accepted120[0].ladder_level, "L1");
+  assert.equal(accepted120[0].freshness_window, "120h");
+
+  console.log("ALL 10 WORKER UNIT TESTS PASSED!");
 } finally {
   globalThis.fetch = origFetch;
 }

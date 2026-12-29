@@ -42,6 +42,7 @@ export const EditorialPressroomOverlay: React.FC<EditorialPressroomOverlayProps>
   const [keywordsLit, setKeywordsLit] = useState(0);
   const [linksLit, setLinksLit] = useState(0);
   const [zoomingOut, setZoomingOut] = useState(false);
+  const [typesetTick, setTypesetTick] = useState(0);
 
   const safeName = (readerName || blueprint?.profile.name || "You").trim() || "You";
 
@@ -327,6 +328,34 @@ export const EditorialPressroomOverlay: React.FC<EditorialPressroomOverlayProps>
     };
   }, [activeChannels.length, capturedKeywords.length, hiddenDotLinks.length]);
 
+  // Live animation ticker while Beat 4 (Typesetting Sections) is actively running
+  useEffect(() => {
+    if (readyEdition || errorMessage) return;
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) return;
+    const iv = window.setInterval(() => {
+      setTypesetTick((t) => t + 1);
+    }, 1800);
+    return () => window.clearInterval(iv);
+  }, [readyEdition, errorMessage]);
+
+  const activeTypesetMessages = useMemo(() => {
+    const msgs: string[] = [];
+    for (const item of wireItems) {
+      msgs.push(`Picking up ${item.source}: "${truncateText(item.title, 62)}" → ${item.beat}`);
+    }
+    for (const sec of sectionStatuses.filter((s) => !s.isReady)) {
+      msgs.push(`Synthesizing section editorial & inline citations for ${sec.title}…`);
+    }
+    if (capturedKeywords.length > 0) {
+      msgs.push(`Cross-checking freshness (<72h) & facts for ${capturedKeywords.slice(0, 3).join(", ")}…`);
+    }
+    msgs.push("Preparing Page 1 Front Editorial & Section Hub hyperlinks…");
+    return msgs;
+  }, [wireItems, sectionStatuses, capturedKeywords]);
+
   const handleOpenEdition = () => {
     if (!readyEdition) return;
     setZoomingOut(true);
@@ -520,19 +549,53 @@ export const EditorialPressroomOverlay: React.FC<EditorialPressroomOverlayProps>
 
             {sectionStatuses.length > 0 && (
               <div className="mg-pr-sections">
-                {sectionStatuses.map((sec) => (
-                  <div
-                    key={sec.key}
-                    className={`mg-pr-sec-pill ${sec.isReady ? "is-ready" : "is-editing"} ${
-                      sec.isOutsideBubble ? "is-outside-bubble" : ""
-                    }`}
-                  >
-                    <span className="mg-pr-sec-title">{sec.title}</span>
-                    <span className="mg-pr-sec-state">
-                      {sec.isReady ? "✓ Ready" : "Editing…"}
-                    </span>
-                  </div>
-                ))}
+                {sectionStatuses.map((sec, sIdx) => {
+                  const pendingIndices = sectionStatuses
+                    .map((x, idx) => (!x.isReady ? idx : -1))
+                    .filter((idx) => idx >= 0);
+                  const activePendingIdx =
+                    pendingIndices.length > 0
+                      ? pendingIndices[typesetTick % pendingIndices.length]
+                      : -1;
+                  const isActivelyTypesetting = !sec.isReady && !readyEdition && sIdx === activePendingIdx;
+                  return (
+                    <div
+                      key={sec.key}
+                      className={`mg-pr-sec-pill ${sec.isReady ? "is-ready" : "is-editing"} ${
+                        sec.isOutsideBubble ? "is-outside-bubble" : ""
+                      }`}
+                      style={
+                        isActivelyTypesetting
+                          ? {
+                              borderColor: "var(--accent, #b91c1c)",
+                              boxShadow: "0 0 0 1px rgba(185, 28, 28, 0.25)",
+                              transition: "all 0.35s ease",
+                            }
+                          : undefined
+                      }
+                    >
+                      <span className="mg-pr-sec-title">{sec.title}</span>
+                      <span className="mg-pr-sec-state">
+                        {sec.isReady
+                          ? "✓ Ready"
+                          : isActivelyTypesetting
+                            ? "● Typesetting…"
+                            : "Queued…"}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {!readyEdition && !errorMessage && activeTypesetMessages.length > 0 && (
+              <div
+                className="mg-wire-waiting"
+                aria-live="polite"
+                style={{ marginTop: 8, fontSize: "0.78rem" }}
+              >
+                <span className="mg-pr-pulse-dot" aria-hidden="true" />
+                <span>{activeTypesetMessages[typesetTick % activeTypesetMessages.length]}</span>
               </div>
             )}
 

@@ -153,9 +153,14 @@ export function inferStarterPodcastPreferences(
 
 interface ParsedAiContextJson {
   name?: string;
+  full_name?: string;
   role?: string;
+  title?: string;
   field?: string;
+  industry?: string;
   current_employer?: string;
+  employer?: string;
+  company?: string;
   current_tenure_years?: number;
   graduation_year?: number;
   career_stage?: string;
@@ -163,15 +168,26 @@ interface ParsedAiContextJson {
   undergrad_field?: string;
   research_depth?: number;
   cities?: string[];
+  city?: string;
+  location?: string;
+  primary_city?: string;
   roots_country?: string;
   personal_favorites?: string[];
+  hobbies?: string[];
   companies_and_orgs?: string[];
   watchlist?: string[];
+  tickers?: string[];
+  stocks?: string[];
   politics_vs_business?: string;
   mood_preference?: string;
   editor_note?: string;
   topics_to_boost?: string[];
+  interests?: string[];
+  beats?: string[];
+  topics?: string[];
   topics_to_mute?: string[];
+  exclusions?: string[];
+  avoid?: string[];
   favorite_podcasts?: string[];
   tracked_voices?: string[];
   growth_goals?: string[];
@@ -216,8 +232,9 @@ function sanitizeStringArray(arr: unknown, maxItems: number, maxLen: number): st
 }
 
 /**
- * Parses either a structured JSON reply or freeform text from ChatGPT / Claude / Gemini
- * into a validated Morning Gazette Blueprint.
+ * Parses either a structured JSON reply or labeled/freeform text from ChatGPT / Claude / Gemini
+ * into a validated Morning Gazette Blueprint, strictly preserving name, role, cities, interests,
+ * exclusions, and explicit watchlist without inventing tickers or cities.
  */
 export function parseAiContextResponse(
   rawText: string,
@@ -225,44 +242,133 @@ export function parseAiContextResponse(
 ): { blueprint: Blueprint; matchedDomains: string[]; parsedStructuredJson: boolean; rawCities: string[] } {
   const parsedJson = tryExtractJsonObject(rawText);
 
+  // Extract explicit JSON fields (supporting common alias keys ChatGPT/Claude emit)
+  const jsonName = parsedJson ? String(parsedJson.name || parsedJson.full_name || "").trim() : "";
+  const jsonRole = parsedJson ? String(parsedJson.role || parsedJson.title || "").trim() : "";
+  const jsonField = parsedJson ? String(parsedJson.field || parsedJson.industry || "").trim() : "";
+  const jsonEmployer = parsedJson
+    ? String(parsedJson.current_employer || parsedJson.employer || parsedJson.company || "").trim()
+    : "";
+  const rawCityList: string[] = [];
+  if (parsedJson) {
+    if (Array.isArray(parsedJson.cities)) {
+      rawCityList.push(...parsedJson.cities.map((c) => String(c || "").trim()));
+    }
+    for (const single of [parsedJson.primary_city, parsedJson.city, parsedJson.location]) {
+      if (typeof single === "string" && single.trim()) {
+        rawCityList.unshift(single.trim());
+      }
+    }
+  }
+  const rawCities = sanitizeStringArray(rawCityList, 5, 80);
+
+  const jsonBoosts = parsedJson
+    ? sanitizeStringArray(
+        [
+          ...(Array.isArray(parsedJson.topics_to_boost) ? parsedJson.topics_to_boost : []),
+          ...(Array.isArray(parsedJson.interests) ? parsedJson.interests : []),
+          ...(Array.isArray(parsedJson.beats) ? parsedJson.beats : []),
+          ...(Array.isArray(parsedJson.topics) ? parsedJson.topics : []),
+        ],
+        18,
+        60
+      )
+    : [];
+  const jsonFavs = parsedJson
+    ? sanitizeStringArray(
+        [
+          ...(Array.isArray(parsedJson.personal_favorites) ? parsedJson.personal_favorites : []),
+          ...(Array.isArray(parsedJson.hobbies) ? parsedJson.hobbies : []),
+        ],
+        10,
+        60
+      )
+    : [];
+  const jsonMutes = parsedJson
+    ? sanitizeStringArray(
+        [
+          ...(Array.isArray(parsedJson.topics_to_mute) ? parsedJson.topics_to_mute : []),
+          ...(Array.isArray(parsedJson.exclusions) ? parsedJson.exclusions : []),
+          ...(Array.isArray(parsedJson.avoid) ? parsedJson.avoid : []),
+        ],
+        15,
+        60
+      )
+    : [];
+
   // Build clean narrative text strictly from JSON values (never raw JSON keys like "cities")
   const narrativeParts = parsedJson
     ? [
-        parsedJson.role || "",
-        parsedJson.field || "",
-        parsedJson.current_employer || "",
+        jsonRole,
+        jsonField,
+        jsonEmployer,
         parsedJson.undergrad_field || "",
         parsedJson.roots_country || "",
         ...(parsedJson.companies_and_orgs || []),
-        ...(parsedJson.cities || []),
-        ...(parsedJson.topics_to_boost || []),
-        ...(parsedJson.personal_favorites || []),
+        ...rawCities.map((c, idx) => (idx === 0 ? `Currently based in ${c}.` : `Roots in ${c}.`)),
+        ...jsonBoosts,
+        ...jsonFavs,
         ...(parsedJson.growth_goals || []),
         parsedJson.education_level || "",
-      ]
+      ].filter(Boolean)
     : [rawText];
   const base = inferBlueprintFromText(narrativeParts.join("\n"), {
     catalog: options?.catalog,
-    readerName: options?.readerName || (parsedJson?.name ? String(parsedJson.name).trim() : undefined),
+    readerName: options?.readerName || (jsonName || undefined),
   });
 
   if (!parsedJson) {
-    return { ...base, parsedStructuredJson: false, rawCities: [] };
+    // Also parse labeled prose lines ("Name: ...", "Role: ...", "Location: ...", "Interests: ...")
+    const proseBp = structuredClone(base.blueprint);
+    const proseCities: string[] = [];
+    const nameM = rawText.match(/(?:^|\n)\s*(?:\*\*)?(?:name|reader)(?:\*\*)?\s*[:=-]\s*([^\n,|]{2,60})/i);
+    if (nameM && nameM[1]) proseBp.profile.name = nameM[1].replace(/\*\*/g, "").trim().slice(0, 60);
+    const roleM = rawText.match(/(?:^|\n)\s*(?:\*\*)?(?:role|title|occupation)(?:\*\*)?\s*[:=-]\s*([^\n]{2,100})/i);
+    if (roleM && roleM[1]) proseBp.profile.role = roleM[1].replace(/\*\*/g, "").trim().slice(0, 100);
+    const locM = rawText.match(/(?:^|\n)\s*(?:\*\*)?(?:city|cities|location|based\s+in)(?:\*\*)?\s*[:=-]\s*([^\n]{2,100})/i);
+    if (locM && locM[1]) {
+      for (const c of locM[1].replace(/\*\*/g, "").split(/[;/|]+/)) {
+        const cleanC = c.trim();
+        if (cleanC.length >= 2) proseCities.push(cleanC);
+      }
+    }
+    const intM = rawText.match(/(?:^|\n)\s*(?:\*\*)?(?:interests|topics|beats|focus)(?:\*\*)?\s*[:=-]\s*([^\n]{3,240})/i);
+    if (intM && intM[1]) {
+      const parsedInt = intM[1]
+        .replace(/\*\*/g, "")
+        .split(/[,;/]+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 2 && s.length <= 60)
+        .slice(0, 12);
+      if (parsedInt.length > 0) {
+        proseBp.profile.checklist_interests = Array.from(
+          new Set([...parsedInt, ...(proseBp.profile.checklist_interests || [])])
+        ).slice(0, 12);
+        proseBp.editorial.boost_entities = Array.from(
+          new Set([...parsedInt, ...(proseBp.editorial.boost_entities || [])])
+        ).slice(0, 22);
+      }
+    }
+    return {
+      blueprint: validateBlueprint(proseBp).valid ? proseBp : base.blueprint,
+      matchedDomains: base.matchedDomains,
+      parsedStructuredJson: false,
+      rawCities: proseCities,
+    };
   }
-  const rawCities = sanitizeStringArray(parsedJson.cities, 5, 80);
 
   const next = structuredClone(base.blueprint);
-  if (parsedJson.name && String(parsedJson.name).trim()) {
-    next.profile.name = String(parsedJson.name).trim().slice(0, 60);
+  if (jsonName) {
+    next.profile.name = jsonName.slice(0, 60);
   }
-  if (parsedJson.role && String(parsedJson.role).trim()) {
-    next.profile.role = String(parsedJson.role).trim().slice(0, 100);
+  if (jsonRole) {
+    next.profile.role = jsonRole.slice(0, 100);
   }
-  if (parsedJson.field && String(parsedJson.field).trim()) {
-    next.profile.field = String(parsedJson.field).trim().slice(0, 100);
+  if (jsonField) {
+    next.profile.field = jsonField.slice(0, 100);
   }
-  if (parsedJson.current_employer && String(parsedJson.current_employer).trim()) {
-    next.profile.current_employer = String(parsedJson.current_employer).trim().slice(0, 80);
+  if (jsonEmployer) {
+    next.profile.current_employer = jsonEmployer.slice(0, 80);
   }
   if (
     typeof parsedJson.current_tenure_years === "number" &&
@@ -314,10 +420,9 @@ export function parseAiContextResponse(
   if (parsedJson.roots_country && String(parsedJson.roots_country).trim()) {
     next.profile.roots_country = String(parsedJson.roots_country).trim().slice(0, 60);
   }
-  const favs = sanitizeStringArray(parsedJson.personal_favorites, 10, 60);
-  if (favs.length > 0) {
+  if (jsonFavs.length > 0) {
     next.profile.personal_favorites = Array.from(
-      new Set([...favs, ...(next.profile.personal_favorites || [])])
+      new Set([...jsonFavs, ...(next.profile.personal_favorites || [])])
     ).slice(0, 10);
   }
   if (typeof parsedJson.research_depth === "number" && Number.isFinite(parsedJson.research_depth)) {
@@ -331,35 +436,43 @@ export function parseAiContextResponse(
     ).slice(0, 8);
   }
 
-  const tickers = sanitizeStringArray(parsedJson.watchlist, 12, 12)
+  // Strictly respect explicit watchlist from JSON — NEVER inherit invented domain tickers when JSON omitted/emptied watchlist!
+  const rawWatchlistInput = [
+    ...(Array.isArray(parsedJson.watchlist) ? parsedJson.watchlist : []),
+    ...(Array.isArray(parsedJson.tickers) ? parsedJson.tickers : []),
+    ...(Array.isArray(parsedJson.stocks) ? parsedJson.stocks : []),
+  ];
+  const tickers = sanitizeStringArray(rawWatchlistInput, 12, 12)
     .map((t) => t.toUpperCase())
     .filter((t) => /^[A-Z0-9^.=_-]{1,12}$/.test(t));
-  if (Array.isArray(parsedJson.watchlist)) {
-    next.profile.watchlist = Array.from(new Set(tickers)).slice(0, 15);
-  }
+  next.profile.watchlist = Array.from(new Set(tickers)).slice(0, 15);
 
   const goals = sanitizeStringArray(parsedJson.growth_goals, 8, 120);
   if (goals.length > 0) {
     next.profile.growth_goals = goals;
   }
 
-  const boosts = sanitizeStringArray(parsedJson.topics_to_boost, 18, 60);
-  if (boosts.length > 0) {
+  if (jsonBoosts.length > 0) {
     next.editorial.boost_entities = Array.from(
-      new Set([...boosts, ...next.editorial.boost_entities])
+      new Set([...jsonBoosts, ...next.editorial.boost_entities])
     ).slice(0, 22);
   }
 
-  // Map explicit topics_to_boost + personal_favorites into checklist_interests so AI-prompt beats aren't lost!
-  const explicitInterests = Array.from(new Set([...boosts, ...favs])).slice(0, 12);
+  // Map explicit topics_to_boost + personal_favorites + employer/orgs into checklist_interests so AI-prompt beats aren't collapsed to "<city> local"!
+  const explicitInterests = Array.from(
+    new Set([
+      ...jsonBoosts,
+      ...jsonFavs,
+      ...(jsonEmployer ? [jsonEmployer] : []),
+    ])
+  ).slice(0, 12);
   if (explicitInterests.length > 0) {
     next.profile.checklist_interests = explicitInterests;
   }
 
-  const mutes = sanitizeStringArray(parsedJson.topics_to_mute, 15, 60);
-  if (mutes.length > 0) {
+  if (jsonMutes.length > 0) {
     next.editorial.mute_entities = Array.from(
-      new Set([...mutes, ...next.editorial.mute_entities])
+      new Set([...jsonMutes, ...next.editorial.mute_entities])
     ).slice(0, 15);
   }
 
@@ -373,6 +486,8 @@ export function parseAiContextResponse(
     next.editorial.favorite_podcasts = Array.from(
       new Set([...favPods, ...(next.editorial.favorite_podcasts || [])])
     ).slice(0, 12);
+  } else {
+    next.editorial.favorite_podcasts = [];
   }
 
   const voices = sanitizeStringArray(parsedJson.tracked_voices, 12, 80);
@@ -380,10 +495,15 @@ export function parseAiContextResponse(
     next.editorial.tracked_voices = Array.from(
       new Set([...voices, ...(next.editorial.tracked_voices || [])])
     ).slice(0, 15);
+  } else {
+    next.editorial.tracked_voices = [];
   }
 
+  // Only include podcast_pulse if user explicitly requested podcasts (not via default starter podcasts)
+  const podcastsMuted = next.editorial.mute_entities.some((m) => /\bpodcasts?\b/i.test(m));
   if (
-    (favPods.length > 0 || voices.length > 0) &&
+    !podcastsMuted &&
+    favPods.length > 0 &&
     !next.sections.some((s) => s.slug === "podcast_pulse") &&
     next.sections.length < 6
   ) {
@@ -398,6 +518,11 @@ export function parseAiContextResponse(
       outside_bubble_slot: true,
       expires_at: null,
     });
+  } else if (favPods.length === 0) {
+    // Do NOT silently pad AI-prompt editions with podcasts when user didn't ask for podcasts
+    next.sections = next.sections
+      .filter((s) => s.slug !== "podcast_pulse")
+      .map((s) => ({ ...s, include_podcasts: false }));
   }
 
   const check = validateBlueprint(next);

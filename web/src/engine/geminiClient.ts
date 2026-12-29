@@ -636,6 +636,8 @@ export interface LiveNewsQuerySpec {
   type?: "search" | "geo";
   city?: string;
   interest_tag?: string;
+  max_age_hours?: number;
+  ladder_level?: "L0" | "L1" | "L2";
 }
 
 export interface LiveFetchedItem {
@@ -655,6 +657,8 @@ export interface LiveFetchedItem {
   interest_tag?: string;
   snippet_quality?: "rich" | "headline_only";
   is_live_wire?: boolean;
+  ladder_level?: "L0" | "L1" | "L2";
+  freshness_window?: "72h" | "120h";
 }
 
 export interface LiveQuotesResult {
@@ -681,6 +685,8 @@ export async function fetchLivePersonaNews(
     ...(q.type ? { type: q.type } : {}),
     ...(q.city ? { city: q.city } : {}),
     ...(q.interest_tag ? { interest_tag: q.interest_tag } : {}),
+    ...(typeof q.max_age_hours === "number" ? { max_age_hours: q.max_age_hours } : {}),
+    ...(q.ladder_level ? { ladder_level: q.ladder_level } : {}),
   }));
   try {
     const resp = await fetchWithTimeout(
@@ -701,6 +707,12 @@ export async function fetchLivePersonaNews(
       ...(item.interest_tag ? { interest_tag: String(item.interest_tag) } : {}),
       ...(item.snippet_quality === "rich" || item.snippet_quality === "headline_only"
         ? { snippet_quality: item.snippet_quality }
+        : {}),
+      ...(item.ladder_level === "L0" || item.ladder_level === "L1" || item.ladder_level === "L2"
+        ? { ladder_level: item.ladder_level }
+        : {}),
+      ...(item.freshness_window === "72h" || item.freshness_window === "120h"
+        ? { freshness_window: item.freshness_window }
         : {}),
       is_live_wire: true,
     }));

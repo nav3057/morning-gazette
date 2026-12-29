@@ -170,15 +170,42 @@ async function clearStore(store: StoreName): Promise<void> {
   });
 }
 
+const BP_BACKUP_STORAGE_KEY = "mg_bp_backup_v1";
+
 export async function getBlueprint(): Promise<Blueprint | null> {
-  const rec = await getRecord<{ id: string; blueprint: Blueprint }>("blueprints", "current");
-  return rec?.blueprint ?? null;
+  try {
+    const rec = await getRecord<{ id: string; blueprint: Blueprint }>("blueprints", "current");
+    if (rec?.blueprint) return rec.blueprint;
+  } catch {
+    // Fall back to localStorage backup mirror if IndexedDB had a transient reload failure
+  }
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      const raw = window.localStorage.getItem(BP_BACKUP_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Blueprint;
+        if (validateBlueprint(parsed).valid) {
+          return parsed;
+        }
+      }
+    }
+  } catch {
+    // ignore corrupt fallback
+  }
+  return null;
 }
 
 export async function saveBlueprint(blueprint: Blueprint): Promise<void> {
   const check = validateBlueprint(blueprint);
   if (!check.valid) {
     throw new Error(`Invalid blueprint: ${check.errors.join("; ")}`);
+  }
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.setItem(BP_BACKUP_STORAGE_KEY, JSON.stringify(blueprint));
+    }
+  } catch {
+    // ignore storage quota errors
   }
   await putRecord("blueprints", {
     id: "current",
@@ -331,6 +358,13 @@ export async function setSetting<T = string>(key: string, value: T): Promise<voi
 }
 
 export async function clearAllState(): Promise<void> {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.removeItem(BP_BACKUP_STORAGE_KEY);
+    }
+  } catch {
+    // ignore
+  }
   for (const store of STORES) {
     await clearStore(store);
   }
