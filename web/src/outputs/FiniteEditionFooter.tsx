@@ -444,6 +444,22 @@ export const FiniteEditionFooter: React.FC<FiniteEditionFooterProps> = ({
           </button>
         </div>
       </div>
+      <div
+        style={{
+          marginTop: 12,
+          textAlign: "center",
+          fontSize: "0.78rem",
+          color: "var(--ink-soft)",
+        }}
+      >
+        <a href="./privacy.html" target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>
+          Privacy Policy
+        </a>{" "}
+        ·{" "}
+        <a href="./terms.html" target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>
+          Terms of Use
+        </a>
+      </div>
 
       {/* Native <dialog> Front-Page Share Card Preview */}
       <dialog

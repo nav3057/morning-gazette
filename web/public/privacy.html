@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — The Morning Gazette</title>
+    <style>
+      body { font-family: Georgia, "Times New Roman", serif; background: #f6f3eb; color: #1a1917; margin: 0; padding: 32px 18px; line-height: 1.65; }
+      main { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #d6cfc2; border-top: 3px solid #141413; padding: 28px; }
+      h1 { margin-top: 0; font-size: 1.8rem; }
+      h2 { font-size: 1.15rem; margin-top: 22px; border-bottom: 1px solid #e5dfd3; padding-bottom: 4px; }
+      a { color: #7a5230; }
+      code { background: #f3efe5; padding: 1px 4px; border-radius: 3px; font-size: 0.9em; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="./">← Back to The Morning Gazette</a></p>
+      <h1>Privacy Policy</h1>
+      <p><strong>Effective Date:</strong> January 4, 2027</p>
+      <p>
+        The Morning Gazette is designed to be local-first with zero user accounts and zero server-side user database.
+        This page explains clearly what stays on your device and what is sent to third-party providers when you build an AI-edited personal edition.
+      </p>
+
+      <h2>1. What Stays on Your Device</h2>
+      <ul>
+        <li><strong>Local Storage:</strong> Your reader blueprint, reading history, saved editions, dismissed suggestions, and preferences live in your browser&apos;s <code>IndexedDB</code> and <code>localStorage</code>.</li>
+        <li><strong>Local PDF Parsing:</strong> Resume and LinkedIn PDFs are parsed directly in your browser using <code>pdf.js</code>. Raw PDF files are never uploaded.</li>
+        <li><strong>BYOK API Keys:</strong> If you provide your own Google Gemini, Groq, or OpenRouter API key, it is stored solely in your browser&apos;s <code>localStorage</code> and sent directly from your browser to your chosen provider.</li>
+      </ul>
+
+      <h2>2. What Is Sent to External Services</h2>
+      <ul>
+        <li><strong>AI Editing (Cloudflare Worker &amp; Google Gemini):</strong> When you build a personal edition using our complimentary House AI tier, trimmed profile text (up to 4,000 characters, with email addresses and phone numbers automatically stripped before sending) and selected article headlines/snippets are routed through our stateless Cloudflare Worker to Google Gemini to edit your paper. No profile text is stored in any server database.</li>
+        <li><strong>Live News &amp; Market Quotes:</strong> Your verified city names and interest search queries are sent via our Cloudflare Worker to public RSS search endpoints (Google News RSS, Bing News RSS, and curated local news RSS feeds), and watchlist ticker symbols are sent to Yahoo Finance for live quotes.</li>
+        <li><strong>Geocoding &amp; Weather:</strong> City names and coordinates are sent to Open-Meteo to resolve location coordinates and local weather forecasts.</li>
+        <li><strong>Abuse Prevention:</strong> Our Cloudflare Worker hashes your IP address and an anonymous browser client ID (one-way SHA-256) solely to enforce complimentary build limits and rate limits.</li>
+      </ul>
+
+      <h2>3. Retention &amp; Clearing Your Data</h2>
+      <p>
+        Because we maintain no user accounts or profile database, clearing your data is immediate: use <strong>Reset Local Data</strong> in the Editor&apos;s Desk or clear site data in your browser settings.
+      </p>
+
+      <p style="margin-top: 24px; font-size: 0.9rem;">
+        See also: <a href="./terms.html">Terms of Use</a>
+      </p>
+    </main>
+  </body>
+</html>

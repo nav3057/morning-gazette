@@ -5,6 +5,7 @@ import {
   extractMentionedCityPhrases,
   finalizeBlueprint,
   inferBlueprintFromText,
+  stripPiiBeforeAiPrompt,
   summarizePdfTextForIntake,
 } from "../onboarding/resumePdf";
 import { parseAiContextResponse } from "../onboarding/aiContextPrompt";
@@ -1529,5 +1530,15 @@ describe("Iteration 2 Surgical Fixes: N3/N5/N1/M2/M3/M4 & Strict <=72h / <=24h G
     const eventsHidden = detectMajorWorldEvents(worldPool, nowMs, ["politics"]);
     expect(eventsHidden).toHaveLength(1);
     expect(eventsHidden[0].hidden_by_exclusion).toBe(true);
+  });
+
+  it("C7: strips email addresses and phone numbers from résumé text before sending to AI", () => {
+    const rawResume =
+      "ELENA VANCE | elena.vance@example.com | +1 (312) 555-0194 | Chicago, IL. Senior Municipal Bond Analyst.";
+    const cleaned = stripPiiBeforeAiPrompt(rawResume);
+    expect(cleaned).not.toContain("elena.vance@example.com");
+    expect(cleaned).not.toContain("555-0194");
+    expect(cleaned).toContain("ELENA VANCE");
+    expect(cleaned).toContain("Senior Municipal Bond Analyst");
   });
 });

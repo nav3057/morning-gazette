@@ -740,12 +740,20 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
           </p>
         </header>
 
-        {/* Start-to-End Privacy & Local-First Guarantee Strip */}
-        <section className="mg-privacy-ribbon" aria-label="Browser privacy guarantee">
-          <strong>🔒 Your Data Stays in This Browser (Start to Finish):</strong>{" "}
-          Your profile, reading history, and Resume/LinkedIn PDF are parsed and stored strictly on
-          your device (<code>IndexedDB</code>). Zero accounts, zero server database, and zero raw
-          PDF uploads. Optional AI keys stay only in browser <code>localStorage</code>.
+        {/* Honest Local-First & AI Data Flow Disclosure Strip */}
+        <section className="mg-privacy-ribbon" aria-label="Privacy and data flow disclosure">
+          <strong>🔒 Local-First Storage &amp; Honest AI Disclosure:</strong>{" "}
+          Your PDF is parsed on-device (never uploaded raw) and your profile/history are stored
+          strictly in this browser (<code>IndexedDB</code>, zero accounts). To edit your paper,
+          trimmed profile text (with emails &amp; phone numbers stripped) is sent to your AI
+          provider, and cities/interests are queried against news &amp; weather services.{" "}
+          <a href="./privacy.html" target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>
+            Privacy Policy
+          </a>{" "}
+          ·{" "}
+          <a href="./terms.html" target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>
+            Terms
+          </a>
         </section>
 
         {/* Gamified Context Richness Meter (Min 60% · Open-Ended 100%+) */}
