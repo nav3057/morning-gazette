@@ -276,11 +276,49 @@ function stripPromoBoilerplate(snippet: string): string {
   return out.replace(/\s+/g, " ").trim();
 }
 
+const NON_ARTICLE_PAGE_RE =
+  /\b(?:current\s+weather|hourly\s+weather|10-day\s+forecast|extended\s+forecast|air\s+quality\s+index|aqi\s+today|exchange\s+rate\s+today|live\s+rate\s+chart|currency\s+converter|is\s+hiring|now\s+hiring|jobs?\s+in\s+[A-Z]|careers?\s+at\s+)\b|,\s*(?:LP|L\.P\.|Inc\.|Corp\.|PLC|Ltd\.?)\s*\([A-Z0-9.:-]{1,8}\)\s*$|\([A-Z]{1,5}\)\s*(?:stock|share\s+price|quote|chart)?\s*$/i;
+
+const FOREIGN_LATIN_STOPWORDS: Record<string, Set<string>> = {
+  es: new Set(["el", "la", "los", "las", "del", "para", "con", "una", "por", "que", "como", "sobre", "tras", "ante"]),
+  fr: new Set(["le", "la", "les", "des", "du", "dans", "pour", "avec", "sur", "une", "est", "sont", "aux", "par"]),
+  de: new Set(["der", "die", "das", "und", "mit", "für", "von", "ein", "eine", "ist", "sind", "nach", "über", "bei"]),
+  pt: new Set(["dos", "das", "com", "para", "uma", "pelo", "pela", "não", "mais", "como", "sobre", "após"]),
+};
+const ENGLISH_TITLE_STOPWORDS = new Set([
+  "the", "of", "to", "in", "for", "on", "with", "at", "by", "from", "as", "is", "are", "was", "after", "over", "new",
+]);
+
+function isLikelyForeignLatinTitle(title: string): boolean {
+  const words = (title || "").toLowerCase().match(/[a-z\u00c0-\u024f]{2,}/g) || [];
+  if (words.length < 4) return false;
+  let enHits = 0;
+  for (const w of words) {
+    if (ENGLISH_TITLE_STOPWORDS.has(w)) enHits += 1;
+  }
+  for (const sw of Object.values(FOREIGN_LATIN_STOPWORDS)) {
+    let fHits = 0;
+    for (const w of words) {
+      if (sw.has(w)) fHits += 1;
+    }
+    if (fHits >= 3 && fHits > enHits) return true;
+  }
+  return false;
+}
+
+const GENERIC_NON_QUALIFYING_TERMS = new Set([
+  "public", "policy", "risk", "health", "energy", "services", "costs", "cost", "market", "markets",
+  "industry", "sector", "global", "national", "regional", "system", "report", "guide", "management",
+  "operations", "analysis", "strategy", "finance", "economic", "research", "science", "data", "work",
+  "world", "local", "news", "city", "latest", "today", "update", "updates", "general",
+]);
+
 function isPredominantlyLatinEnglish(text: string): boolean {
   const letters = text.match(/\p{L}/gu) || [];
   if (letters.length === 0) return false;
   const latin = text.match(/[A-Za-z\u00C0-\u024F]/g) || [];
-  return latin.length / letters.length >= 0.65;
+  if (latin.length / letters.length < 0.65) return false;
+  return !isLikelyForeignLatinTitle(text);
 }
 
 function tokenizeWords(text: string): string[] {
@@ -330,11 +368,41 @@ function escapeRegExp(s: string): string {
 
 function compileQueryTermRegex(term: string): RegExp {
   const escaped = escapeRegExp(term);
-  // Strict full word boundary for short terms/acronyms (<= 4 chars) to avoid substring false positives
-  // (e.g. "ipl" in "multiple", "ald" in "herald", "ai" in "said"); left word boundary for longer words.
-  return term.length <= 4
-    ? new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, "i")
-    : new RegExp(`(?:^|[^a-z0-9])${escaped}`, "i");
+  // Strict full word boundaries for ALL terms so "North" never matches "Northeast" and "ipl" never matches "multiple".
+  return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, "i");
+}
+
+function extractQuotedPhrases(query: string): string[] {
+  const phrases: string[] = [];
+  for (const m of (query || "").matchAll(/"([^"]{3,60})"/g)) {
+    const p = m[1].trim().toLowerCase();
+    if (p) phrases.push(p);
+  }
+  return phrases;
+}
+
+function matchesSearchQueryStrictly(hay: string, rawQuery: string, queryTerms: string[]): boolean {
+  if (queryTerms.length === 0) return true;
+  const lowHay = hay.toLowerCase();
+  const quoted = extractQuotedPhrases(rawQuery);
+  if (quoted.length > 0 && quoted.some((p) => lowHay.includes(p))) {
+    return true;
+  }
+  const hasOrOperator = /\bOR\b/.test(rawQuery);
+  const distinctiveTerms = queryTerms.filter((t) => !GENERIC_NON_QUALIFYING_TERMS.has(t));
+  const distinctiveHits = distinctiveTerms.filter((t) => compileQueryTermRegex(t).test(hay));
+  const allHits = queryTerms.filter((t) => compileQueryTermRegex(t).test(hay));
+
+  // Must match at least 1 distinctive (non-generic) term!
+  if (distinctiveTerms.length > 0 && distinctiveHits.length === 0) {
+    return false;
+  }
+  // For multi-word non-OR queries (e.g. "Hull risk", "marine insurance hull"), require >=2 query terms
+  // so "Hull City v Leeds United" fails "Hull risk"!
+  if (!hasOrOperator && queryTerms.length >= 2) {
+    return allHits.length >= 2;
+  }
+  return distinctiveHits.length >= 1 || allHits.length >= 1;
 }
 
 function stripTrailingPublisher(title: string, source: string): string {
@@ -348,21 +416,24 @@ function stripTrailingPublisher(title: string, source: string): string {
 interface ParseRssOptions {
   domain: string;
   queryLabel: string;
+  rawQuery?: string;
   interestTag?: string;
   geoTag?: string;
   maxItems: number;
+  maxAgeMs?: number;
   queryTerms?: string[];
   fallbackSource?: string;
   defaultTier?: "tier_1_primary" | "tier_2_trade" | "tier_3_wire";
 }
 
-function parseRssItems(xml: string, opts: ParseRssOptions): LiveNewsItem[] {
+export function parseRssItems(xml: string, opts: ParseRssOptions): LiveNewsItem[] {
   const nowMs = Date.now();
+  const ageLimitMs = opts.maxAgeMs ?? MAX_ARTICLE_AGE_MS;
   const out: LiveNewsItem[] = [];
   const rssItems = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
   const atomEntries = rssItems.length === 0 ? xml.match(/<entry\b[\s\S]*?<\/entry>/gi) || [] : [];
   const blocks = rssItems.length > 0 ? rssItems : atomEntries;
-  const queryMatchers = (opts.queryTerms || []).map(compileQueryTermRegex);
+  const queryTerms = opts.queryTerms || [];
   const seenUrlKeys = new Set<string>();
   const seenTitleKeys = new Set<string>();
 
@@ -384,6 +455,9 @@ function parseRssItems(xml: string, opts: ParseRssOptions): LiveNewsItem[] {
 
     if (!title || !url || !/^https?:\/\//i.test(url)) continue;
     if (!isPredominantlyLatinEnglish(title)) continue;
+    // Reject section/index pages with titles of 3 words or fewer, weather/quote/job pages
+    if (title.trim().split(/\s+/).length <= 3) continue;
+    if (NON_ARTICLE_PAGE_RE.test(title)) continue;
 
     // Extract publisher from trailing " - Source Name" if missing, and strip duplicate suffix from title
     if (!source && title.includes(" - ")) {
@@ -425,18 +499,18 @@ function parseRssItems(xml: string, opts: ParseRssOptions): LiveNewsItem[] {
       snippet = "";
     }
 
-    if (LIVE_JUNK_RE.test(`${title} ${snippet}`)) continue;
+    if (LIVE_JUNK_RE.test(`${title} ${snippet}`) || NON_ARTICLE_PAGE_RE.test(`${title} ${snippet}`)) continue;
 
-    // Prevent Bing/Google fallback-to-top-news pollution on search queries (word-boundary matched)
-    if (queryMatchers.length > 0) {
+    // Require distinctive term(s) of the query (full word boundaries; >=2 terms for multi-word queries)
+    if (queryTerms.length > 0) {
       const hay = `${title} ${snippet}`;
-      if (!queryMatchers.some((re) => re.test(hay))) continue;
+      if (!matchesSearchQueryStrictly(hay, opts.rawQuery || queryTerms.join(" "), queryTerms)) continue;
     }
 
     const pubMs = pubRaw ? Date.parse(pubRaw) : NaN;
     if (Number.isNaN(pubMs)) continue;
     if (pubMs > nowMs + MAX_FUTURE_SKEW_MS) continue; // Reject future-dated (> now + 1h)
-    if (nowMs - pubMs > MAX_ARTICLE_AGE_MS) continue; // Strict 72h age cap
+    if (nowMs - pubMs > ageLimitMs) continue; // Strict age cap (72h default, 120h on 5-day ladder)
 
     const urlKey = normalizeUrlForDedup(url);
     const titleKey = normalizeTitleForDedup(title);
@@ -456,7 +530,7 @@ function parseRssItems(xml: string, opts: ParseRssOptions): LiveNewsItem[] {
       domain: opts.domain,
       topic_key: `live_${opts.domain}`,
       tier: opts.defaultTier || "tier_2_trade",
-      full_text_allowed: true,
+      full_text_allowed: snippetQuality === "rich",
       content_type: "article",
       published_at: publishedIso,
       snippet: finalSnippet,
@@ -761,7 +835,7 @@ async function fetchLiveSearchNews(
   const cleanQ = query.trim().slice(0, 140);
   if (!cleanQ) return { items: [], cacheHit: false };
 
-  const cacheHash = await sha256Hex(`v4|search|${cleanQ.toLowerCase()}|${maxItems}`);
+  const cacheHash = await sha256Hex(`v5|search|${cleanQ.toLowerCase()}|${maxItems}`);
   const cacheKey = `nc:${cacheHash}`;
 
   const cachedRaw = await safeKvGet(env.MG_QUOTA, cacheKey);
@@ -789,6 +863,7 @@ async function fetchLiveSearchNews(
     ? parseRssItems(gXml, {
         domain,
         queryLabel: label,
+        rawQuery: cleanQ,
         interestTag,
         maxItems: Math.max(maxItems, 10),
         queryTerms: qTerms,

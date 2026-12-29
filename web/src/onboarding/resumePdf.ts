@@ -2458,6 +2458,13 @@ interface AiProfilePatch {
     tone?: string;
     boost_entities?: string[];
     mute_entities?: string[];
+    interest_ladder?: Array<{
+      interest?: string;
+      l0_query?: string;
+      l1_query?: string;
+      l2_query?: string;
+      target_section_slug?: string;
+    }>;
   };
 }
 
@@ -2517,8 +2524,7 @@ function sanitizeAndMergeAiPatch(
       }
     }
     if (Array.isArray(p.checklist_interests) && p.checklist_interests.length > 0) {
-      // Preserve deterministic canonical interests first and deduplicate near-identical AI variants
-      // so distinct beats like "night shift", "desert hiking", and "skiing" are never crowded out of live queries!
+      // Put AI-refined contextual interests FIRST, then deterministic canonical labels, deduplicating near-duplicates
       const deduped: string[] = [];
       const seenNorms = new Set<string>();
       const pushDeduped = (raw: string) => {
@@ -2526,11 +2532,20 @@ function sanitizeAndMergeAiPatch(
         if (clean.length < 2 || isBlockedText(clean) || isGarbageInterestFragment(clean)) return;
         const key = normalizeInterestDedupKey(clean);
         if (seenNorms.has(key)) return;
+        for (const existingKey of seenNorms) {
+          if (
+            existingKey.length >= 10 &&
+            key.length >= 10 &&
+            (existingKey.startsWith(key) || key.startsWith(existingKey))
+          ) {
+            return;
+          }
+        }
         seenNorms.add(key);
         deduped.push(clean);
       };
-      for (const existing of merged.profile.checklist_interests || []) pushDeduped(existing);
       for (const added of p.checklist_interests) pushDeduped(added);
+      for (const existing of merged.profile.checklist_interests || []) pushDeduped(existing);
       if (deduped.length > 0) merged.profile.checklist_interests = deduped.slice(0, 12);
     }
     if (Array.isArray(p.alma_mater) && p.alma_mater.length > 0) {
@@ -2684,6 +2699,23 @@ function sanitizeAndMergeAiPatch(
       ).slice(0, 25);
       merged.editorial.mute_entities = clean;
     }
+    if (Array.isArray(e.interest_ladder) && e.interest_ladder.length > 0) {
+      const cleanLadder = e.interest_ladder
+        .filter((x) => x && x.interest && x.l0_query && x.l1_query && x.l2_query)
+        .map((x) => ({
+          interest: String(x.interest).trim().slice(0, 80),
+          l0_query: String(x.l0_query).trim().slice(0, 140),
+          l1_query: String(x.l1_query).trim().slice(0, 140),
+          l2_query: String(x.l2_query).trim().slice(0, 140),
+          ...(x.target_section_slug
+            ? { target_section_slug: String(x.target_section_slug).trim().slice(0, 40) }
+            : {}),
+        }))
+        .slice(0, 12);
+      if (cleanLadder.length > 0) {
+        merged.editorial.interest_ladder = cleanLadder;
+      }
+    }
   }
 
   return merged;
@@ -2792,16 +2824,20 @@ Return a focused JSON patch tailoring the reader's profile & sections:
 - profile.requested_language: non-English reading language if explicitly requested (otherwise omit)
 - profile.checklist_interests: up to 10 concrete named beats, teams, hobbies, employers, and cities from the user text (NEVER include excluded/muted topics or bare 1-word fragments like "civic", "tours", "policy", "scene"!)
 - profile.cities: exact cities mentioned with accurate lat/lon and role ("current" or "roots")
-- profile.watchlist: relevant uppercase market tickers ONLY if markets/stocks apply (otherwise [])
+- profile.watchlist: auto-suggest relevant uppercase market tickers from the reader's employer, industry, key customers, and suppliers ONLY when markets/corporate equities apply (otherwise [])
 - profile.growth_goals: 3-5 crisp goals
-- sections: 3-5 core sections tailored specifically to their interests using ONLY allowed source_domains (ALWAYS keep slug "local_news" when the reader asks for local news for a named city — NEVER rename it to urbanism_transit; NEVER add broad law_policy or world_markets unless explicitly requested; respect any "no X" exclusions strictly; do NOT include outside_bubble, the system appends it automatically!)
+- sections: 3-4 core sections tailored specifically to their interests using ONLY allowed source_domains (ALWAYS keep slug "local_news" when the reader asks for local news for a named city — NEVER rename it to urbanism_transit; NEVER add broad law_policy or world_markets unless explicitly requested; respect any "no X" exclusions strictly; do NOT include outside_bubble, the system appends it automatically!)
+- editorial.interest_ladder: for each key interest (up to 8), return a 3-level context ladder with crisp news search queries and target_section_slug:
+  - l0_query: exact niche entity/beat with context (e.g. "Hull risk" -> "marine insurance hull war risk"; "peso" -> "Mexican peso dollar"; "council services" -> "Edinburgh City Council")
+  - l1_query: parent industry query (e.g. "maritime insurance shipping")
+  - l2_query: adjacent macro/policy forces on that industry (e.g. "global shipping lanes sanctions trade")
 - editorial.tone ("economist_sharp" | "blunt_bullets" | "cozy_warm" | "academic_rigorous"), editorial.boost_entities, editorial.mute_entities (NEVER invert hyphenated words like "no-till" or positive interests into mute_entities!)
 
 Return ONLY valid JSON:
 {
   "profile": { "role": "...", "field": "...", "roots_country": "...", "checklist_interests": ["..."], "watchlist": [], "cities": [{"name": "City, ST", "lat": 0, "lon": 0, "role": "current"}], "growth_goals": [] },
-  "sections": [{ "slug": "lowercase_slug", "title": "Section Title", "source_domains": ["domain_id"], "stories": 6, "include_podcasts": true }],
-  "editorial": { "tone": "economist_sharp", "boost_entities": [], "mute_entities": [] }
+  "sections": [{ "slug": "lowercase_slug", "title": "Section Title", "source_domains": ["domain_id"], "stories": 6, "include_podcasts": false }],
+  "editorial": { "tone": "economist_sharp", "boost_entities": [], "mute_entities": [], "interest_ladder": [{"interest": "...", "l0_query": "...", "l1_query": "...", "l2_query": "...", "target_section_slug": "..."}] }
 }`;
 
   try {
@@ -3242,7 +3278,13 @@ export function buildLiveQueriesForBlueprint(bp: Blueprint): LiveNewsQuerySpec[]
   }
 
   // 3. Dedicated `type: "search"` query per distinct `checklist_interests` item
-  //    Deduplicate near-identical labels first so beats like `night shift`, `desert hiking`, and `skiing` never get crowded out!
+  //    Prefer AI-generated contextual `interest_ladder` queries (L0 niche) over generic rewrites!
+  const ladderByNorm = new Map(
+    (bp.editorial.interest_ladder || []).map((entry) => [
+      normalizeInterestDedupKey(entry.interest),
+      entry,
+    ])
+  );
   const checklist = bp.profile.checklist_interests || [];
   const coveredDomains = new Set<string>();
   const seenInterestKeys = new Set<string>();
@@ -3253,7 +3295,6 @@ export function buildLiveQueriesForBlueprint(bp: Blueprint): LiveNewsQuerySpec[]
     const dedupKey = normalizeInterestDedupKey(trimmed);
     if (seenInterestKeys.has(dedupKey)) continue;
     seenInterestKeys.add(dedupKey);
-    // Skip bare "<City> local" already covered by the geo query above
     if (
       primaryCityShort &&
       new RegExp(`^${primaryCityShort.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:,\\s*[a-z]{2})?\\s+local$`, "i").test(trimmed)
@@ -3267,9 +3308,15 @@ export function buildLiveQueriesForBlueprint(bp: Blueprint): LiveNewsQuerySpec[]
       continue;
     }
 
-    const domain = inferDomainForInterest(trimmed, bp);
+    const ladderEntry = ladderByNorm.get(dedupKey);
+    const targetSec = ladderEntry?.target_section_slug
+      ? bp.sections.find((s) => s.slug === ladderEntry.target_section_slug)
+      : undefined;
+    const domain = targetSec?.source_domains[0] || inferDomainForInterest(trimmed, bp);
     if (domain === "local_news" && /\blocal$/i.test(trimmed)) continue;
-    const queryStr = buildSearchQueryForInterest(trimmed, primaryCityShort, primaryStateOrCountry);
+    const queryStr =
+      ladderEntry?.l0_query?.trim() ||
+      buildSearchQueryForInterest(trimmed, primaryCityShort, primaryStateOrCountry);
     coveredDomains.add(domain);
     pushQuery({
       query: queryStr,
@@ -3280,39 +3327,21 @@ export function buildLiveQueriesForBlueprint(bp: Blueprint): LiveNewsQuerySpec[]
     });
   }
 
-  // 4. Backfill any core blueprint section that still has no dedicated search query,
-  //    using ONLY keywords belonging to THAT section's domain (never boosts.slice(0, 2)!)
-  const boosts = (bp.editorial.boost_entities || []).filter((b) => b.length >= 3 && !isMuted(b) && !isGarbageInterestFragment(b));
-  for (const sec of bp.sections) {
+  // 4. Add L1 parent-industry queries from `interest_ladder` if room remains (never backfill with raw section titles!)
+  for (const entry of bp.editorial.interest_ladder || []) {
     if (queries.length >= 12) break;
-    if (
-      sec.slug === "podcast_pulse" ||
-      sec.slug === "local_news" ||
-      sec.slug === "outside_bubble" ||
-      sec.is_outside_bubble_section
-    ) {
-      continue;
-    }
-    const dom = sec.source_domains[0] || "world_markets";
-    if (coveredDomains.has(dom) || excludedDomains.has(dom)) continue;
-    const matchingRule = DOMAIN_RULES.find((r) => r.domain === dom);
-    const domainBoosts = matchingRule
-      ? boosts.filter((b) =>
-          matchingRule.keywords.some((kw) => keywordMatches(b.toLowerCase(), kw) || keywordMatches(kw, b.toLowerCase()))
-        )
-      : [];
-    const beatHint = domainBoosts.slice(0, 2).join(" ");
-    const q = (beatHint ? `${sec.title.replace(/&/g, "")} ${beatHint}` : sec.title.replace(/&/g, ""))
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 100);
-    coveredDomains.add(dom);
+    if (!entry.l1_query?.trim()) continue;
+    const targetSec = entry.target_section_slug
+      ? bp.sections.find((s) => s.slug === entry.target_section_slug)
+      : undefined;
+    const dom = targetSec?.source_domains[0] || inferDomainForInterest(entry.interest, bp);
+    if (excludedDomains.has(dom)) continue;
     pushQuery({
-      query: q,
+      query: entry.l1_query.trim(),
       domain: dom,
-      label: sec.title,
+      label: `${entry.interest.slice(0, 32)} (Industry)`,
       type: "search",
-      interest_tag: sec.title,
+      interest_tag: entry.interest,
     });
   }
 

@@ -284,6 +284,22 @@
             "minLength": 1,
             "maxLength": 80
           }
+        },
+        "interest_ladder": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": ["interest", "l0_query", "l1_query", "l2_query"],
+            "additionalProperties": false,
+            "properties": {
+              "interest": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "l0_query": { "type": "string", "minLength": 1, "maxLength": 140 },
+              "l1_query": { "type": "string", "minLength": 1, "maxLength": 140 },
+              "l2_query": { "type": "string", "minLength": 1, "maxLength": 140 },
+              "target_section_slug": { "type": "string", "minLength": 1, "maxLength": 40 }
+            }
+          }
         }
       }
     },

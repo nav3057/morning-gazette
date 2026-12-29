@@ -14,6 +14,7 @@ import {
   clearLiveSignalsPrefetchCache,
   compileEditionFromPool,
   prefetchLiveSignalsForBlueprint,
+  selectWithRelevanceLadder,
 } from "../engine/pipeline";
 import {
   HOUSE_PROXY_SENTINEL,
@@ -1409,5 +1410,31 @@ describe("Iteration 2 Surgical Fixes: N3/N5/N1/M2/M3/M4 & Strict <=72h / <=24h G
     } finally {
       globalThis.fetch = origFetch;
     }
+  });
+
+  it("C3: Relevance Ladder fills L0->L1->L2 in 72h before widening to 120h (Developing this week)", () => {
+    const nowMs = Date.parse("2027-01-04T12:00:00Z");
+    const hAgo = (h: number) => new Date(nowMs - h * 3_600_000).toISOString();
+
+    // Case 1: 72h has L1 + L2 (>=2 stories) -> NEVER pulls 120h L0 item!
+    const poolWith72 = [
+      { id: "l0_120", published_at: hAgo(96), relevance_level: "L0" as const },
+      { id: "l2_72", published_at: hAgo(12), relevance_level: "L2" as const },
+      { id: "l1_72", published_at: hAgo(18), relevance_level: "L1" as const },
+    ];
+    const picked72 = selectWithRelevanceLadder(poolWith72, 4, nowMs);
+    expect(picked72.map((x) => x.id)).toEqual(["l1_72", "l2_72"]);
+    expect(picked72.every((x) => x.freshness_window === "72h")).toBe(true);
+
+    // Case 2: 72h has 0 stories -> widens to 120h in exact L0 -> L1 -> L2 order
+    const poolSparse = [
+      { id: "l2_100", published_at: hAgo(100), relevance_level: "L2" as const },
+      { id: "l0_90", published_at: hAgo(90), relevance_level: "L0" as const },
+      { id: "l1_95", published_at: hAgo(95), relevance_level: "L1" as const },
+      { id: "too_old", published_at: hAgo(140), relevance_level: "L0" as const },
+    ];
+    const picked120 = selectWithRelevanceLadder(poolSparse, 4, nowMs);
+    expect(picked120.map((x) => x.id)).toEqual(["l0_90", "l1_95", "l2_100"]);
+    expect(picked120.every((x) => x.freshness_window === "120h")).toBe(true);
   });
 });

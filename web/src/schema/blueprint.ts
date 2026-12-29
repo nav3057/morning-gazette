@@ -113,6 +113,14 @@ export interface BlueprintProfile {
   outside_bubble_locked?: true;
 }
 
+export interface InterestLadderEntry {
+  interest: string;
+  l0_query: string;
+  l1_query: string;
+  l2_query: string;
+  target_section_slug?: string;
+}
+
 export interface BlueprintEditorial {
   tone: EditorialTone;
   weekday_brief_words: number;
@@ -129,6 +137,7 @@ export interface BlueprintEditorial {
   mood?: EditorialMood;
   editor_note?: string;
   rejected_suggestions?: string[];
+  interest_ladder?: InterestLadderEntry[];
 }
 
 export interface BlueprintPresentation {
@@ -301,6 +310,9 @@ export interface EditionArticle {
   published_at: string;
   why_selected: string;
   is_outside_bubble: boolean;
+  relevance_level?: "L0" | "L1" | "L2";
+  freshness_window?: "72h" | "120h";
+  developing_this_week?: boolean;
   podcast_brief: PodcastBrief | null;
   is_peer_reviewed_journal?: boolean;
 }
@@ -756,6 +768,22 @@ export const BLUEPRINT_JSON_SCHEMA = {
           type: "array",
           maxItems: 30,
           items: { type: "string", minLength: 1, maxLength: 80 },
+        },
+        interest_ladder: {
+          type: "array",
+          maxItems: 12,
+          items: {
+            type: "object",
+            required: ["interest", "l0_query", "l1_query", "l2_query"],
+            additionalProperties: false,
+            properties: {
+              interest: { type: "string", minLength: 1, maxLength: 80 },
+              l0_query: { type: "string", minLength: 1, maxLength: 140 },
+              l1_query: { type: "string", minLength: 1, maxLength: 140 },
+              l2_query: { type: "string", minLength: 1, maxLength: 140 },
+              target_section_slug: { type: "string", minLength: 1, maxLength: 40 },
+            },
+          },
         },
       },
     },

@@ -83,6 +83,8 @@ export interface CandidateItem {
   corrob_count: number;
   editorial_score: number;
   outside_bubble_score: number;
+  relevance_level?: "L0" | "L1" | "L2";
+  freshness_window?: "72h" | "120h";
   geo_bonus?: number;
   geo_match_label?: string;
   geo_tag?: string;
@@ -589,6 +591,7 @@ export function stage1HygieneAndCluster(
     extraAntiRegexes?: RegExp[];
     globalPickedTokens?: Array<{ tokens: Set<string>; item: CandidateItem }>;
     refTimeMs?: number;
+    maxAgeHours?: number;
     onFilteredCount?: (count: number) => void;
   }
 ): CandidateItem[] {
@@ -651,8 +654,8 @@ export function stage1HygieneAndCluster(
       })
       .map(({ item }) => item);
 
-  // Hard 72h freshness gate for news articles and 14d for papers/podcasts — never pad with stale stories
-  const working = filterWithWindow(3 * 24);
+  // Hard 72h freshness gate by default; callers can pass maxAgeHours: 120 ONLY when the 72h ladder yields <2 stories
+  const working = filterWithWindow(options.maxAgeHours ?? 3 * 24);
 
   const clusters: Array<{ tokens: Set<string>; item: CandidateItem }> = [];
   for (const item of working) {
@@ -1203,7 +1206,9 @@ export async function stage3ManagingEditor(
         corrob_count: f.corrob_count,
         ...(f.interest_match_label ? { interest_match: f.interest_match_label } : {}),
         ...(f.geo_tag ? { geo_tag: f.geo_tag } : {}),
-        snippet: clipWords(f.snippet, 22),
+        ...(f.relevance_level ? { relevance_level: f.relevance_level } : {}),
+        ...(f.freshness_window ? { window: f.freshness_window } : {}),
+        snippet: clipWords(f.snippet, 40),
       })),
     }));
 
@@ -1419,9 +1424,10 @@ Return ONLY valid JSON:
       }
     }
 
-    // Fill remaining slots deterministically (at most 1 podcast_brief in mixed sections)
+    // When AI succeeded, keep AI's picks and ONLY backfill candidates passing a real relevance check
+    // (never force-fill empty slots with irrelevant finalists!). Allow a section to finish below its limit.
     if (picked.length < effectiveLimit) {
-      if (!isPodcastOnlySec && !isDedicatedOutsideSec && pickedPodcasts === 0) {
+      if (!isPodcastOnlySec && !isDedicatedOutsideSec && pickedPodcasts === 0 && !stage3UsedAi) {
         const pod = finalists.find(
           (f) =>
             f.content_type === "podcast_brief" &&
@@ -1439,6 +1445,15 @@ Return ONLY valid JSON:
         : finalists;
       for (const f of fillPool) {
         if (picked.length >= effectiveLimit) break;
+        if (
+          stage3UsedAi &&
+          !isDedicatedOutsideSec &&
+          !isPodcastOnlySec &&
+          (f.relevance_signal || 0) < 0.55 &&
+          (f.geo_bonus || 0) < 2.0
+        ) {
+          continue;
+        }
         tryAdd(f);
       }
     }
@@ -1690,9 +1705,65 @@ function candidateToEditionArticle(cand: CandidateItem, sectionSlug: string, ind
     published_at: cand.published_at,
     why_selected: cand.why_selected || buildDeterministicWhySelected(cand, Boolean(cand.is_outside_bubble)),
     is_outside_bubble: Boolean(cand.is_outside_bubble),
+    ...(cand.relevance_level ? { relevance_level: cand.relevance_level } : {}),
+    ...(cand.freshness_window ? { freshness_window: cand.freshness_window } : {}),
+    ...(cand.freshness_window === "120h" ? { developing_this_week: true } : {}),
     podcast_brief: safePod,
     ...(cand.is_peer_reviewed_journal ? { is_peer_reviewed_journal: true } : {}),
   };
+}
+
+/**
+ * Two-dimensional Persona Relevance Ladder (Context Ladder × Time Ladder):
+ * Fill order: L0 (72h) -> L1 (72h) -> L2 (72h) -> ONLY if all 3 yield < 2 stories,
+ * widen to 5 days (120h) in order L0 (120h) -> L1 (120h) -> L2 (120h).
+ */
+export function selectWithRelevanceLadder<
+  T extends {
+    published_at: string;
+    relevance_level?: "L0" | "L1" | "L2";
+    freshness_window?: "72h" | "120h";
+    relevance_signal?: number;
+    interest_match_label?: string;
+    geo_tag?: string;
+  }
+>(candidates: T[], limit: number, refTimeMs: number): Array<T & { relevance_level: "L0" | "L1" | "L2"; freshness_window: "72h" | "120h" }> {
+  const classifyLevel = (c: T): "L0" | "L1" | "L2" => {
+    if (c.relevance_level) return c.relevance_level;
+    if (c.interest_match_label || c.geo_tag || (c.relevance_signal || 0) >= 1.2) return "L0";
+    if ((c.relevance_signal || 0) >= 0.45) return "L1";
+    return "L2";
+  };
+  type Labeled = T & { relevance_level: "L0" | "L1" | "L2"; freshness_window: "72h" | "120h" };
+  const tiers72: Record<"L0" | "L1" | "L2", Labeled[]> = { L0: [], L1: [], L2: [] };
+  const tiers120: Record<"L0" | "L1" | "L2", Labeled[]> = { L0: [], L1: [], L2: [] };
+
+  for (const c of candidates) {
+    const ageH = ageHoursFromIso(c.published_at, refTimeMs);
+    if (!Number.isFinite(ageH) || ageH > 120) continue;
+    const lvl = classifyLevel(c);
+    if (ageH <= 72) {
+      tiers72[lvl].push({ ...c, relevance_level: lvl, freshness_window: "72h" });
+    } else {
+      tiers120[lvl].push({ ...c, relevance_level: lvl, freshness_window: "120h" });
+    }
+  }
+
+  const out: Labeled[] = [];
+  for (const lvl of ["L0", "L1", "L2"] as const) {
+    for (const item of tiers72[lvl]) {
+      if (out.length < limit) out.push(item);
+    }
+  }
+  // Only widen to 120h (5 days, "Developing this week") if all three 72h levels yielded < 2 stories!
+  if (out.length < 2) {
+    for (const lvl of ["L0", "L1", "L2"] as const) {
+      for (const item of tiers120[lvl]) {
+        if (out.length < limit) out.push(item);
+      }
+    }
+  }
+  return out;
 }
 
 async function fetchWithTimeout(
@@ -2748,13 +2819,7 @@ export async function compileEditionFromPool(
           }
           return false;
         }),
-      ].map((it, i) => {
-        const c = poolItemToCandidate(it, i);
-        if (it.is_live_wire || it.id.startsWith("live_")) {
-          c.geo_bonus = (c.geo_bonus || 0) + 1.8;
-        }
-        return c;
-      });
+      ].map((it, i) => poolItemToCandidate(it, i));
     }
 
     const matchingPods = isPodcastPulseSec
@@ -2784,9 +2849,10 @@ export async function compileEditionFromPool(
         : [];
 
     const combined = [...matchingItems, ...matchingPods];
-    const clustered = stage1HygieneAndCluster(combined, {
+    let clustered = stage1HygieneAndCluster(combined, {
       seenKeys,
       refTimeMs: nowMs,
+      maxAgeHours: 72,
       muteSources: [...blueprint.editorial.mute_sources, ...tasteProfile.muted_sources],
       muteEntities: blueprint.editorial.mute_entities,
       extraAntiRegexes,
@@ -2795,11 +2861,29 @@ export async function compileEditionFromPool(
         totalFilteredCount += n;
       },
     });
+    // Time Ladder fallback: ONLY if 72h yielded < 2 candidates for this section, widen to 120h (5 days)
+    if (clustered.length < 2 && !isOutsideBubbleSec) {
+      const widened = stage1HygieneAndCluster(combined, {
+        seenKeys,
+        refTimeMs: nowMs,
+        maxAgeHours: 120,
+        muteSources: [...blueprint.editorial.mute_sources, ...tasteProfile.muted_sources],
+        muteEntities: blueprint.editorial.mute_entities,
+        extraAntiRegexes,
+        globalPickedTokens,
+      });
+      if (widened.length > clustered.length) {
+        clustered = widened;
+      }
+    }
 
     let finalists = stage2ScoreFinalists(clustered, blueprint, sec.title, tasteProfile, {
       finalistsLimit: isOutsideBubbleSec ? 8 : 18,
       refTimeMs: nowMs,
     });
+    if (!isOutsideBubbleSec) {
+      finalists = selectWithRelevanceLadder(finalists, 18, nowMs);
+    }
 
     // Strict Relevance Floor:
     // 1. Drop thin 0-relevance non-primary stubs.
@@ -2869,8 +2953,6 @@ export async function compileEditionFromPool(
           return false;
         }
         if (hasChecklist && isUmbrellaSec && f.content_type !== "podcast_brief") {
-          const isTargetedLive = Boolean(f.is_live_wire || f.interest_tag || f.geo_tag);
-          if (isTargetedLive) return true;
           const hay = `${f.title} ${f.snippet}`.toLowerCase();
           const matchesSpecificTerm = specificReaderTerms.some((t) => keywordMatchesBounded(hay, t));
           if (
@@ -3094,6 +3176,41 @@ export async function compileEditionFromPool(
     }
   }
 
+  // Merge any core section with < 2 stories into the closest non-special core section instead of padding!
+  const coreSectionIndices = editionSections
+    .map((s, idx) => ({ s, idx }))
+    .filter(({ s }) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section && s.slug !== "podcast_pulse" && s.slug !== "local_news");
+  if (coreSectionIndices.length >= 2) {
+    for (let i = editionSections.length - 1; i >= 0; i -= 1) {
+      const sec = editionSections[i];
+      if (
+        sec.slug === "outside_bubble" ||
+        sec.is_outside_bubble_section ||
+        sec.slug === "podcast_pulse" ||
+        sec.slug === "local_news"
+      ) {
+        continue;
+      }
+      if (sec.articles.length === 1) {
+        const target = editionSections.find(
+          (other, oIdx) =>
+            oIdx !== i &&
+            other.slug !== "outside_bubble" &&
+            !other.is_outside_bubble_section &&
+            other.slug !== "podcast_pulse" &&
+            other.slug !== "local_news" &&
+            other.articles.length >= 2
+        );
+        if (target) {
+          const orphan = sec.articles[0];
+          const nextIdx = target.articles.length + 1;
+          target.articles.push({ ...orphan, index: nextIdx, uid: `${target.slug}-${nextIdx}` });
+          editionSections.splice(i, 1);
+        }
+      }
+    }
+  }
+
   // Edition Lead Freshness Guarantee: if editionSections[0].articles[0] is >24h old
   // (and user didn't explicitly pin section 0 with emphasis:"more"), promote the first
   // core section whose lead story is <=24h old so Page 1 ALWAYS leads with fresh <=24h news!
@@ -3149,6 +3266,9 @@ export async function compileEditionFromPool(
           content_type: a.content_type,
           is_wire_only: a.is_wire_only,
           is_outside_bubble: a.is_outside_bubble,
+          ...(a.relevance_level ? { relevance_level: a.relevance_level } : {}),
+          ...(a.freshness_window ? { window: a.freshness_window } : {}),
+          ...(a.developing_this_week ? { developing_this_week: true } : {}),
           why_selected: a.why_selected,
           text: clipWords(a.rss_summary || a.title, a.content_type === "podcast_brief" ? 380 : 280),
           ...(a.corroborating_sources.length > 0
