@@ -52,6 +52,24 @@ jobs:
       - name: Install Python dependencies
         run: uv sync --extra dev
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run Python privacy & schema tests (fail fast before pool build)
+        run: uv run pytest -q
+
+      - name: Install web dependencies and run unit tests (fail fast)
+        working-directory: web
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+          npm test
+
       - name: Validate registries and build daily_pool.json
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -64,76 +82,44 @@ jobs:
 
           p = Path("web/public/daily_pool.json")
           if not p.exists() or p.stat().st_size < 10_000:
-              print("ERROR: daily_pool.json missing or unexpectedly small!", file=sys.stderr)
+              print("::error::daily_pool.json missing or unexpectedly small!", file=sys.stderr)
               sys.exit(1)
           d = json.loads(p.read_text(encoding="utf-8"))
           gen = d.get("generated_at") or ""
           if not gen:
-              print("ERROR: daily_pool.json missing generated_at timestamp!", file=sys.stderr)
+              print("::error::daily_pool.json missing generated_at timestamp!", file=sys.stderr)
               sys.exit(1)
           ts = dt.datetime.fromisoformat(gen.replace("Z", "+00:00"))
           age_min = (dt.datetime.now(dt.timezone.utc) - ts).total_seconds() / 60.0
           if age_min > 60:
-              print(f"ERROR: daily_pool.json appears stale ({age_min:.1f} min old, generated_at={gen})!", file=sys.stderr)
+              print(f"::error::daily_pool.json appears stale ({age_min:.1f} min old, generated_at={gen})!", file=sys.stderr)
               sys.exit(1)
           stats = d.get("stats") or {}
           if int(stats.get("item_count", 0)) < 150:
-              print(f"ERROR: Too few pool items: {stats}", file=sys.stderr)
+              print(f"::error::Too few pool items: {stats}", file=sys.stderr)
               sys.exit(1)
           if int(stats.get("podcast_count", 0)) < 5:
-              print(f"ERROR: Too few podcasts: {stats}", file=sys.stderr)
+              print(f"::error::Too few podcasts: {stats}", file=sys.stderr)
               sys.exit(1)
           print(f"Pool sanity check OK: generated_at={gen} age={age_min:.1f}m stats={stats}")
           PY
 
-      - name: Refresh 10 worldwide published persona editions
+      - name: Refresh 10 worldwide published persona editions (non-blocking fallback)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          set -euo pipefail
-          uv run python scripts/refresh_demo_editions.py --pool web/public/daily_pool.json --out-dir web/public/demos
-          uv run python - <<'PY'
-          import json, sys
-          from pathlib import Path
-          pool_ts = json.loads(Path("web/public/daily_pool.json").read_text(encoding="utf-8")).get("generated_at", "")
-          idx_doc = json.loads(Path("web/public/demos/index.json").read_text(encoding="utf-8"))
-          idx = idx_doc.get("demos", []) if isinstance(idx_doc, dict) else idx_doc
-          if len(idx) < 10:
-              print(f"ERROR: Expected 10 demo editions in index.json, found {len(idx)}", file=sys.stderr)
-              sys.exit(1)
-          for entry in idx:
-              fp = Path("web/public/demos") / f"{entry['id']}.json"
-              if not fp.exists():
-                  print(f"ERROR: Missing demo file {fp}", file=sys.stderr)
-                  sys.exit(1)
-              ed = json.loads(fp.read_text(encoding="utf-8"))
-              if ed.get("pool_generated_at") != pool_ts:
-                  print(f"ERROR: Demo {entry['id']} has stale pool_generated_at={ed.get('pool_generated_at')} != {pool_ts}", file=sys.stderr)
-                  sys.exit(1)
-          print(f"All {len(idx)} demo editions verified fresh against pool {pool_ts}")
-          PY
+          if uv run python scripts/refresh_demo_editions.py --pool web/public/daily_pool.json --out-dir web/public/demos; then
+            echo "Demo editions refreshed cleanly."
+          else
+            echo "::warning::Demo edition refresh failed; keeping previous demos so fresh daily_pool.json still deploys."
+          fi
 
-      - name: Run Python privacy & schema tests
-        run: uv run pytest -q
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Install web dependencies, test, and build PWA
+      - name: Build PWA for GitHub Pages
         working-directory: web
         env:
           VITE_BASE_PATH: "./"
           VITE_HOUSE_AI_PROXY_URL: ${{ vars.VITE_HOUSE_AI_PROXY_URL }}
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install
-          fi
-          npm test
-          npm run build
+        run: npm run build
 
       - name: Configure GitHub Pages
         id: pages

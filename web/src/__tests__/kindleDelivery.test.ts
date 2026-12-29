@@ -382,7 +382,10 @@ describe("Send-to-Kindle Experience: Apps Script EPUB 3, ai_brief Pipeline & Clo
       },
     };
 
-    const edition = await compileEditionFromPool(pool, bp, { fetchWeather: false });
+    const edition = await compileEditionFromPool(pool, bp, {
+      fetchWeather: false,
+      nowMs: Date.parse("2026-12-26T10:00:00Z"),
+    });
     const arts = edition.sections[0].articles;
 
     const openArt = arts.find((a) => a.source === "Ars Technica");

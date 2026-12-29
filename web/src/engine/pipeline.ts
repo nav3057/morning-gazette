@@ -1169,7 +1169,8 @@ export async function stage3ManagingEditor(
   >,
   blueprint: Blueprint,
   apiKey?: string,
-  moodDirective?: string
+  moodDirective?: string,
+  refTimeMs?: number
 ): Promise<{
   selectedBySlug: Record<string, CandidateItem[]>;
   stage3UsedAi: boolean;
@@ -1285,7 +1286,7 @@ Return ONLY valid JSON:
   const globalUsedUrls = new Set<string>();
   const globalUsedTitleKeys = new Set<string>();
   const globalPickedEvents: Array<{ tokens: Set<string>; item: CandidateItem }> = [];
-  const refNowMs = Date.now();
+  const refNowMs = refTimeMs ?? Date.now();
   const hasDedicatedOutsideBubble = Object.entries(sectionFinalists).some(
     ([slug, s]) => slug === "outside_bubble" || s.isOutsideBubbleSection
   );
@@ -2211,11 +2212,13 @@ export async function compileEditionFromPool(
     tasteProfile?: TasteProfile;
     seenKeys?: Set<string>;
     fetchWeather?: boolean;
+    nowMs?: number;
     onProgress?: (msg: string) => void;
     onBuildEvent?: (ev: BuildProgressEvent) => void;
   }
 ): Promise<Edition> {
-  const todayStr = pool.date || new Date().toISOString().slice(0, 10);
+  const nowMs = options?.nowMs ?? Date.now();
+  const todayStr = pool.date || new Date(nowMs).toISOString().slice(0, 10);
   const tasteProfile = options?.tasteProfile ?? createEmptyTasteProfile();
   const seenKeys = options?.seenKeys ?? new Set<string>();
   const apiKey = options?.apiKey?.trim() || "";
@@ -2771,6 +2774,7 @@ export async function compileEditionFromPool(
     const combined = [...matchingItems, ...matchingPods];
     const clustered = stage1HygieneAndCluster(combined, {
       seenKeys,
+      refTimeMs: nowMs,
       muteSources: [...blueprint.editorial.mute_sources, ...tasteProfile.muted_sources],
       muteEntities: blueprint.editorial.mute_entities,
       extraAntiRegexes,
@@ -2782,6 +2786,7 @@ export async function compileEditionFromPool(
 
     let finalists = stage2ScoreFinalists(clustered, blueprint, sec.title, tasteProfile, {
       finalistsLimit: isOutsideBubbleSec ? 8 : 18,
+      refTimeMs: nowMs,
     });
 
     // Strict Relevance Floor:
@@ -2918,7 +2923,8 @@ export async function compileEditionFromPool(
       finalistsBySlug,
       blueprint,
       apiKey || undefined,
-      moodCtx.promptDirective
+      moodCtx.promptDirective,
+      nowMs
     );
   let llmCalls = stage3UsedAi ? 1 : 0;
   let firstLlmError: string | undefined = stage3Error;
@@ -3080,7 +3086,7 @@ export async function compileEditionFromPool(
   // (and user didn't explicitly pin section 0 with emphasis:"more"), promote the first
   // core section whose lead story is <=24h old so Page 1 ALWAYS leads with fresh <=24h news!
   if (editionSections.length >= 2 && editionSections[0]?.articles[0]) {
-    const nowRefMs = Date.now();
+    const nowRefMs = nowMs;
     const sec0Cfg = sectionsToBuild.find((s) => s.slug === editionSections[0].slug);
     const sec0Pinned = sec0Cfg?.emphasis === "more";
     if (!sec0Pinned && ageHoursFromIso(editionSections[0].articles[0].published_at, nowRefMs) > 24) {

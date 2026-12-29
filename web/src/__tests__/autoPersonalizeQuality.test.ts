@@ -12,6 +12,7 @@ const catalog = JSON.parse(
 const pool = JSON.parse(
   fs.readFileSync(path.join(PUBLIC_DIR, "daily_pool.json"), "utf8")
 ) as DailyPool;
+const poolNowMs = Date.parse(pool.generated_at) + 3_600_000;
 
 describe("Auto-personalization quality across all 27 domains & live daily_pool", () => {
   it("matches diverse non-tech preferences accurately (urbanism, history, neuroscience, climate, law)", () => {
@@ -46,7 +47,10 @@ describe("Auto-personalization quality across all 27 domains & live daily_pool",
       "Machine learning researcher in Boston following robotics, semiconductors, biotech, and macro economics.",
       { catalog }
     );
-    const edition = await compileEditionFromPool(pool, blueprint, { fetchWeather: false });
+    const edition = await compileEditionFromPool(pool, blueprint, {
+      fetchWeather: false,
+      nowMs: poolNowMs,
+    });
 
     expect(edition.sections.length).toBeGreaterThanOrEqual(4);
     expect(edition.editors_brief.headline).not.toMatch(/^Morning Briefing for/);
@@ -89,7 +93,10 @@ describe("Auto-personalization quality across all 27 domains & live daily_pool",
       ],
     };
 
-    const edition = await compileEditionFromPool(pool, withLocal, { fetchWeather: false });
+    const edition = await compileEditionFromPool(pool, withLocal, {
+      fetchWeather: false,
+      nowMs: poolNowMs,
+    });
     const localSec = edition.sections.find((s) => s.slug === "local_news");
     expect(localSec).toBeDefined();
     expect(localSec?.local_cities).toEqual(["San Jose, CA", "Sangli, IN"]);
