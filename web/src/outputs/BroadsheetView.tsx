@@ -242,6 +242,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   const [audioModel, setAudioModel] = useState<string | null>(null);
   const [showScript, setShowScript] = useState(false);
   const [showDeskDrawer, setShowDeskDrawer] = useState(false);
+  const [revealHiddenWorldEvents, setRevealHiddenWorldEvents] = useState(false);
   const [studioUnlockConfirm, setStudioUnlockConfirm] = useState(false);
   const [inlineKeyInput, setInlineKeyInput] = useState(apiKey || "");
   const [inlineKeyBusy, setInlineKeyBusy] = useState(false);
@@ -1068,6 +1069,78 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                       </p>
                     )}
                 </div>
+
+                {/* World's Front Page · Cannot-Miss Breaking Events (separate from personal sections) */}
+                {edition.major_world_events && edition.major_world_events.length > 0 && (() => {
+                  const visibleEvents = edition.major_world_events.filter((e) => !e.hidden_by_exclusion);
+                  const hiddenEvents = edition.major_world_events.filter((e) => e.hidden_by_exclusion);
+                  return (
+                    <aside
+                      aria-label="World's Front Page major breaking events"
+                      style={{
+                        marginTop: 14,
+                        padding: "10px 12px",
+                        border: "1px solid var(--rule-soft)",
+                        borderLeft: "3px solid var(--accent-red, #b91c1c)",
+                        background: "var(--paper-soft, rgba(0,0,0,0.02))",
+                        borderRadius: 4,
+                      }}
+                    >
+                      <div className="kicker" style={{ marginBottom: 4 }}>
+                        World&apos;s Front Page · Cannot-Miss Breaking Wire
+                      </div>
+                      {visibleEvents.map((ev) => (
+                        <div key={ev.url || ev.title} style={{ marginBottom: 6, fontSize: "0.86rem", lineHeight: 1.45 }}>
+                          <a
+                            href={ev.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ fontWeight: 700, color: "inherit", textDecoration: "underline" }}
+                          >
+                            {ev.title}
+                          </a>{" "}
+                          <span className="badge" style={{ fontSize: "0.7rem", marginLeft: 4 }}>
+                            {ev.outlet_count} OUTLETS · {ev.source}
+                          </span>
+                          {ev.summary && ev.summary !== ev.title && (
+                            <div style={{ fontSize: "0.8rem", color: "var(--ink-soft)", marginTop: 2 }}>
+                              {ev.summary}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                      {hiddenEvents.length > 0 && (
+                        <div style={{ fontSize: "0.8rem", color: "var(--ink-soft)" }}>
+                          <button
+                            type="button"
+                            className="link-quiet"
+                            onClick={() => setRevealHiddenWorldEvents((v) => !v)}
+                          >
+                            {revealHiddenWorldEvents
+                              ? "Hide major world wire filtered by your exclusions ▲"
+                              : `${hiddenEvents.length} major world ${hiddenEvents.length === 1 ? "headline" : "headlines"} hidden by your exclusion filter — tap to show ▾`}
+                          </button>
+                          {revealHiddenWorldEvents &&
+                            hiddenEvents.map((ev) => (
+                              <div key={ev.url || ev.title} style={{ marginTop: 6, fontSize: "0.84rem" }}>
+                                <a
+                                  href={ev.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  style={{ fontWeight: 700, color: "inherit", textDecoration: "underline" }}
+                                >
+                                  {ev.title}
+                                </a>{" "}
+                                <span className="badge" style={{ fontSize: "0.7rem" }}>
+                                  {ev.outlet_count} OUTLETS · {ev.source}
+                                </span>
+                              </div>
+                            ))}
+                        </div>
+                      )}
+                    </aside>
+                  );
+                })()}
 
                 {onQuickBuildFromSentences && (
                   <form

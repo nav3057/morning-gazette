@@ -11,10 +11,13 @@ import { parseAiContextResponse } from "../onboarding/aiContextPrompt";
 import { clampBlueprintToSchema } from "../schema/blueprint";
 import { generateInferredSuggestions } from "../onboarding/ecosystemGraph";
 import {
+  cleanBriefText,
   clearLiveSignalsPrefetchCache,
   compileEditionFromPool,
+  detectMajorWorldEvents,
   prefetchLiveSignalsForBlueprint,
   selectWithRelevanceLadder,
+  stripStrayNonLatin,
 } from "../engine/pipeline";
 import {
   HOUSE_PROXY_SENTINEL,
@@ -1502,5 +1505,29 @@ describe("Iteration 2 Surgical Fixes: N3/N5/N1/M2/M3/M4 & Strict <=72h / <=24h G
     } finally {
       globalThis.fetch = origFetch;
     }
+  });
+
+  it("C5: strips raw [[n]] citation tokens & stray non-Latin scripts from briefs, and flags >=4-outlet Major World Events", () => {
+    expect(cleanBriefText("Foundry margins jumped 12% [[5]] after new tooling [2].")).toBe(
+      "Foundry margins jumped 12% after new tooling."
+    );
+    expect(stripStrayNonLatin("Cork weather sits at 9°চন্দ্রC today.")).toBe("Cork weather sits at 9°C today.");
+
+    const nowMs = Date.parse("2027-01-04T12:00:00Z");
+    const h2 = new Date(nowMs - 2 * 3_600_000).toISOString();
+    const worldPool: PoolItem[] = [
+      { id: "w1", title: "US Launches Major Military Strike Against Targets in Cuba", source: "Reuters", url: "https://reuters.com/w1", domain: "geopolitics", topic_key: "geopolitics", tier: "tier_1_primary", full_text_allowed: true, content_type: "article", published_at: h2, snippet: "US forces carried out coordinated strikes across Cuban installations." },
+      { id: "w2", title: "US Launches Military Strike Against Targets in Cuba, Officials Confirm", source: "Associated Press", url: "https://apnews.com/w2", domain: "geopolitics", topic_key: "geopolitics", tier: "tier_1_primary", full_text_allowed: true, content_type: "article", published_at: h2, snippet: "Pentagon officials confirmed overnight strikes." },
+      { id: "w3", title: "US Military Strike Hits Targets in Cuba Amid Regional Escalation", source: "BBC News", url: "https://bbc.co.uk/w3", domain: "world_markets", topic_key: "world_markets", tier: "tier_1_primary", full_text_allowed: true, content_type: "article", published_at: h2, snippet: "Regional governments called emergency security sessions." },
+      { id: "w4", title: "Markets React After US Military Strike Against Targets in Cuba", source: "Financial Times", url: "https://ft.com/w4", domain: "world_markets", topic_key: "world_markets", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: h2, snippet: "Oil and gold jumped on breaking strike reports." },
+    ];
+    const eventsVisible = detectMajorWorldEvents(worldPool, nowMs, []);
+    expect(eventsVisible).toHaveLength(1);
+    expect(eventsVisible[0].outlet_count).toBe(4);
+    expect(eventsVisible[0].hidden_by_exclusion).toBeUndefined();
+
+    const eventsHidden = detectMajorWorldEvents(worldPool, nowMs, ["politics"]);
+    expect(eventsHidden).toHaveLength(1);
+    expect(eventsHidden[0].hidden_by_exclusion).toBe(true);
   });
 });

@@ -426,6 +426,16 @@ export interface StockQuote {
   is_up: boolean;
 }
 
+export interface MajorWorldEvent {
+  title: string;
+  source: string;
+  url: string;
+  published_at: string;
+  outlet_count: number;
+  summary: string;
+  hidden_by_exclusion?: boolean;
+}
+
 export interface Edition {
   schema_version: number;
   date: string;
@@ -466,6 +476,7 @@ export interface Edition {
   quotes_source?: string;
   quotes_fetched_at?: string;
   requested_language_notice?: string;
+  major_world_events?: MajorWorldEvent[];
 }
 
 export interface ReadHistoryEntry {

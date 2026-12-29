@@ -7,6 +7,7 @@ import {
   type Edition,
   type EditionArticle,
   type EditionSection,
+  type MajorWorldEvent,
   type PodcastBrief,
   type PodcastPulseDigest,
   type PoolItem,
@@ -261,6 +262,108 @@ function titleTokens(title: string): Set<string> {
     }
   }
   return out;
+}
+
+const STRAY_NON_LATIN_RUN_RE =
+  /[\u0900-\u0DFF\u0600-\u06FF\u0400-\u04FF\u3040-\u30FF\u4E00-\u9FFF]+/g;
+
+/** Strip unexpected non-Latin script runs (e.g. "9°চন্দ্রC") from English editorial output. */
+export function stripStrayNonLatin(text: string): string {
+  return (text || "").replace(STRAY_NON_LATIN_RUN_RE, "").replace(/\s{2,}/g, " ").trim();
+}
+
+/** Strip raw [[n]] / [[slug:n]] / [n] citation tokens and stray non-Latin runs from article briefs. */
+export function cleanBriefText(text: string): string {
+  return stripStrayNonLatin(
+    (text || "")
+      .replace(/\s*\[\[[^\]]*\]\]/g, "")
+      .replace(/\s*\[\d{1,2}\]/g, "")
+  );
+}
+
+const MAJOR_WORLD_DOMAINS = new Set([
+  "world_markets",
+  "geopolitics",
+  "economics_macro",
+  "law_policy",
+  "climate_earth",
+  "climate_energy",
+]);
+
+/**
+ * World's Front Page · Cannot-Miss Detector (0 extra AI calls, 0 front-page latency):
+ * Flags at most 2 breaking events from the last 24h covered by >= 4 independent reputable outlets.
+ * If the reader excluded politics (or matching mute entities), marks `hidden_by_exclusion: true`
+ * so the UI collapses it behind a one-line "tap to show" toggle.
+ */
+export function detectMajorWorldEvents(
+  poolItems: PoolItem[],
+  nowMs: number,
+  muteEntities: string[] = []
+): MajorWorldEvent[] {
+  const recent = poolItems.filter((it) => {
+    if (it.content_type !== "article") return false;
+    if (!MAJOR_WORLD_DOMAINS.has(it.domain)) return false;
+    const ageH = ageHoursFromIso(it.published_at, nowMs);
+    return Number.isFinite(ageH) && ageH <= 24;
+  });
+
+  const clusters: Array<{
+    rep: PoolItem;
+    tokens: Set<string>;
+    publishers: Set<string>;
+  }> = [];
+
+  for (const it of recent) {
+    const toks = titleTokens(it.title);
+    if (toks.size < 2) continue;
+    const pubKey = (it.source || "").trim().toLowerCase();
+    const existing = clusters.find((c) => isSameEvent(toks, c.tokens));
+    if (existing) {
+      if (pubKey && !Array.from(existing.publishers).some((p) => isSamePublisherFamily(p, pubKey))) {
+        existing.publishers.add(pubKey);
+      }
+      for (const cs of it.corroborating_sources || []) {
+        const cPub = (cs.source || "").trim().toLowerCase();
+        if (cPub && !Array.from(existing.publishers).some((p) => isSamePublisherFamily(p, cPub))) {
+          existing.publishers.add(cPub);
+        }
+      }
+      if (it.tier === "tier_1_primary" && existing.rep.tier !== "tier_1_primary") {
+        existing.rep = it;
+      }
+    } else {
+      const pubs = new Set<string>();
+      if (pubKey) pubs.add(pubKey);
+      for (const cs of it.corroborating_sources || []) {
+        const cPub = (cs.source || "").trim().toLowerCase();
+        if (cPub && !Array.from(pubs).some((p) => isSamePublisherFamily(p, cPub))) {
+          pubs.add(cPub);
+        }
+      }
+      clusters.push({ rep: it, tokens: toks, publishers: pubs });
+    }
+  }
+
+  const exclusionGuard = buildExclusionGuard(muteEntities, [], []);
+  return clusters
+    .filter((c) => c.publishers.size >= 4)
+    .sort((a, b) => b.publishers.size - a.publishers.size)
+    .slice(0, 2)
+    .map((c) => {
+      const hiddenByExcl =
+        exclusionGuard.excludedDomains.has("geopolitics") ||
+        exclusionGuard.isExcluded(c.rep);
+      return {
+        title: cleanBriefText(c.rep.title),
+        source: c.rep.source,
+        url: safeHttpUrl(c.rep.url),
+        published_at: c.rep.published_at,
+        outlet_count: c.publishers.size,
+        summary: cleanBriefText(clipWords(c.rep.snippet || c.rep.title, 28)),
+        ...(hiddenByExcl ? { hidden_by_exclusion: true } : {}),
+      };
+    });
 }
 
 function isSameEvent(a: Set<string>, b: Set<string>): boolean {
@@ -3452,14 +3555,18 @@ Return ONLY valid JSON:
           for (const art of sec.articles) {
             const ua = byIdx.get(art.index);
             if (!ua) continue;
-            if (ua.box_headline) art.box_headline = cleanNonTruncatedHeadline(ua.box_headline) || ua.box_headline.trim();
-            if (ua.box_hook) art.short_hook = ua.box_hook.replace(/\s*(\.\.\.|…)+$/, "").trim();
+            if (ua.box_headline) {
+              art.box_headline = cleanBriefText(cleanNonTruncatedHeadline(ua.box_headline) || ua.box_headline.trim());
+            }
+            if (ua.box_hook) {
+              art.short_hook = cleanBriefText(ua.box_hook.replace(/\s*(\.\.\.|…)+$/, "").trim());
+            }
             if (
               ua.why_selected &&
               ua.why_selected.trim().length >= 8 &&
               !/high[- ]signal\s+source\s+for\s+your\s+beat/i.test(ua.why_selected)
             ) {
-              art.why_selected = ua.why_selected.trim();
+              art.why_selected = cleanBriefText(ua.why_selected.trim());
             }
             if (art.content_type === "podcast_brief") {
               if (ua.podcast_brief && art.podcast_brief) {
@@ -3483,11 +3590,13 @@ Return ONLY valid JSON:
             }
             if (Array.isArray(ua.one_pager_paragraphs) && ua.one_pager_paragraphs.length > 0) {
               if (art.is_wire_only) {
-                const one = clipWords(String(ua.one_pager_paragraphs[0]), 38);
+                const one = cleanBriefText(clipWords(String(ua.one_pager_paragraphs[0]), 38));
                 art.summary_paragraphs = [one];
                 art.word_count = one.split(/\s+/).length;
               } else {
-                const clean = ua.one_pager_paragraphs.map((p) => String(p).trim()).filter(Boolean);
+                const clean = ua.one_pager_paragraphs
+                  .map((p) => cleanBriefText(String(p).trim()))
+                  .filter(Boolean);
                 if (clean.length > 0) {
                   art.summary_paragraphs = clean;
                   art.word_count = clean.reduce((s, p) => s + p.split(/\s+/).length, 0);
@@ -3798,13 +3907,15 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
       const frontResp = frontMeta.data;
       llmProvider = frontMeta.providerLabel;
       llmModel = frontMeta.model;
-      if (frontResp.headline) frontHeadline = frontResp.headline.trim();
+      if (frontResp.headline) frontHeadline = stripStrayNonLatin(frontResp.headline.trim());
       if (Array.isArray(frontResp.paragraphs) && frontResp.paragraphs.length > 0) {
         frontParagraphs = frontResp.paragraphs
           .map((p) =>
-            String(p)
-              .replace(/^leading\s+your\s+[^,]{1,60}\s+briefing\s*(?:today|this\s+morning)?[,:\s-]*/i, "")
-              .trim()
+            stripStrayNonLatin(
+              String(p)
+                .replace(/^leading\s+your\s+[^,]{1,60}\s+briefing\s*(?:today|this\s+morning)?[,:\s-]*/i, "")
+                .trim()
+            )
           )
           .filter(Boolean);
         frontPageUsedAi = true;
@@ -3841,6 +3952,8 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
     reqLang && !/^english$/i.test(reqLang)
       ? `Coming soon in ${reqLang}! Version 1 of The Morning Gazette is edited in English.`
       : undefined;
+
+  const majorWorldEvents = detectMajorWorldEvents(pool.items, nowMs, blueprint.editorial.mute_entities);
 
   const edition: Edition = {
     schema_version: 4,
@@ -3879,6 +3992,7 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
     ...(effectiveQuotesSource ? { quotes_source: effectiveQuotesSource } : {}),
     ...(effectiveQuotesFetchedAt ? { quotes_fetched_at: effectiveQuotesFetchedAt } : {}),
     ...(requestedLanguageNotice ? { requested_language_notice: requestedLanguageNotice } : {}),
+    ...(majorWorldEvents.length > 0 ? { major_world_events: majorWorldEvents } : {}),
   };
 
   emitEvent({
