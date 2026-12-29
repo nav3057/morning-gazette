@@ -1,10 +1,9 @@
 import { GoogleGenAI } from "@google/genai";
 
 export const TEXT_FALLBACK_MODELS = [
+  "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite-preview",
   "gemini-3.1-flash-lite",
-  "gemini-2.5-flash-lite",
-  "gemini-2.5-flash",
   "gemini-3-flash-preview",
 ] as const;
 
@@ -113,9 +112,11 @@ export function normalizeHouseProxyUrl(rawValue?: string): string {
 }
 
 export function getHouseProxyUrl(): string {
-  const raw =
-    ((import.meta as unknown as { env?: Record<string, string | undefined> }).env
-      ?.VITE_HOUSE_AI_PROXY_URL || "");
+  const viteEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const nodeEnv = (
+    globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }
+  ).process?.env;
+  const raw = viteEnv?.VITE_HOUSE_AI_PROXY_URL || nodeEnv?.VITE_HOUSE_AI_PROXY_URL || "";
   return normalizeHouseProxyUrl(raw);
 }
 
@@ -480,6 +481,9 @@ export interface AiJsonResult<T = Record<string, unknown>> {
   model: string;
 }
 
+const sleepMs = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
   apiKey: string,
   prompt: string,
@@ -488,6 +492,7 @@ export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
     temperature?: number;
     maxOutputTokens?: number;
     timeoutMs?: number;
+    retryDelayMs?: number;
   }
 ): Promise<AiJsonResult<T>> {
   const trimmedKey = sanitizeApiKey(apiKey);
@@ -497,6 +502,10 @@ export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
   const provider = detectAiProvider(trimmedKey);
   const providerLabel = getProviderDisplayName(trimmedKey);
   const timeoutMs = options?.timeoutMs ?? 45_000;
+  const retryDelay429 = () =>
+    typeof options?.retryDelayMs === "number"
+      ? options.retryDelayMs
+      : 1900 + Math.floor(Math.random() * 350);
 
   if (provider === "house_proxy") {
     const proxyUrl = getHouseProxyUrl();
@@ -525,7 +534,9 @@ export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
         );
         if (!resp.ok) {
           const errBody = await resp.text().catch(() => "");
-          if (resp.status === 429 || /HOUSE_LIMIT_REACHED/i.test(errBody)) {
+          // Only treat explicit HOUSE_LIMIT_REACHED quota exhaustion as terminal;
+          // generic upstream HTTP 429 rate-limits retry once after ~2s backoff!
+          if (/HOUSE_LIMIT_REACHED/i.test(errBody)) {
             throw new Error(`HOUSE_LIMIT_REACHED: ${errBody.slice(0, 160)}`);
           }
           const httpErr = new Error(
@@ -548,7 +559,13 @@ export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
       } catch (err) {
         lastProxyErr = err;
         const st = (err as { status?: number } | null)?.status;
-        if (attempt === 0 && (err instanceof SyntaxError || st === 500 || st === 502 || st === 503 || st === 504)) {
+        if (
+          attempt === 0 &&
+          (err instanceof SyntaxError || st === 429 || st === 500 || st === 502 || st === 503 || st === 504)
+        ) {
+          if (st === 429) {
+            await sleepMs(retryDelay429());
+          }
           continue;
         }
         throw err;
@@ -594,7 +611,12 @@ export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
         };
       } catch (err) {
         lastError = err;
+        const st = (err as { status?: number } | null)?.status;
         if (err instanceof SyntaxError && attempt === 0) {
+          continue;
+        }
+        if (st === 429 && attempt === 0) {
+          await sleepMs(retryDelay429());
           continue;
         }
         if (isRetryableModelError(err)) {
@@ -611,6 +633,9 @@ export interface LiveNewsQuerySpec {
   query: string;
   domain: string;
   label?: string;
+  type?: "search" | "geo";
+  city?: string;
+  interest_tag?: string;
 }
 
 export interface LiveFetchedItem {
@@ -626,11 +651,22 @@ export interface LiveFetchedItem {
   published_at: string;
   snippet: string;
   query_label?: string;
+  geo_tag?: string;
+  interest_tag?: string;
+  snippet_quality?: "rich" | "headline_only";
+  is_live_wire?: boolean;
+}
+
+export interface LiveQuotesResult {
+  quotes: Record<string, { price: string; change_pct: string; is_up: boolean }>;
+  source: string;
+  fetched_at: string;
 }
 
 /**
  * Fetch live persona-targeted news via our stateless Cloudflare Worker RSS proxy.
- * Gracefully returns [] if proxy URL is not configured or offline.
+ * Sends up to 12 targeted geo + per-interest search queries and preserves geo_tag,
+ * interest_tag, and snippet_quality metadata. Gracefully returns [] if offline.
  */
 export async function fetchLivePersonaNews(
   queries: LiveNewsQuerySpec[],
@@ -638,32 +674,52 @@ export async function fetchLivePersonaNews(
 ): Promise<LiveFetchedItem[]> {
   const proxyUrl = getHouseProxyUrl();
   if (!proxyUrl || !Array.isArray(queries) || queries.length === 0) return [];
+  const payloadQueries = queries.slice(0, 12).map((q) => ({
+    query: q.query,
+    domain: q.domain,
+    ...(q.label ? { label: q.label } : {}),
+    ...(q.type ? { type: q.type } : {}),
+    ...(q.city ? { city: q.city } : {}),
+    ...(q.interest_tag ? { interest_tag: q.interest_tag } : {}),
+  }));
   try {
     const resp = await fetchWithTimeout(
       `${proxyUrl}/v1/fetch-news`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ queries: queries.slice(0, 6), maxPerQuery }),
+        body: JSON.stringify({ queries: payloadQueries, maxPerQuery }),
       },
-      10_000
+      14_000
     );
     if (!resp.ok) return [];
     const data = (await resp.json()) as { items?: LiveFetchedItem[] };
-    return Array.isArray(data.items) ? data.items : [];
+    if (!Array.isArray(data.items)) return [];
+    return data.items.map((item) => ({
+      ...item,
+      ...(item.geo_tag ? { geo_tag: String(item.geo_tag) } : {}),
+      ...(item.interest_tag ? { interest_tag: String(item.interest_tag) } : {}),
+      ...(item.snippet_quality === "rich" || item.snippet_quality === "headline_only"
+        ? { snippet_quality: item.snippet_quality }
+        : {}),
+      is_live_wire: true,
+    }));
   } catch {
     return [];
   }
 }
 
 /**
- * Fetch live market quotes for AI-chosen watchlist tickers via our stateless Worker.
+ * Fetch live market quotes for watchlist tickers via our stateless Worker,
+ * returning quote map plus provenance source and timestamp.
  */
 export async function fetchLiveQuotes(
   symbols: string[]
-): Promise<Record<string, { price: string; change_pct: string; is_up: boolean }>> {
+): Promise<LiveQuotesResult> {
   const proxyUrl = getHouseProxyUrl();
-  if (!proxyUrl || !Array.isArray(symbols) || symbols.length === 0) return {};
+  if (!proxyUrl || !Array.isArray(symbols) || symbols.length === 0) {
+    return { quotes: {}, source: "Yahoo Finance", fetched_at: "" };
+  }
   try {
     const resp = await fetchWithTimeout(
       `${proxyUrl}/v1/quotes`,
@@ -674,13 +730,28 @@ export async function fetchLiveQuotes(
       },
       6_000
     );
-    if (!resp.ok) return {};
+    if (!resp.ok) {
+      return { quotes: {}, source: "Yahoo Finance", fetched_at: "" };
+    }
     const data = (await resp.json()) as {
       quotes?: Record<string, { price: string; change_pct: string; is_up: boolean }>;
+      source?: string;
+      fetched_at?: string;
     };
-    return data.quotes && typeof data.quotes === "object" ? data.quotes : {};
+    const quotes = data.quotes && typeof data.quotes === "object" ? data.quotes : {};
+    const hasAny = Object.keys(quotes).length > 0;
+    return {
+      quotes,
+      source: typeof data.source === "string" && data.source.trim() ? data.source.trim() : "Yahoo Finance",
+      fetched_at:
+        typeof data.fetched_at === "string" && data.fetched_at.trim()
+          ? data.fetched_at.trim()
+          : hasAny
+            ? new Date().toISOString()
+            : "",
+    };
   } catch {
-    return {};
+    return { quotes: {}, source: "Yahoo Finance", fetched_at: "" };
   }
 }
 

@@ -1,8 +1,9 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type {
   AudioStyle,
   Blueprint,
   EditorialTone,
+  InferredSuggestion,
   SourcesCatalog,
   ThemeMode,
 } from "../schema/blueprint";
@@ -14,6 +15,9 @@ import {
 } from "./resumePdf";
 import { AI_CONTEXT_PROMPT, parseAiContextResponse } from "./aiContextPrompt";
 import { fuseBlueprintsCumulatively } from "./dossierFusion";
+import { generateInferredSuggestions } from "./ecosystemGraph";
+import { prefetchLiveSignalsForBlueprint } from "../engine/pipeline";
+import type { PressroomInputChannels } from "./EditorialPressroomOverlay";
 import {
   beginHouseTrialBuild,
   getProviderDisplayName,
@@ -33,7 +37,7 @@ interface PersonalPaperBuilderProps {
   onBack: () => void;
   onThemeChange: (theme: ThemeMode) => void;
   onSaveApiKey: (key: string, verifiedModel?: string) => Promise<void>;
-  onBuildAndSave: (blueprint: Blueprint) => Promise<void>;
+  onBuildAndSave: (blueprint: Blueprint, channels?: PressroomInputChannels) => Promise<void>;
 }
 
 type ProviderGuideId = "gemini" | "groq" | "openrouter";
@@ -279,7 +283,41 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
   const [nonEnglishNote, setNonEnglishNote] = useState<string | null>(null);
   const [cityAddInput, setCityAddInput] = useState("");
   const [cityAddBusy, setCityAddBusy] = useState(false);
+  const [interestAddInput, setInterestAddInput] = useState("");
+  const [exclusionAddInput, setExclusionAddInput] = useState("");
+  const [acceptedVerifySuggestions, setAcceptedVerifySuggestions] = useState<string[]>([]);
+  const prefetchedInitRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Pre-warm live news, weather & market quotes as soon as Step 2 Verify mounts
+  useEffect(() => {
+    if (!pendingBlueprint) {
+      prefetchedInitRef.current = false;
+      return;
+    }
+    if (!prefetchedInitRef.current) {
+      prefetchedInitRef.current = true;
+      prefetchLiveSignalsForBlueprint(pendingBlueprint);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      prefetchLiveSignalsForBlueprint(pendingBlueprint);
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [pendingBlueprint]);
+
+  const verifySuggestions = useMemo<InferredSuggestion[]>(() => {
+    if (!pendingBlueprint) return [];
+    return generateInferredSuggestions(pendingBlueprint).slice(0, 3);
+  }, [pendingBlueprint]);
+
+  const verifyInterests = useMemo<string[]>(() => {
+    if (!pendingBlueprint) return [];
+    if (pendingBlueprint.profile.checklist_interests && pendingBlueprint.profile.checklist_interests.length > 0) {
+      return pendingBlueprint.profile.checklist_interests;
+    }
+    return (pendingBlueprint.editorial.boost_entities || []).slice(0, 10);
+  }, [pendingBlueprint]);
 
   const richness = useMemo(
     () =>
@@ -357,7 +395,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
     const detectedLang = detectNonEnglishRequest([combinedBio, aiText].join(" "));
     setNonEnglishNote(
       detectedLang
-        ? `Morning Gazette is currently English-only (${detectedLang} output is not yet supported). Your paper will be edited in English.`
+        ? `Coming soon in ${detectedLang}! Version 1 of The Morning Gazette is edited in English — your edition will cover your topics & region in English.`
         : null
     );
 
@@ -437,7 +475,16 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
       fused.presentation.theme = selectedTheme;
       fused.presentation.audio_style = audioStyle;
 
+      const resolvedLang = detectedLang || fused.profile.requested_language;
+      if (resolvedLang) {
+        fused.profile.requested_language = resolvedLang;
+        setNonEnglishNote(
+          `Coming soon in ${resolvedLang}! Version 1 of The Morning Gazette is edited in English — your edition will cover your topics & region in English.`
+        );
+      }
+
       // Show Verification Checkpoint so reader confirms exact cities, beats & exclusions before compiling!
+      setAcceptedVerifySuggestions([]);
       setPendingBlueprint(fused);
     } catch (err) {
       setBuildError(err instanceof Error ? err.message : "Unable to analyze your profile right now.");
@@ -450,15 +497,149 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
     if (!pendingBlueprint) return;
     setBuilding(true);
     setBuildError(null);
+    const channels: PressroomInputChannels = {
+      description: bioText.trim().length > 0,
+      aiPrompt: aiText.trim().length > 0,
+      resumePdf: Boolean(pdfName || pdfText.trim()),
+      quickBoosters: Boolean(
+        roleQuick.trim() ||
+          cityQuick.trim() ||
+          homeCountryQuick.trim() ||
+          almaMaterQuick.trim() ||
+          interestsQuick.trim()
+      ),
+    };
     try {
       onThemeChange(selectedTheme);
-      await onBuildAndSave(pendingBlueprint);
-      setPendingBlueprint(null);
+      await onBuildAndSave(pendingBlueprint, channels);
     } catch (err) {
       setBuildError(err instanceof Error ? err.message : "Unable to build your edition right now.");
     } finally {
       setBuilding(false);
     }
+  };
+
+  const handleAddVerifiedInterest = () => {
+    if (!pendingBlueprint) return;
+    const raw = interestAddInput.trim();
+    if (!raw) return;
+    const next = structuredClone(pendingBlueprint);
+    const curList =
+      next.profile.checklist_interests && next.profile.checklist_interests.length > 0
+        ? [...next.profile.checklist_interests]
+        : [...(next.editorial.boost_entities || []).slice(0, 10)];
+    if (!curList.some((x) => x.toLowerCase() === raw.toLowerCase())) {
+      curList.push(raw.slice(0, 60));
+    }
+    next.profile.checklist_interests = curList.slice(0, 12);
+    if (!next.editorial.boost_entities.some((x) => x.toLowerCase() === raw.toLowerCase())) {
+      next.editorial.boost_entities = [...next.editorial.boost_entities, raw.slice(0, 60)].slice(0, 25);
+    }
+    setPendingBlueprint(next);
+    setInterestAddInput("");
+  };
+
+  const handleRemoveVerifiedInterest = (label: string) => {
+    if (!pendingBlueprint) return;
+    const lower = label.toLowerCase();
+    const next = structuredClone(pendingBlueprint);
+    const baseList =
+      next.profile.checklist_interests && next.profile.checklist_interests.length > 0
+        ? next.profile.checklist_interests
+        : (next.editorial.boost_entities || []).slice(0, 10);
+    next.profile.checklist_interests = baseList.filter((x) => x.toLowerCase() !== lower);
+    next.editorial.boost_entities = next.editorial.boost_entities.filter(
+      (x) => x.toLowerCase() !== lower
+    );
+    setPendingBlueprint(next);
+  };
+
+  const handleAddVerifiedExclusion = () => {
+    if (!pendingBlueprint) return;
+    const raw = exclusionAddInput.trim();
+    if (!raw) return;
+    const next = structuredClone(pendingBlueprint);
+    const lower = raw.toLowerCase();
+    if (!next.editorial.mute_entities.some((x) => x.toLowerCase() === lower)) {
+      next.editorial.mute_entities = [...next.editorial.mute_entities, raw.slice(0, 60)].slice(0, 25);
+    }
+    if (next.profile.checklist_interests) {
+      next.profile.checklist_interests = next.profile.checklist_interests.filter(
+        (x) => x.toLowerCase() !== lower
+      );
+    }
+    next.editorial.boost_entities = next.editorial.boost_entities.filter(
+      (x) => x.toLowerCase() !== lower
+    );
+    setPendingBlueprint(next);
+    setExclusionAddInput("");
+  };
+
+  const handleRemoveVerifiedExclusion = (label: string) => {
+    if (!pendingBlueprint) return;
+    const lower = label.toLowerCase();
+    const next = structuredClone(pendingBlueprint);
+    next.editorial.mute_entities = next.editorial.mute_entities.filter(
+      (x) => x.toLowerCase() !== lower
+    );
+    setPendingBlueprint(next);
+  };
+
+  const handleAcceptVerifySuggestion = (suggestion: InferredSuggestion) => {
+    if (!pendingBlueprint) return;
+    const next = structuredClone(pendingBlueprint);
+    const tag = suggestion.interest_tag.trim().slice(0, 60);
+    if (tag) {
+      const curList = [...(next.profile.checklist_interests || [])];
+      if (!curList.some((x) => x.toLowerCase() === tag.toLowerCase())) {
+        curList.push(tag);
+      }
+      next.profile.checklist_interests = curList.slice(0, 12);
+      if (!next.editorial.boost_entities.some((x) => x.toLowerCase() === tag.toLowerCase())) {
+        next.editorial.boost_entities = [...next.editorial.boost_entities, tag].slice(0, 25);
+      }
+    }
+    const domain = suggestion.target_domain;
+    const hasDomain = next.sections.some((s) => s.source_domains.includes(domain));
+    if (domain && /^[a-z0-9_]+$/.test(domain) && !hasDomain && next.sections.length < 12) {
+      const slugBase = `beat_${domain}`.replace(/[^a-z0-9_]/g, "_").slice(0, 36);
+      const uniqueSlug = next.sections.some((s) => s.slug === slugBase)
+        ? `${slugBase}_${next.sections.length}`.slice(0, 40)
+        : slugBase;
+      const newSec = {
+        slug: uniqueSlug,
+        title: (suggestion.section_title || suggestion.title).slice(0, 60),
+        source_domains: [domain],
+        stories: 5,
+        include_podcasts: false,
+        outside_bubble_slot: next.sections.some((s) => s.outside_bubble_slot === true)
+          ? false
+          : true,
+        expires_at: null,
+      };
+      const obIdx = next.sections.findIndex(
+        (s) => s.slug === "outside_bubble" || s.is_outside_bubble_section
+      );
+      if (obIdx >= 0) {
+        next.sections.splice(obIdx, 0, newSec);
+      } else {
+        next.sections.push(newSec);
+      }
+    }
+    setAcceptedVerifySuggestions((prev) =>
+      prev.includes(suggestion.id) ? prev : [...prev, suggestion.id]
+    );
+    setPendingBlueprint(next);
+  };
+
+  const handleDismissVerifySuggestion = (id: string) => {
+    if (!pendingBlueprint) return;
+    const next = structuredClone(pendingBlueprint);
+    const cur = next.editorial.rejected_suggestions || [];
+    if (!cur.includes(id)) {
+      next.editorial.rejected_suggestions = [...cur, id].slice(-30);
+    }
+    setPendingBlueprint(next);
   };
 
   const handleAddVerifiedCity = async () => {
@@ -761,17 +942,19 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
                 {pendingBlueprint.profile.role} · {pendingBlueprint.profile.field}
               </h3>
 
-              <div style={{ marginBottom: 10 }}>
-                <strong style={{ fontSize: "0.84rem" }}>Verified Locations (Weather &amp; Local News):</strong>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+              <div style={{ marginBottom: 12 }}>
+                <strong style={{ fontSize: "0.84rem" }}>
+                  Verified Locations (Weather &amp; Local News):
+                </strong>
+                <div className="mg-verify-chip-row">
                   {pendingBlueprint.profile.cities.map((c, idx) => (
-                    <span key={`${c.name}-${idx}`} className="badge" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                    <span key={`${c.name}-${idx}`} className="mg-verify-chip">
                       {c.role === "roots" ? "Roots: " : idx === 0 ? "Primary: " : ""}
                       {c.name}
                       <button
                         type="button"
+                        className="mg-verify-chip-x"
                         aria-label={`Remove ${c.name}`}
-                        style={{ border: "none", background: "transparent", cursor: "pointer", padding: "0 2px", fontWeight: 700 }}
                         onClick={() => {
                           const next = structuredClone(pendingBlueprint);
                           next.profile.cities = next.profile.cities.filter((_, i) => i !== idx);
@@ -782,6 +965,11 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
                       </button>
                     </span>
                   ))}
+                  {pendingBlueprint.profile.cities.length === 0 && (
+                    <span className="muted-meta" style={{ fontSize: "0.78rem" }}>
+                      No city detected yet — add your city below for live local news &amp; weather.
+                    </span>
+                  )}
                 </div>
                 <div className="inline-add-row" style={{ marginTop: 8 }}>
                   <input
@@ -791,6 +979,12 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
                     placeholder="Add exact city (e.g. Columbus, OH or Oslo, Norway)"
                     value={cityAddInput}
                     onChange={(e) => setCityAddInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void handleAddVerifiedCity();
+                      }
+                    }}
                   />
                   <button
                     type="button"
@@ -803,6 +997,106 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
                 </div>
               </div>
 
+              <div style={{ marginBottom: 12 }}>
+                <strong style={{ fontSize: "0.84rem" }}>
+                  Interests &amp; Beats ({verifyInterests.length}):
+                </strong>
+                <div className="mg-verify-chip-row">
+                  {verifyInterests.map((item) => (
+                    <span key={item} className="mg-verify-chip">
+                      {item}
+                      <button
+                        type="button"
+                        className="mg-verify-chip-x"
+                        aria-label={`Remove interest ${item}`}
+                        onClick={() => handleRemoveVerifiedInterest(item)}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  {verifyInterests.length === 0 && (
+                    <span className="muted-meta" style={{ fontSize: "0.78rem" }}>
+                      Add specific topics, teams, or beats you want dedicated live coverage for.
+                    </span>
+                  )}
+                </div>
+                <div className="inline-add-row" style={{ marginTop: 8 }}>
+                  <input
+                    type="text"
+                    className="input-text input-compact"
+                    aria-label="Add an interest or beat"
+                    placeholder="Add interest or beat (e.g. High-NA EUV, Knicks, no-till farming)"
+                    value={interestAddInput}
+                    onChange={(e) => setInterestAddInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddVerifiedInterest();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={!interestAddInput.trim()}
+                    onClick={handleAddVerifiedInterest}
+                  >
+                    + Add Beat
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 12 }}>
+                <strong style={{ fontSize: "0.84rem" }}>
+                  Exclusions (Hard Filter):
+                </strong>
+                <div className="mg-verify-chip-row">
+                  {pendingBlueprint.editorial.mute_entities.map((excl) => (
+                    <span key={excl} className="mg-verify-chip mg-verify-chip-excl">
+                      ✕ {excl}
+                      <button
+                        type="button"
+                        className="mg-verify-chip-x"
+                        aria-label={`Remove exclusion ${excl}`}
+                        onClick={() => handleRemoveVerifiedExclusion(excl)}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  {pendingBlueprint.editorial.mute_entities.length === 0 && (
+                    <span className="muted-meta" style={{ fontSize: "0.78rem" }}>
+                      None — add any topic you strictly never want in your paper.
+                    </span>
+                  )}
+                </div>
+                <div className="inline-add-row" style={{ marginTop: 8 }}>
+                  <input
+                    type="text"
+                    className="input-text input-compact"
+                    aria-label="Add a topic exclusion"
+                    placeholder="Exclude topic (e.g. crypto, politics, sports)"
+                    value={exclusionAddInput}
+                    onChange={(e) => setExclusionAddInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddVerifiedExclusion();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={!exclusionAddInput.trim()}
+                    onClick={handleAddVerifiedExclusion}
+                  >
+                    + Exclude
+                  </button>
+                </div>
+              </div>
+
               <div style={{ marginBottom: 10, fontSize: "0.84rem" }}>
                 <strong>Sections:</strong>{" "}
                 {pendingBlueprint.sections.map((s) => s.title).join(" · ")}
@@ -811,13 +1105,48 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
                     {" "}· <strong>Home/Ties:</strong> {pendingBlueprint.profile.roots_country}
                   </>
                 )}
-                {pendingBlueprint.editorial.mute_entities.length > 0 && (
-                  <div style={{ marginTop: 4 }}>
-                    <strong>Exclusions (Hard Filter):</strong>{" "}
-                    {pendingBlueprint.editorial.mute_entities.join(", ")}
-                  </div>
-                )}
               </div>
+
+              {verifySuggestions.length > 0 && (
+                <div className="mg-suggestions-rail" style={{ marginTop: 10, marginBottom: 12 }}>
+                  <div className="kicker" style={{ margin: 0 }}>
+                    Editor&apos;s Suggestions · Optional Adjacent Angles (Up to 3)
+                  </div>
+                  <div className="mg-suggestions-grid">
+                    {verifySuggestions.map((s) => {
+                      const accepted = acceptedVerifySuggestions.includes(s.id);
+                      return (
+                        <div key={s.id} className="mg-suggestion-card">
+                          <div>
+                            <h4 className="mg-suggestion-title">{s.title}</h4>
+                            <p className="mg-suggestion-reason">{s.reason}</p>
+                            <p className="mg-suggestion-pitch">{s.pitch}</p>
+                          </div>
+                          <div className="mg-suggestion-actions">
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-dark"
+                              disabled={accepted}
+                              onClick={() => handleAcceptVerifySuggestion(s)}
+                            >
+                              {accepted ? "✓ Added" : "✓ Add"}
+                            </button>
+                            {!accepted && (
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={() => handleDismissVerifySuggestion(s.id)}
+                              >
+                                ✗ Dismiss
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
                 <button

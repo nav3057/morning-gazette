@@ -9,7 +9,7 @@ import {
   type EducationLevel,
   type SourcesCatalog,
 } from "../schema/blueprint";
-import { generateGeminiJson } from "../engine/geminiClient";
+import { generateGeminiJson, type LiveNewsQuerySpec } from "../engine/geminiClient";
 import {
   buildEcosystemLensesForProfile,
   deriveSignalsFromEcosystemLenses,
@@ -87,6 +87,8 @@ const DOMAIN_RULES: DomainMatchRule[] = [
       "software engineer", "distributed systems", "backend", "frontend", "full stack", "fullstack",
       "kubernetes", "docker", "devops", "sre", "database", "postgres", "rust", "golang", "c++",
       "typescript", "python", "compiler", "linux", "kernel", "cloud", "aws", "gcp", "microservices",
+      "game dev", "game developer", "indie game", "indie games", "steam", "graphics", "shaders",
+      "shader", "rendering", "vulkan", "webgpu", "godot", "unity", "unreal engine",
     ],
     tickers: ["MSFT", "AMZN", "GOOGL", "NET", "DDOG"],
     growthGoal: "High-reliability systems architecture & engineering craft",
@@ -99,7 +101,9 @@ const DOMAIN_RULES: DomainMatchRule[] = [
       "biotech", "biology", "genomics", "crispr", "mrna", "protein", "protein folding", "clinical",
       "pharma", "therapeutics", "oncology", "immunology", "bioinformatics", "physician", "doctor",
       "medical", "medicine", "healthcare", "cell therapy", "drug discovery", "fda", "assay",
-      "nurse", "nurse practitioner", "pediatric", "pediatrics", "hospital", "public health", "health policy",
+      "nurse", "er nurse", "emergency medicine", "hospital staffing", "night shift", "nursing",
+      "nurse practitioner", "pediatric", "pediatrics", "hospital", "public health", "health policy",
+      "physical therapist", "physical therapy", "orthopedics", "sports rehab", "rehab",
     ],
     tickers: ["LLY", "NVO", "MRNA", "ILMN", "VRTX"],
     growthGoal: "Translational biology & clinical breakthroughs",
@@ -152,6 +156,8 @@ const DOMAIN_RULES: DomainMatchRule[] = [
       "decarbonization", "carbon capture", "climate tech", "power systems", "utility",
       "geothermal", "hydrogen", "green chemistry", "bio-refinery", "refinery", "hydrocarbon",
       "electrification", "ev", "electric vehicle", "electric vehicles", "power grid",
+      "grid engineer", "battery storage", "ferc", "permitting", "clean energy", "interconnection",
+      "transmission",
     ],
     tickers: ["NEE", "CEG", "FSLR", "VST"],
     growthGoal: "Grid-scale power, nuclear & industrial decarbonization",
@@ -164,6 +170,8 @@ const DOMAIN_RULES: DomainMatchRule[] = [
       "ecology", "biodiversity", "ocean", "glacier", "forestry", "agriculture", "agtech",
       "conservation", "wildlife", "hydrology", "earth science", "geology", "climate science",
       "environment", "environmental", "sustainability",
+      "farmer", "farming", "no-till", "ag policy", "farm equipment", "crops", "corn", "soybean",
+      "rural", "soil health", "usda",
     ],
     tickers: ["WM", "AWK"],
     growthGoal: "Planetary systems, ecology & environmental resilience",
@@ -187,6 +195,7 @@ const DOMAIN_RULES: DomainMatchRule[] = [
     keywords: [
       "aviation", "aerospace", "aircraft", "airline", "boeing", "airbus", "avionics",
       "evtol", "drone", "drones", "uav", "flight", "aerodynamics", "propulsion", "pilot",
+      "airline pilot", "commercial pilot", "faa", "aviation safety", "jet stream", "fleet",
     ],
     tickers: ["BA", "GE", "RTX", "LHX"],
     growthGoal: "Commercial aviation, autonomy & aerospace engineering",
@@ -237,6 +246,7 @@ const DOMAIN_RULES: DomainMatchRule[] = [
       "quant", "trading", "portfolio", "fintech", "valuation", "cfa", "investment",
       "equity", "stocks", "earnings", "ipo", "m&a", "capital markets", "banking",
       "municipal bond", "muni bond", "fixed income", "underwriting", "underwriter", "insurance", "reinsurance",
+      "payments", "stablecoin", "stablecoins", "retirement", "pension", "pensions", "medicare",
     ],
     tickers: ["^GSPC", "^IXIC", "BLK", "JPM", "GS"],
     growthGoal: "Capital allocation, valuation & market structure",
@@ -250,6 +260,7 @@ const DOMAIN_RULES: DomainMatchRule[] = [
       "inflation", "interest rates", "gdp", "monetary policy", "fiscal", "labor market",
       "central bank", "bond", "treasury", "trade deficit", "productivity",
       "minimum wage", "peso", "currency", "food inflation", "small business",
+      "commodity prices", "commodities", "childcare", "childcare policy", "rural broadband",
     ],
     tickers: ["^GSPC", "TLT", "GLD"],
     growthGoal: "Macro regimes, central banking & economic research",
@@ -320,6 +331,7 @@ const DOMAIN_RULES: DomainMatchRule[] = [
     keywords: [
       "education", "edtech", "teaching", "teacher", "professor", "university", "academia",
       "curriculum", "pedagogy", "learning", "student", "grad student", "phd", "fellowship",
+      "public education", "education policy", "history teacher", "school district", "high school",
     ],
     tickers: ["DUOL", "MSFT"],
     growthGoal: "Higher education, pedagogy & lifelong learning tools",
@@ -331,7 +343,7 @@ const DOMAIN_RULES: DomainMatchRule[] = [
     keywords: [
       "history", "historical", "philosophy", "ethics", "epistemology", "civilization",
       "antiquity", "biography", "classics", "political theory", "economic history",
-      "humanities", "stoicism",
+      "humanities", "stoicism", "us history", "world history",
     ],
     tickers: [],
     growthGoal: "Long-horizon historical patterns & philosophical clarity",
@@ -354,6 +366,7 @@ const DOMAIN_RULES: DomainMatchRule[] = [
     keywords: [
       "culture", "arts", "film", "music", "cinema", "museum", "media", "society",
       "curiosity", "creativity", "culinary", "gastronomy", "travel", "lifestyle", "broadway", "bollywood",
+      "indie music", "woodworking", "food scene", "new england food", "theatre", "theater",
     ],
     tickers: [],
     growthGoal: "Cultural shifts, arts & creative curiosity",
@@ -365,6 +378,8 @@ const DOMAIN_RULES: DomainMatchRule[] = [
     keywords: [
       "sports", "cricket", "ipl", "football", "soccer", "nba", "basketball", "tennis",
       "f1", "formula 1", "running", "marathon", "fitness", "athletics", "olympics", "nfl",
+      "knicks", "hawkeyes", "iowa hawkeyes", "ohio state", "ohio state football", "ncaa",
+      "college football", "skiing", "cycling", "hiking", "desert hiking",
     ],
     tickers: ["NKE", "DIS"],
     growthGoal: "Global sports coverage & human performance",
@@ -385,7 +400,19 @@ const CITY_LOOKUP: Array<{ patterns: string[]; city: BlueprintCity }> = [
   { patterns: ["denver", "boulder"], city: { name: "Denver, CO", lat: 39.7392, lon: -104.9903, expires_at: null } },
   { patterns: ["atlanta"], city: { name: "Atlanta, GA", lat: 33.749, lon: -84.388, expires_at: null } },
   { patterns: ["phoenix", "chandler", "tempe"], city: { name: "Phoenix, AZ", lat: 33.4484, lon: -112.074, expires_at: null } },
+  { patterns: ["portland, me", "portland, maine", "portland me", "portland maine"], city: { name: "Portland, ME", lat: 43.6591, lon: -70.2568, expires_at: null } },
   { patterns: ["portland", "hillsboro", "tualatin"], city: { name: "Portland, OR", lat: 45.5152, lon: -122.6784, expires_at: null } },
+  { patterns: ["ames", "ames, ia", "ames, iowa"], city: { name: "Ames, IA", lat: 42.0308, lon: -93.6319, expires_at: null } },
+  { patterns: ["des moines", "iowa city"], city: { name: "Des Moines, IA", lat: 41.5868, lon: -93.625, expires_at: null } },
+  { patterns: ["columbus", "columbus, oh", "columbus, ohio"], city: { name: "Columbus, OH", lat: 39.9612, lon: -82.9988, expires_at: null } },
+  { patterns: ["tampa", "st. petersburg"], city: { name: "Tampa, FL", lat: 27.9506, lon: -82.4572, expires_at: null } },
+  { patterns: ["bend, or", "bend, oregon"], city: { name: "Bend, OR", lat: 44.0582, lon: -121.3153, expires_at: null } },
+  { patterns: ["minneapolis", "st. paul"], city: { name: "Minneapolis, MN", lat: 44.9778, lon: -93.265, expires_at: null } },
+  { patterns: ["miami"], city: { name: "Miami, FL", lat: 25.7617, lon: -80.1918, expires_at: null } },
+  { patterns: ["dallas"], city: { name: "Dallas, TX", lat: 32.7767, lon: -96.797, expires_at: null } },
+  { patterns: ["houston"], city: { name: "Houston, TX", lat: 29.7604, lon: -95.3698, expires_at: null } },
+  { patterns: ["philadelphia"], city: { name: "Philadelphia, PA", lat: 39.9526, lon: -75.1652, expires_at: null } },
+  { patterns: ["detroit"], city: { name: "Detroit, MI", lat: 42.3314, lon: -83.0458, expires_at: null } },
   { patterns: ["toronto", "waterloo"], city: { name: "Toronto, CA", lat: 43.6532, lon: -79.3832, expires_at: null } },
   { patterns: ["vancouver"], city: { name: "Vancouver, CA", lat: 49.2827, lon: -123.1207, expires_at: null } },
   { patterns: ["london"], city: { name: "London, UK", lat: 51.5072, lon: -0.1276, expires_at: null } },
@@ -539,6 +566,14 @@ function guessRoleAndField(rawText: string, topRules: DomainMatchRule[]): { role
   let role = li.headline ? li.headline.slice(0, 96) : "Builder & Lifelong Learner";
   if (!li.headline) {
     const rolePatterns: Array<[RegExp, string]> = [
+      [/er\s+nurse|emergency\s+(?:room\s+|department\s+)?nurse/i, "Emergency Room Nurse"],
+      [/physical\s+therapist|\bdpt\b/i, "Physical Therapist"],
+      [/(?:commercial\s+)?airline\s+pilot|commercial\s+pilot/i, "Commercial Airline Pilot"],
+      [/indie\s+game\s+dev(?:eloper)?|game\s+developer/i, "Indie Game Developer"],
+      [/grid\s+engineer|power\s+(?:grid|systems)\s+engineer/i, "Power Grid Engineer"],
+      [/fintech\s+(?:pm|product\s+manager)/i, "Fintech Product Manager"],
+      [/\bfarmer\b|row[- ]crop\s+farmer|agricultural\s+producer/i, "Farmer & Agricultural Producer"],
+      [/high\s+school\s+history\s+teacher|history\s+teacher/i, "High School History Teacher & Coach"],
       [/restaurant\s+owner|own(?:s)?\s+(?:and\s+run(?:s)?\s+)?a\s+[\w\s-]{0,24}restaurant/i, "Restaurant Owner & Operator"],
       [/municipal\s+bond\s+analyst|muni\s+bond\s+analyst|fixed\s+income\s+analyst/i, "Municipal Bond Analyst"],
       [/pediatric\s+nurse\s+practitioner|nurse\s+practitioner|\bnp\b/i, "Nurse Practitioner"],
@@ -1129,33 +1164,77 @@ const EMPLOYER_WORK_HUB_MAP: Array<{ match: RegExp; city: BlueprintCity }> = [
   { match: /\b(tata|tcs|reliance)\b/i, city: { name: "Mumbai, IN", lat: 19.076, lon: 72.8777, expires_at: null, role: "work" } },
 ];
 
+// Explicit country/city heritage patterns (NEVER bare language words like Spanish/German/Hindi/French/Portuguese)
 const COUNTRY_ROOTS_PATTERNS: Array<{ re: RegExp; country: string }> = [
-  { re: /\b(india|indian|hindi|marathi|tamil|telugu|kannada|bengali|gujarati|inter college|sainik school)\b/i, country: "India" },
-  { re: /\b(mexico|mexican|guadalajara|jalisco|monterrey|cdmx|mexico city|peso)\b/i, country: "Mexico" },
-  { re: /\b(brazil|brazilian|s[aã]o paulo|rio de janeiro|bras[ií]lia)\b/i, country: "Brazil" },
-  { re: /\b(netherlands|dutch|rotterdam|amsterdam|eindhoven|utrecht)\b/i, country: "Netherlands" },
-  { re: /\b(norway|norwegian|oslo|bergen|trondheim)\b/i, country: "Norway" },
-  { re: /\b(germany|german|berlin|munich|frankfurt|hamburg)\b/i, country: "Germany" },
-  { re: /\b(france|french|paris|lyon|marseille)\b/i, country: "France" },
-  { re: /\b(united kingdom|britain|british|england|scotland|london|manchester|edinburgh)\b/i, country: "United Kingdom" },
-  { re: /\b(canada|canadian|toronto|vancouver|montreal|ottawa|calgary)\b/i, country: "Canada" },
-  { re: /\b(japan|japanese|tokyo|osaka|kyoto)\b/i, country: "Japan" },
-  { re: /\b(south korea|korean|seoul|busan)\b/i, country: "South Korea" },
-  { re: /\b(taiwan|taiwanese|taipei|hsinchu)\b/i, country: "Taiwan" },
-  { re: /\b(china|chinese|beijing|shanghai|shenzhen)\b/i, country: "China" },
-  { re: /\b(australia|australian|sydney|melbourne|brisbane)\b/i, country: "Australia" },
-  { re: /\b(spain|spanish|madrid|barcelona)\b/i, country: "Spain" },
-  { re: /\b(italy|italian|milan|rome|turin)\b/i, country: "Italy" },
-  { re: /\b(switzerland|swiss|zurich|z[uü]rich|geneva|basel)\b/i, country: "Switzerland" },
-  { re: /\b(sweden|swedish|stockholm|gothenburg)\b/i, country: "Sweden" },
-  { re: /\b(ireland|irish|dublin|cork)\b/i, country: "Ireland" },
-  { re: /\b(nigeria|nigerian|lagos|abuja)\b/i, country: "Nigeria" },
+  { re: /\b(india|inter college|sainik school)\b/i, country: "India" },
+  { re: /\b(mexico|guadalajara|jalisco|monterrey|cdmx|mexico city)\b/i, country: "Mexico" },
+  { re: /\b(brazil|s[aã]o paulo|rio de janeiro|bras[ií]lia)\b/i, country: "Brazil" },
+  { re: /\b(netherlands|rotterdam|amsterdam|eindhoven|utrecht)\b/i, country: "Netherlands" },
+  { re: /\b(norway|oslo|bergen|trondheim)\b/i, country: "Norway" },
+  { re: /\b(germany|berlin|munich|frankfurt|hamburg)\b/i, country: "Germany" },
+  { re: /\b(france|paris,\s*france|lyon|marseille)\b/i, country: "France" },
+  { re: /\b(united kingdom|britain|(?<!new\s+)england|scotland|london|manchester|edinburgh)\b/i, country: "United Kingdom" },
+  { re: /\b(canada|toronto|vancouver|montreal|ottawa|calgary)\b/i, country: "Canada" },
+  { re: /\b(japan|tokyo|osaka|kyoto)\b/i, country: "Japan" },
+  { re: /\b(south korea|seoul|busan)\b/i, country: "South Korea" },
+  { re: /\b(taiwan|taipei|hsinchu)\b/i, country: "Taiwan" },
+  { re: /\b(china|beijing|shanghai|shenzhen)\b/i, country: "China" },
+  { re: /\b(australia|sydney|melbourne|brisbane)\b/i, country: "Australia" },
+  { re: /\b(spain|madrid|barcelona)\b/i, country: "Spain" },
+  { re: /\b(italy|milan|rome|turin)\b/i, country: "Italy" },
+  { re: /\b(switzerland|zurich|z[uü]rich|geneva|basel)\b/i, country: "Switzerland" },
+  { re: /\b(sweden|stockholm|gothenburg)\b/i, country: "Sweden" },
+  { re: /\b(ireland|dublin|cork)\b/i, country: "Ireland" },
+  { re: /\b(nigeria|lagos|abuja)\b/i, country: "Nigeria" },
   { re: /\b(south africa|johannesburg|cape town)\b/i, country: "South Africa" },
   { re: /\b(argentina|buenos aires|colombia|bogot[aá]|chile|santiago)\b/i, country: "Latin America" },
   { re: /\b(singapore)\b/i, country: "Singapore" },
   { re: /\b(israel|tel aviv|jerusalem)\b/i, country: "Israel" },
   { re: /\b(uae|united arab emirates|dubai|abu dhabi)\b/i, country: "UAE" },
+  { re: /\b(portugal|lisbon|porto)\b/i, country: "Portugal" },
 ];
+
+// Language/demonym words ONLY count toward roots_country when explicitly paired with origin/heritage cues!
+const HERITAGE_ORIGIN_CUES =
+  "(?:originally\\s+from|born\\s+in|raised\\s+in|grew\\s+up\\s+in|roots\\s+in|family\\s+(?:still\\s+)?(?:in|from|lives?\\s+in)|parents\\s+(?:still\\s+)?(?:in|from|live\\s+in)|heritage|ancestry|hometown\\s+in)";
+
+const DEMONYM_HERITAGE_PATTERNS: Array<{ re: RegExp; country: string }> = [
+  { re: new RegExp(`(?:${HERITAGE_ORIGIN_CUES}.{0,32}\\b(?:indian|hindi|marathi|tamil|telugu|kannada|bengali|gujarati)\\b|\\b(?:indian|marathi|tamil|telugu|gujarati|bengali)\\s+(?:heritage|roots|family|background|origin)\\b)`, "i"), country: "India" },
+  { re: new RegExp(`(?:${HERITAGE_ORIGIN_CUES}.{0,32}\\b(?:spanish)\\b|\\bspanish\\s+(?:heritage|roots|family|background|origin)\\b)`, "i"), country: "Spain" },
+  { re: new RegExp(`(?:${HERITAGE_ORIGIN_CUES}.{0,32}\\b(?:german)\\b|\\bgerman\\s+(?:heritage|roots|family|background|origin)\\b)`, "i"), country: "Germany" },
+  { re: new RegExp(`(?:${HERITAGE_ORIGIN_CUES}.{0,32}\\b(?:french)\\b|\\bfrench\\s+(?:heritage|roots|family|background|origin)\\b)`, "i"), country: "France" },
+  { re: new RegExp(`(?:${HERITAGE_ORIGIN_CUES}.{0,32}\\b(?:portuguese)\\b|\\bportuguese\\s+(?:heritage|roots|family|background|origin)\\b)`, "i"), country: "Portugal" },
+  { re: new RegExp(`(?:${HERITAGE_ORIGIN_CUES}.{0,32}\\b(?:mexican)\\b|\\bmexican\\s+(?:heritage|roots|family|background|origin)\\b)`, "i"), country: "Mexico" },
+  { re: new RegExp(`(?:${HERITAGE_ORIGIN_CUES}.{0,32}\\b(?:brazilian)\\b|\\bbrazilian\\s+(?:heritage|roots|family|background|origin)\\b)`, "i"), country: "Brazil" },
+  { re: new RegExp(`(?:${HERITAGE_ORIGIN_CUES}.{0,32}\\b(?:dutch)\\b|\\bdutch\\s+(?:heritage|roots|family|background|origin)\\b)`, "i"), country: "Netherlands" },
+  { re: new RegExp(`(?:${HERITAGE_ORIGIN_CUES}.{0,32}\\b(?:norwegian)\\b|\\bnorwegian\\s+(?:heritage|roots|family|background|origin)\\b)`, "i"), country: "Norway" },
+  { re: new RegExp(`(?:${HERITAGE_ORIGIN_CUES}.{0,32}\\b(?:japanese)\\b|\\bjapanese\\s+(?:heritage|roots|family|background|origin)\\b)`, "i"), country: "Japan" },
+  { re: new RegExp(`(?:${HERITAGE_ORIGIN_CUES}.{0,32}\\b(?:korean)\\b|\\bkorean\\s+(?:heritage|roots|family|background|origin)\\b)`, "i"), country: "South Korea" },
+  { re: new RegExp(`(?:${HERITAGE_ORIGIN_CUES}.{0,32}\\b(?:italian)\\b|\\bitalian\\s+(?:heritage|roots|family|background|origin)\\b)`, "i"), country: "Italy" },
+];
+
+const LANGUAGE_TO_IMPROPER_COUNTRY: Record<string, string[]> = {
+  spanish: ["spain"],
+  hindi: ["india"],
+  marathi: ["india"],
+  german: ["germany"],
+  french: ["france"],
+  portuguese: ["portugal", "brazil"],
+  japanese: ["japan"],
+  korean: ["south korea"],
+  italian: ["italy"],
+};
+
+function hasExplicitOriginCueForCountry(rawText: string, country: string): boolean {
+  const cLow = country.trim().toLowerCase();
+  for (const cp of COUNTRY_ROOTS_PATTERNS) {
+    if (cp.country.toLowerCase() === cLow && cp.re.test(rawText)) return true;
+  }
+  for (const dp of DEMONYM_HERITAGE_PATTERNS) {
+    if (dp.country.toLowerCase() === cLow && dp.re.test(rawText)) return true;
+  }
+  return false;
+}
 
 interface ExtractedCityPhrase {
   query: string;
@@ -1183,17 +1262,65 @@ const NON_CITY_BLOCKLIST = new Set([
   "west virginia", "wisconsin", "wyoming",
 ]);
 
+const LANGUAGE_REQUEST_RULES: Array<{ lang: string; re: RegExp }> = [
+  {
+    lang: "Hindi",
+    re: /[\u0900-\u097F]|\b(?:in\s+hindi|read\s+(?:news\s+)?in\s+hindi|hindi\s+(?:edition|news|briefing|paper|newspaper|version|if\s+possible|please)|(?:prefer|want|love|ask(?:ing|s)?\s+for|speak(?:ing)?(?:\s+and\s+read(?:ing)?)?|read(?:ing)?)\s+(?:to\s+read\s+(?:in\s+)?)?hindi)\b/i,
+  },
+  {
+    lang: "Marathi",
+    re: /\b(?:in\s+marathi|read\s+(?:news\s+)?in\s+marathi|marathi\s+(?:edition|news|paper|version)|(?:prefer|want|love)\s+marathi)\b/i,
+  },
+  {
+    lang: "Spanish",
+    re: /\b(?:in\s+spanish|read\s+(?:news\s+)?in\s+spanish|en\s+espa[nñ]ol|espa[nñ]ol|restaurante|noticias\s+de|spanish[- ]language|spanish\s+(?:edition|news|briefing|paper|newspaper|version|if\s+possible|please)|(?:speak|speaking|read|reading|bilingual\s+in|fluent\s+in|prefer|want|love)\s+(?:(?:and|or|\/)\s+(?:read|reading|speak|speaking)\s+)?spanish)\b/i,
+  },
+  {
+    lang: "French",
+    re: /\b(?:in\s+french|read\s+(?:news\s+)?in\s+french|en\s+fran[cç]ais|french\s+(?:edition|news|paper|version)|(?:speak|speaking|read|reading|bilingual\s+in|prefer|want|love)\s+(?:(?:and|or|\/)\s+(?:read|reading)\s+)?french)\b/i,
+  },
+  {
+    lang: "German",
+    re: /\b(?:in\s+german|read\s+(?:news\s+)?in\s+german|auf\s+deutsch|german\s+(?:edition|news|paper|version)|(?:speak|speaking|read|reading|bilingual\s+in|prefer|want|love)\s+(?:(?:and|or|\/)\s+(?:read|reading)\s+)?german)\b/i,
+  },
+  {
+    lang: "Portuguese",
+    re: /\b(?:in\s+portuguese|read\s+(?:news\s+)?in\s+portuguese|em\s+portugu[eê]s|portuguese\s+(?:edition|news|paper|version)|(?:speak|speaking|read|reading|bilingual\s+in|prefer|want|love)\s+(?:(?:and|or|\/)\s+(?:read|reading)\s+)?portuguese)\b/i,
+  },
+  {
+    lang: "Japanese",
+    re: /\b(?:in\s+japanese|read\s+(?:news\s+)?in\s+japanese|japanese\s+(?:edition|news|paper|version))\b/i,
+  },
+  {
+    lang: "Mandarin",
+    re: /\b(?:in\s+(?:mandarin|chinese)|read\s+(?:news\s+)?in\s+(?:mandarin|chinese)|(?:mandarin|chinese)\s+(?:edition|news|paper|version))\b/i,
+  },
+  {
+    lang: "Korean",
+    re: /\b(?:in\s+korean|read\s+(?:news\s+)?in\s+korean|korean\s+(?:edition|news|paper|version))\b/i,
+  },
+  {
+    lang: "Arabic",
+    re: /\b(?:in\s+arabic|read\s+(?:news\s+)?in\s+arabic|arabic\s+(?:edition|news|paper|version))\b/i,
+  },
+  {
+    lang: "Italian",
+    re: /\b(?:in\s+italian|read\s+(?:news\s+)?in\s+italian|italian\s+(?:edition|news|paper|version))\b/i,
+  },
+];
+
 export function detectNonEnglishRequest(rawText: string): string | null {
   const t = rawText || "";
-  if (/[\u0900-\u097F]/.test(t) || /\b(?:in\s+hindi|read\s+in\s+hindi|hindi\s+edition|in\s+marathi)\b/i.test(t)) {
-    return "Hindi / Marathi";
+  // Ignore bare LinkedIn sidebar "Languages\nHindi\nEnglish" listings (not a reading-language request)
+  const strippedSidebar = t.replace(
+    /\bLanguages\s*\n(?:[A-Za-z ()-]{2,32}\n){1,5}/g,
+    "\n"
+  );
+  for (const rule of LANGUAGE_REQUEST_RULES) {
+    if (rule.re.test(strippedSidebar)) {
+      return rule.lang;
+    }
   }
-  if (/\b(?:in\s+spanish|read\s+in\s+spanish|en\s+espa[nñ]ol|restaurante|noticias\s+de)\b/i.test(t)) {
-    return "Spanish";
-  }
-  if (/\b(?:in\s+french|read\s+in\s+french|en\s+fran[cç]ais)\b/i.test(t)) return "French";
-  if (/\b(?:in\s+german|read\s+in\s+german|auf\s+deutsch)\b/i.test(t)) return "German";
-  if (/\b(?:in\s+portuguese|read\s+in\s+portuguese|em\s+portugu[eê]s)\b/i.test(t)) return "Portuguese";
   return null;
 }
 
@@ -1345,21 +1472,47 @@ export function inferSmartCitiesAndRoots(
     }
   };
 
-  // 1. Direct city mentions in text — SKIP if the same city name appears with a DIFFERENT explicit state/country qualifier (e.g. "Paris, Texas" or "Portland, Maine")
+  // 1. Direct city mentions in text — SKIP if the same city name appears with a DIFFERENT explicit state/country qualifier
+  //    Supports both comma ("Portland, Maine", "Paris, Texas") and unpunctuated ("Portland ME", "Portland Maine") qualifiers.
+  const matchedExplicitShorts = new Set<string>();
+  const allStateAbbrSet = new Set(Object.values(US_STATE_ABBR));
   for (const entry of CITY_LOOKUP) {
+    const entryShort = entry.city.name.split(",")[0].trim().toLowerCase();
+    if (matchedExplicitShorts.has(entryShort)) continue;
     const matchedPat = entry.patterns.find((p) => keywordMatches(lower, p));
     if (!matchedPat) continue;
     const escapedPat = matchedPat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const explicitQualifierMatch = rawText.match(
+
+    // Check comma-separated qualifier (case-insensitive) OR space-separated full state name / uppercase 2-letter abbr
+    const commaQualMatch = rawText.match(
       new RegExp(`\\b${escapedPat},\\s*([A-Za-z][A-Za-z ]{1,20})\\b`, "i")
     );
-    if (explicitQualifierMatch) {
-      const qual = explicitQualifierMatch[1].trim().toLowerCase();
+    const spaceQualMatch = !commaQualMatch
+      ? rawText.match(
+          new RegExp(`\\b${escapedPat}\\s+([A-Z]{2}|[A-Z][a-z]+(?:\\s+[A-Z][a-z]+)?)\\b`)
+        )
+      : null;
+
+    let qualRaw = "";
+    if (commaQualMatch) {
+      qualRaw = commaQualMatch[1].trim();
+    } else if (spaceQualMatch) {
+      const cand = spaceQualMatch[1].trim();
+      const candLow = cand.toLowerCase();
+      if (US_STATE_ABBR[candLow] || allStateAbbrSet.has(cand)) {
+        qualRaw = cand;
+      }
+    }
+
+    if (qualRaw) {
+      const qual = qualRaw.toLowerCase();
       const expectedSuffix = (entry.city.name.split(",")[1] || "").trim().toLowerCase();
-      const isExplicitUsState = Boolean(US_STATE_ABBR[qual]) || Object.values(US_STATE_ABBR).some((a) => a.toLowerCase() === qual);
-      const isUsLookupCity = Object.values(US_STATE_ABBR).some((a) => a.toLowerCase() === expectedSuffix) && expectedSuffix !== "in";
-      // Defer to Open-Meteo ONLY when an explicit US state qualifier conflicts with the lookup entry
-      // (e.g. "Paris, Texas" vs "Paris, FR" or "Portland, Maine" vs "Portland, OR")
+      const isExplicitUsState =
+        Boolean(US_STATE_ABBR[qual]) ||
+        Object.values(US_STATE_ABBR).some((a) => a.toLowerCase() === qual);
+      const isUsLookupCity =
+        Object.values(US_STATE_ABBR).some((a) => a.toLowerCase() === expectedSuffix) &&
+        expectedSuffix !== "in";
       if (isExplicitUsState) {
         const qualAbbr = (US_STATE_ABBR[qual] || qual).toLowerCase();
         if (!isUsLookupCity || qualAbbr !== expectedSuffix) {
@@ -1369,13 +1522,24 @@ export function inferSmartCitiesAndRoots(
     }
     const isIndiaCity = entry.city.name.endsWith(", IN");
     const nearRootsRe = new RegExp(
-      `(?:high school|secondary school|vidyalaya|jr\\.? college|hometown|born in|grew up|roots in|native|parents\\s+(?:still\\s+)?live|family\\s+(?:still\\s+)?(?:in|lives)).{0,60}${escapedPat}|${escapedPat}.{0,60}(?:high school|secondary school|vidyalaya|jr\\.? college|hometown)`,
+      `(?:(?:attended\\s+)?(?:high|secondary)\\s+school\\s*(?:,|in\\s+)|vidyalaya|jr\\.?\\s+college|hometown|born\\s+in|grew\\s+up|originally\\s+from|roots\\s+in|native\\s+of|parents\\s+(?:still\\s+)?live|family\\s+(?:still\\s+)?(?:in|lives)).{0,60}${escapedPat}|${escapedPat}.{0,45}(?:hometown|vidyalaya|jr\\.?\\s+college)`,
       "i"
     );
-    const role: BlueprintCity["role"] =
-      nearRootsRe.test(rawText) || isIndiaCity ? "roots" : cities.length === 0 ? "current" : "work";
+    const hasExplicitCurrentCue = new RegExp(
+      `\\b(?:living\\s+in|live\\s+in|based\\s+in|located\\s+in|working\\s+in|near|in)\\s+${escapedPat}\\b`,
+      "i"
+    ).test(rawText);
+    const isRootsMatch = nearRootsRe.test(rawText) || (isIndiaCity && !hasExplicitCurrentCue);
+    const role: BlueprintCity["role"] = isRootsMatch
+      ? "roots"
+      : !cities.some((c) => c.role === "current")
+        ? "current"
+        : "work";
     if (isIndiaCity && !rootsCountry) rootsCountry = "India";
     pushUnique({ ...entry.city, role });
+    if (matchedPat.includes(",") || matchedPat.includes(" ")) {
+      matchedExplicitShorts.add(entryShort);
+    }
   }
 
   // 2. Employer HQ -> Work Hub (only if pastInstitutions explicitly matched)
@@ -1403,22 +1567,36 @@ export function inferSmartCitiesAndRoots(
     }
   }
 
-  // 4. Broad worldwide country/roots detection
+  // 4. Broad worldwide country/roots detection (strictly decoupled from bare language words & "New England"!)
+  const rootsSearchText = (rawText || "").replace(/\bnew\s+england\b/gi, " ");
   if (!rootsCountry) {
     for (const cp of COUNTRY_ROOTS_PATTERNS) {
-      if (cp.re.test(rawText)) {
+      if (cp.re.test(rootsSearchText)) {
         rootsCountry = cp.country;
         break;
       }
     }
   }
+  if (!rootsCountry) {
+    for (const dp of DEMONYM_HERITAGE_PATTERNS) {
+      if (dp.re.test(rootsSearchText)) {
+        rootsCountry = dp.country;
+        break;
+      }
+    }
+  }
 
-  // 5. Silent timezone current city ONLY if no city was matched yet
+  // 5. Silent timezone current city ONLY if no explicit non-roots city was matched
   if (!cities.some((c) => c.role === "current")) {
-    const tzCity = detectCurrentCityFromTimezone();
-    if (tzCity) {
-      pushUnique(tzCity);
-      usedTimezoneFallback = true;
+    const nonRootsIdx = cities.findIndex((c) => c.role !== "roots");
+    if (nonRootsIdx >= 0) {
+      cities[nonRootsIdx] = { ...cities[nonRootsIdx], role: "current" };
+    } else {
+      const tzCity = detectCurrentCityFromTimezone();
+      if (tzCity) {
+        pushUnique(tzCity);
+        usedTimezoneFallback = true;
+      }
     }
   }
 
@@ -1432,6 +1610,12 @@ export function inferSmartCitiesAndRoots(
     });
     usedTimezoneFallback = true;
   }
+
+  // Sort so current city always leads ahead of work and roots cities
+  cities.sort((a, b) => {
+    const rank = (r?: string) => (r === "current" ? 0 : r === "work" ? 1 : 2);
+    return rank(a.role) - rank(b.role);
+  });
 
   return { cities: cities.slice(0, 4), rootsCountry, usedTimezoneFallback };
 }
@@ -1488,8 +1672,26 @@ const EXCLUSION_DOMAIN_MAP: Array<{ re: RegExp; domains: string[]; muteLabel: st
   { re: /\b(?:business|markets|finance|investing|economy|economics)\b/i, domains: ["world_markets", "finance_investing", "economics_macro", "supply_chain_mfg"], muteLabel: "business" },
   { re: /\bscience\b/i, domains: ["science_chem", "physics_space", "biotech_medicine"], muteLabel: "science" },
   { re: /\b(?:ai|artificial intelligence)\b/i, domains: ["tech_ai", "data_ml_research"], muteLabel: "ai" },
+  { re: /\b(?:crypto|cryptocurrency|bitcoin|web3)\b/i, domains: [], muteLabel: "crypto" },
   { re: /\bpodcasts?\b/i, domains: ["podcast_pulse"], muteLabel: "podcasts" },
 ];
+
+const IDIOMATIC_NON_EXCLUSION_SET = new Set([
+  "time", "fluff", "jargon", "nonsense", "hype", "filler", "clickbait", "ads", "spam",
+  "upload", "account", "login", "sign-in", "api key", "key", "paywall", "paywalls",
+  "problem", "idea", "matter", "need", "doubt", "wonder", "way", "longer", "thanks",
+  "worries", "bs", "frills", "brainer", "rush", "stress", "pressure", "question",
+  "preference", "opinion", "interest", "more", "less", "one", "body", "thing", "where",
+]);
+
+const POSITIVE_CLAUSE_BOUNDARY_RE =
+  /(?:[,;]\s*)?(?:\b(?:but|however|instead|rather|just|only|give\s+me|send\s+me|show\s+me|focus\s+on|focused\s+on|interested\s+in|and\s+i\s+follow|i\s+follow|i\s+track|i\s+care\s+about|i\s+want|i\s+love|i\s+like|i\s+read|please\s+include|include|cover|track|especially|also\s+follow|really\s+into|plus\s+i)\b|—|--|\(|\))/i;
+
+const LEADING_EXCLUSION_NOISE_RE =
+  /^(?:any|more|of|about|the|no|zero|avoid|skip|mute|exclude|without|don'?t\s+want|do\s+not\s+want|nothing\s+about|keep\s+out|drop)\s+/i;
+
+const EXCLUSION_TRIGGER_RE =
+  /\b(?:nothing\s+about|don'?t\s+want|do\s+not\s+want|not\s+interested\s+in|keep\s+out|zero|no(?!\s*-)|avoid|skip|mute|without|drop|exclude|exclusions\s*:)\s+([^.!?\n;—()]{2,140})/gi;
 
 export function extractHardExclusions(rawText: string): {
   excludedDomains: Set<string>;
@@ -1499,19 +1701,62 @@ export function extractHardExclusions(rawText: string): {
   const excludedDomains = new Set<string>();
   const muteEntities: string[] = [];
   const text = rawText || "";
-  const localOnly = /\b(?:local[\s-]?only|only\s+local(?:\s+news)?|just\s+local(?:\s+news)?)\b/i.test(text);
+  const localOnly =
+    /\b(?:local[\s-]?only|(?:only|just|strictly)\s+(?:want\s+)?(?:small[- ]town\s+|my\s+)?local(?:\s+news)?|small[- ]town\s+local\s+only)\b/i.test(
+      text
+    );
 
-  // Match phrases like "no tech, politics, sports, or business" / "nothing about technology, politics, sports, or business" / "don't want crypto"
-  const clauseRe = /\b(?:nothing\s+about|don'?t\s+want|do\s+not\s+want|not\s+interested\s+in|keep\s+out|zero|no|avoid|skip|mute|without|drop|exclude)\s+([^.!?\n]{2,110})/gi;
-  for (const m of text.matchAll(clauseRe)) {
-    const clause = m[1].trim();
-    const parts = clause.split(/[,;/]|\band\b|\bor\b/i).map((p) => p.trim()).filter(Boolean);
-    for (const part of parts) {
-      if (part.length < 2 || part.length > 28) continue;
-      const low = part.toLowerCase();
-      if (["upload", "account", "login", "fluff", "ads", "sign-in", "api key", "key"].includes(low)) {
+  // Match genuine exclusion clauses while guarding hyphenated compounds ("no-till", "no-code"),
+  // idiomatic phrases ("no time", "no fluff", "no jargon"), and positive clause transitions ("but", "just", "and I follow").
+  for (const m of text.matchAll(EXCLUSION_TRIGGER_RE)) {
+    const triggerWord = (m[0] || "").trim().toLowerCase();
+    const rawSpan = (m[1] || "").trim();
+    if (!rawSpan) continue;
+
+    // Truncate BEFORE any positive clause transition so positive interests are NEVER inverted into mutes!
+    const posMatch = POSITIVE_CLAUSE_BOUNDARY_RE.exec(rawSpan);
+    const clause = (posMatch ? rawSpan.slice(0, posMatch.index) : rawSpan)
+      .replace(/[,;:\s]+$/, "")
+      .trim();
+    if (!clause) continue;
+
+    // Skip idiomatic phrases right after "no" / "without" / "zero" (e.g. "no time for fluff", "no jargon")
+    if (/^(?:no|zero|without)\b/.test(triggerWord)) {
+      const firstToken = clause.split(/[\s,;/]+/)[0]?.toLowerCase() || "";
+      if (IDIOMATIC_NON_EXCLUSION_SET.has(firstToken)) continue;
+      if (/^(?:time\s+for|need\s+for|interest\s+in|more\s+than|less\s+than|longer\b|wonder\b|doubt\b|matter\b|way\b)/i.test(clause)) {
         continue;
       }
+    }
+
+    const parts = clause
+      .split(/[,;/]|\band\b|\bor\b/i)
+      .map((p) => {
+        let cleaned = p.trim();
+        while (LEADING_EXCLUSION_NOISE_RE.test(cleaned)) {
+          cleaned = cleaned.replace(LEADING_EXCLUSION_NOISE_RE, "").trim();
+        }
+        cleaned = cleaned
+          .replace(/\s+(?:news|stories|articles|coverage|content|updates|stuff)(?:\s+please)?$/i, "")
+          .replace(/\s+please$/i, "")
+          .trim();
+        return cleaned.replace(/^["'“”]+|["'“”.,;:]+$/g, "").trim();
+      })
+      .filter(Boolean);
+
+    for (const part of parts) {
+      if (part.length < 2 || part.length > 28) continue;
+      const words = part.split(/\s+/);
+      // Real excluded topics are short nouns/phrases (1-3 words), never whole sentences
+      if (words.length > 3) continue;
+      // Never mute something that still starts with a verb/pronoun phrase
+      if (/^(?:i|we|my|our|you|me|to|for|with|from|in|on|at|is|are|was|were|have|has|had|can|will|would|should|love|like|follow|want|read|need|prefer)\b/i.test(part)) {
+        continue;
+      }
+      const low = part.toLowerCase();
+      if (IDIOMATIC_NON_EXCLUSION_SET.has(low)) continue;
+      if (words.every((w) => IDIOMATIC_NON_EXCLUSION_SET.has(w.toLowerCase()))) continue;
+
       if (!muteEntities.includes(low)) muteEntities.push(low);
       for (const rule of EXCLUSION_DOMAIN_MAP) {
         if (rule.re.test(part)) {
@@ -1523,13 +1768,249 @@ export function extractHardExclusions(rawText: string): {
   return { excludedDomains, muteEntities, localOnly };
 }
 
+function stripExclusionClausesFromText(rawText: string): string {
+  return (rawText || "").replace(EXCLUSION_TRIGGER_RE, (_full, span: string) => {
+    const posMatch = POSITIVE_CLAUSE_BOUNDARY_RE.exec(span || "");
+    return posMatch ? ` ${span.slice(posMatch.index)}` : " ";
+  });
+}
+
+const CANONICAL_INTEREST_PATTERNS: Array<{ re: RegExp; label: string; domain: string }> = [
+  { re: /\b(high[- ]na\s+euv|euv\s+lithography|asml)\b/i, label: "High-NA EUV / ASML", domain: "semiconductors" },
+  { re: /\b(conductor\s+etch|atomic\s+layer\s+etch|wafer\s+etch|etch|lithography)\b/i, label: "etch & lithography", domain: "semiconductors" },
+  { re: /\b(lam\s+research|applied\s+materials|lrcx|amat)\b/i, label: "Lam Research / Applied Materials", domain: "semiconductors" },
+  { re: /\b(tsmc|foundry|2\s*nm|1\.4\s*nm|advanced\s+packaging|hbm)\b/i, label: "foundry & advanced packaging", domain: "semiconductors" },
+  { re: /\b(payments|payment\s+rails|fintech)\b/i, label: "payments", domain: "finance_investing" },
+  { re: /\b(stablecoins?)\b/i, label: "stablecoins", domain: "finance_investing" },
+  { re: /\b(ai\s+agents?|agentic\s+ai)\b/i, label: "AI agents", domain: "tech_ai" },
+  { re: /\b(broadway|theatre|theater)\b/i, label: "Broadway & theater", domain: "culture" },
+  { re: /\b(knicks|new\s+york\s+knicks)\b/i, label: "New York Knicks", domain: "sports" },
+  { re: /\b(cricket|ipl)\b/i, label: "cricket", domain: "sports" },
+  { re: /\b(bay\s+area\s+housing|housing\s+policy|housing\s+prices)\b/i, label: "Bay Area housing", domain: "urbanism_transit" },
+  { re: /\b(emergency\s+medicine|er\s+nurse|emergency\s+(?:room|department))\b/i, label: "emergency medicine", domain: "biotech_medicine" },
+  { re: /\b(night\s+shifts?)\b/i, label: "night shift healthcare", domain: "biotech_medicine" },
+  { re: /\b(hospital\s+staffing|nurse\s+staffing|nursing\s+shortage|staffing\s+shortages)\b/i, label: "hospital staffing", domain: "biotech_medicine" },
+  { re: /\b(desert\s+hiking|hiking)\b/i, label: "desert hiking", domain: "sports" },
+  { re: /\b(grain\s+commodity\s+prices|commodity\s+prices|grain\s+prices|corn\s+prices|soybean\s+prices)\b/i, label: "commodity prices", domain: "economics_macro" },
+  { re: /\b(ag\s+policy|agriculture\s+policy|farm\s+and\s+agriculture\s+policy|farm\s+bill|usda)\b/i, label: "ag policy", domain: "climate_earth" },
+  { re: /\b(no[- ]till(?:\s+farming)?|conservation\s+tillage)\b/i, label: "no-till farming", domain: "climate_earth" },
+  { re: /\b(farm\s+equipment|agricultural\s+equipment|tractors?|john\s+deere)\b/i, label: "farm equipment", domain: "climate_earth" },
+  { re: /\b(rural\s+broadband)\b/i, label: "rural broadband", domain: "economics_macro" },
+  { re: /\b(iowa\s+hawkeyes|hawkeyes)\b/i, label: "Iowa Hawkeyes", domain: "sports" },
+  { re: /\b(power\s+grid|electric\s+grid|grid\s+modernization|grid\s+engineer)\b/i, label: "power grid", domain: "climate_energy" },
+  { re: /\b(battery\s+storage|grid[- ]scale\s+storage|energy\s+storage)\b/i, label: "battery storage", domain: "climate_energy" },
+  { re: /\b(ferc|permitting|interconnection)\b/i, label: "FERC & permitting", domain: "climate_energy" },
+  { re: /\b(ski(?:ing)?|backcountry\s+ski|snowpack)\b/i, label: "skiing", domain: "sports" },
+  { re: /\b(india(?:'s)?\s+clean[- ]energy|india\s+solar|india\s+grid|india\s+renewables?)\b/i, label: "India clean energy", domain: "climate_energy" },
+  { re: /\b(indie\s+games?|independent\s+game\s+dev(?:eloper)?|steam\b|game\s+dev(?:eloper)?)\b/i, label: "indie games & Steam", domain: "software_systems" },
+  { re: /\b(graphics|shaders?|rendering|vulkan|webgpu)\b/i, label: "graphics & shaders", domain: "software_systems" },
+  { re: /\b(indie\s+music|independent\s+music)\b/i, label: "indie music", domain: "culture" },
+  { re: /\b(seattle\s+transit|transit\s*(?:\/|and|&)\s*housing|public\s+transit)\b/i, label: "transit & housing", domain: "urbanism_transit" },
+  { re: /\b(us\s*(?:\/|and|&)\s*world\s+history|world\s+history|us\s+history|history\s+teacher)\b/i, label: "US & world history", domain: "history_philosophy" },
+  { re: /\b(public\s+education(?:\s+policy)?|education\s+policy|school\s+policy)\b/i, label: "public education policy", domain: "education_learning" },
+  { re: /\b(ohio\s+state\s+(?:buckeyes\s+)?football|buckeyes)\b/i, label: "Ohio State football", domain: "sports" },
+  { re: /\b(retirement|pensions?|medicare|social\s+security)\b/i, label: "retirement & pensions", domain: "finance_investing" },
+  { re: /\b(aviation\s+safety|faa\b)\b/i, label: "aviation safety & FAA", domain: "aviation_aerospace" },
+  { re: /\b(boeing|airbus)\b/i, label: "Boeing & Airbus fleet", domain: "aviation_aerospace" },
+  { re: /\b(jet\s+stream|aviation\s+weather|turbulence)\b/i, label: "jet stream & aviation weather", domain: "aviation_aerospace" },
+  { re: /\b(woodworking)\b/i, label: "woodworking", domain: "culture" },
+  { re: /\b(orthopedics?|sports\s+rehab(?:ilitation)?|physical\s+therap(?:y|ist))\b/i, label: "orthopedics & sports rehab", domain: "biotech_medicine" },
+  { re: /\b(childcare(?:\s+policy)?|daycare|new\s+parent)\b/i, label: "childcare policy", domain: "economics_macro" },
+  { re: /\b(new\s+england\s+food(?:\s+and\s+restaurant)?(?:\s+scene)?|food\s+scene|culinary)\b/i, label: "New England food scene", domain: "culture" },
+  { re: /\b(cycling|road\s+cycling|biking)\b/i, label: "cycling", domain: "sports" },
+  { re: /\b(crispr|gene\s+editing|genomics)\b/i, label: "CRISPR & genomics", domain: "biotech_medicine" },
+  { re: /\b(antitrust|tech\s+policy|ai\s+regulation)\b/i, label: "antitrust & policy", domain: "law_policy" },
+  { re: /\b(neuroscience|longevity|healthspan)\b/i, label: "neuroscience & longevity", domain: "longevity_neuro" },
+  { re: /\b(climate\s+tech|nuclear|smr|fusion)\b/i, label: "climate & energy tech", domain: "climate_energy" },
+  { re: /\b(robotics|humanoid|autonomous)\b/i, label: "robotics & autonomy", domain: "robotics_hardware" },
+  { re: /\b(cybersecurity|infosec|zero\s+trust)\b/i, label: "cybersecurity", domain: "cybersecurity" },
+];
+
+const GARBAGE_INTEREST_FRAGMENTS = new Set([
+  "tours", "releases", "scene", "policy", "civic", "civic news", "local", "local news",
+  "transit", "housing", "weather", "updates", "news", "stories", "articles", "coverage",
+  "debates", "patterns", "practices", "expansion", "competition", "roadmaps", "economics",
+  "shortages", "ratios", "funding", "writing", "research", "openings", "workflows",
+  "events", "schools", "wellness", "days off", "sports", "history", "english", "spanish",
+  "hindi", "french", "german", "portuguese", "me", "you", "it", "this", "that", "work",
+  "closely", "practical coverage", "community events", "neighborhood updates", "local weather",
+  "local schools", "school funding", "family leave", "restaurant scene", "independent music releases",
+]);
+
+function isGarbageInterestFragment(raw: string): boolean {
+  const low = raw.trim().toLowerCase();
+  if (low.length < 3) return true;
+  if (GARBAGE_INTEREST_FRAGMENTS.has(low)) return true;
+  // Reject bare 1-word generic modifiers/nouns that cause massive search collisions
+  if (/^(?:local|civic|public|national|global|regional|practical|deep|closely|fine|busy|small|big|new|old|major|recent|modern|other|various|many|some|all|more|best|top|tours|releases|debates|updates|events|schools|scene|policy|funding|ratios|shortages|openings|patterns|practices|workflows|wellness|writing)$/i.test(low)) {
+    return true;
+  }
+  return false;
+}
+
+export function extractChecklistInterests(
+  rawText: string,
+  cities: BlueprintCity[],
+  rootsCountry: string | undefined,
+  excludedDomains: Set<string>,
+  muteEntities: string[],
+  usedTimezoneFallback: boolean,
+  localOnly: boolean
+): string[] {
+  const cleanText = stripExclusionClausesFromText(rawText);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const curCity = cities.find((c) => c.role === "current") || cities[0];
+  const curCityShort = curCity?.name.split(",")[0].trim() || "";
+
+  const isBlocked = (label: string, domain?: string): boolean => {
+    if (domain && excludedDomains.has(domain)) return true;
+    const low = label.toLowerCase();
+    for (const m of muteEntities) {
+      if (m.length < 2) continue;
+      const esc = m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (new RegExp(`\\b${esc}\\b`, "i").test(low)) return true;
+    }
+    return false;
+  };
+
+  const push = (label: string, domain?: string) => {
+    const clean = label.trim().slice(0, 75);
+    if (clean.length < 2) return;
+    if (isBlocked(clean, domain)) return;
+    const norm = clean.toLowerCase();
+    if (seen.has(norm)) return;
+    for (const prev of seen) {
+      if (prev.includes(norm) || norm.includes(prev)) return;
+    }
+    seen.add(norm);
+    out.push(clean);
+  };
+
+  // 1. Canonical named beats, teams, hobbies & niches from non-excluded text
+  if (!localOnly) {
+    for (const pat of CANONICAL_INTEREST_PATTERNS) {
+      if (out.length >= 9) break;
+      if (pat.re.test(cleanText)) {
+        let label = pat.label;
+        if (label === "desert hiking" && !/\bdesert\b/i.test(cleanText)) label = "hiking";
+        if (label === "New England food scene" && !/\bnew\s+england\b/i.test(cleanText)) label = "food scene";
+        if (label === "Bay Area housing" && !/\bbay\s+area\b/i.test(cleanText)) {
+          label = curCityShort ? `${curCityShort} housing` : "housing policy";
+        }
+        if (label === "transit & housing" && curCityShort) {
+          label = `${curCityShort} transit & housing`;
+        }
+        push(label, pat.domain);
+      }
+    }
+
+    // 2. Capture additional concrete user-stated phrases ONLY if we haven't already matched >= 5 canonical interests
+    if (out.length < 5) {
+      const listTriggerRe =
+        /\b(?:follow(?:ing)?|interested\s+in|track(?:ing)?|focus(?:ed|ing)?\s+on|care\s+about|love|into|hobbies\s*:|beats\s*:|topics\s*:)\s+([^.!?\n]{3,140})/gi;
+      for (const m of cleanText.matchAll(listTriggerRe)) {
+        if (out.length >= 8) break;
+        const parts = (m[1] || "")
+          .split(/[,;/]|\band\b/i)
+          .map((p) =>
+            p
+              .replace(/^(?:the|a|an|my|our|some|local|all|especially|also|plus|closely|deep|practical)\s+/i, "")
+              .replace(/\s+(?:closely|debates|updates|news|stories|coverage|releases|tours|openings)$/i, "")
+              .replace(/[.!?]+$/, "")
+              .trim()
+          )
+          .filter((p) => p.length >= 3 && p.length <= 36 && p.split(/\s+/).length <= 4);
+        for (const p of parts) {
+          if (out.length >= 8) break;
+          if (isGarbageInterestFragment(p)) continue;
+          const matchedRule = DOMAIN_RULES.find((r) =>
+            r.keywords.some((kw) => keywordMatches(p.toLowerCase(), kw))
+          );
+          if (!matchedRule) continue;
+          push(p, matchedRule.domain);
+        }
+      }
+    }
+  }
+
+  // 3. Explicit local city beat (never invent from silent timezone fallback unless localOnly)
+  if (curCity && (!usedTimezoneFallback || localOnly)) {
+    if (curCityShort) {
+      push(`${curCityShort} local`);
+    }
+  }
+
+  // 4. Distinct roots corridor (only when explicitly mentioned, e.g., Hyderabad/India clean energy)
+  if (rootsCountry && !localOnly && out.length < 10) {
+    const rootsLow = rootsCountry.toLowerCase();
+    if (!out.some((x) => x.toLowerCase().includes(rootsLow))) {
+      const hasCleanEnergy = /\b(clean[- ]energy|solar|grid|battery|energy)\b/i.test(cleanText);
+      const hasSemis = /\b(semiconductor|wafer|chip|etch|fab)\b/i.test(cleanText);
+      if (hasCleanEnergy) {
+        push(`${rootsCountry} clean energy`, "climate_energy");
+      } else if (hasSemis) {
+        push(`${rootsCountry} tech & chips`, "semiconductors");
+      }
+    }
+  }
+
+  return out.slice(0, 10);
+}
+
+const OUTSIDE_BUBBLE_POOL = [
+  "history_philosophy",
+  "books_essays",
+  "climate_earth",
+  "science_chem",
+  "physics_space",
+  "architecture_design",
+  "longevity_neuro",
+  "culture",
+  "urbanism_transit",
+  "education_learning",
+];
+
+function buildDedicatedOutsideBubbleSection(
+  coreSections: BlueprintSection[],
+  excludedDomains: Set<string>,
+  localOnly: boolean,
+  catalog?: SourcesCatalog | null
+): BlueprintSection | null {
+  // For localOnly personas (e.g. Ames local-only excluding tech/politics/sports/business),
+  // omit outside_bubble completely rather than pulling off-beat or excluded national stories.
+  if (localOnly) return null;
+  const coreDomains = new Set(coreSections.flatMap((s) => s.source_domains));
+  const nonExcluded = OUTSIDE_BUBBLE_POOL.filter((d) => !excludedDomains.has(d) && !coreDomains.has(d));
+  const fallbackNonExcluded =
+    nonExcluded.length > 0
+      ? nonExcluded
+      : OUTSIDE_BUBBLE_POOL.filter((d) => !excludedDomains.has(d));
+  const allowed = filterAllowedDomains(fallbackNonExcluded.slice(0, 3), catalog).filter(
+    (d) => !excludedDomains.has(d)
+  );
+  if (allowed.length === 0) return null;
+  return {
+    slug: "outside_bubble",
+    title: "Outside Your Bubble",
+    source_domains: allowed.slice(0, 3),
+    stories: 1,
+    include_podcasts: false,
+    outside_bubble_slot: true,
+    is_outside_bubble_section: true,
+    expires_at: null,
+  };
+}
+
 export function inferBlueprintFromText(
   rawText: string,
   options?: { catalog?: SourcesCatalog | null; readerName?: string }
 ): { blueprint: Blueprint; matchedDomains: string[]; usedTimezoneFallback?: boolean } {
   const lower = (rawText || "").toLowerCase();
+  const positiveLower = stripExclusionClausesFromText(rawText).toLowerCase();
   const catalog = options?.catalog;
   const { excludedDomains, muteEntities, localOnly } = extractHardExclusions(rawText);
+  const requestedLanguage = detectNonEnglishRequest(rawText);
 
   const scored = DOMAIN_RULES.map((rule) => {
     if (excludedDomains.has(rule.domain)) {
@@ -1538,7 +2019,7 @@ export function inferBlueprintFromText(
     let hits = 0;
     const matchedKeywords: string[] = [];
     for (const kw of rule.keywords) {
-      if (keywordMatches(lower, kw)) {
+      if (keywordMatches(positiveLower, kw)) {
         hits += kw.includes(" ") ? 2.5 : kw.length >= 6 ? 1.5 : 1.0;
         matchedKeywords.push(kw);
       }
@@ -1557,31 +2038,69 @@ export function inferBlueprintFromText(
     selectedRules.push(...fallbackDefaults);
   }
 
+  const guessed = guessRoleAndField(rawText, selectedRules);
+  const role = guessed.role;
+  const field = localOnly ? "Local & Regional News" : guessed.field;
+  const { almaMater, pastInstitutions } = extractAlmaMaterAndInstitutions(rawText);
+  const { educationLevel, researchDepth } = inferEducationLevel(rawText);
+  const timeline = inferCareerTimeline(rawText, pastInstitutions, role, educationLevel);
+  const { cities: smartCities, rootsCountry: rawRootsCountry, usedTimezoneFallback } =
+    inferSmartCitiesAndRoots(rawText, almaMater, pastInstitutions);
+
+  // Final language != roots_country guard: never infer country from requested language without explicit origin cues
+  let rootsCountry = rawRootsCountry;
+  if (rootsCountry && requestedLanguage) {
+    const improperCountries = LANGUAGE_TO_IMPROPER_COUNTRY[requestedLanguage.toLowerCase()] || [];
+    if (
+      improperCountries.includes(rootsCountry.toLowerCase()) &&
+      !hasExplicitOriginCueForCountry(rawText, rootsCountry) &&
+      !almaMater.some((a) => /\b(iit|iisc|bits|ict|coep|vjti|nit|iim|sainik)\b/i.test(a))
+    ) {
+      rootsCountry = undefined;
+    }
+  }
+
+  const checklistInterests = extractChecklistInterests(
+    rawText,
+    smartCities,
+    rootsCountry,
+    excludedDomains,
+    muteEntities,
+    usedTimezoneFallback,
+    localOnly
+  );
+
   const sections: BlueprintSection[] = [];
   const usedSlugs = new Set<string>();
   const includePodcastsDefault = !excludedDomains.has("podcast_pulse") && !localOnly;
 
   // Add Local Pulse section when reader explicitly asks for local news / local-only / city politics
+  const primaryCityShort = (smartCities.find((c) => c.role === "current") || smartCities[0])?.name
+    .split(",")[0]
+    .trim();
   const wantsLocal =
     localOnly ||
-    /\b(local\s+(?:news|politics|city|civic|community)|city\s+politics|city\s+council|neighborhood)\b/i.test(
+    /\b(local\s+(?:[a-z]+\s+)?(?:news|politics|city|civic|community|transit|pulse|updates|coverage|stories|beat|reporting)|locally\b|city\s+politics|city\s+council|neighborhood|(?:san jose|nyc|new york|phoenix|iowa|denver|seattle|columbus|atlanta|portland|boston|chicago|austin|ames|tampa|bend)\s+local)\b/i.test(
       rawText
     );
   if (wantsLocal) {
     usedSlugs.add("local_news");
-    const localDomains = ["urbanism_transit", "world_markets", "culture"].filter(
+    const localDomains = ["urbanism_transit", "world_markets", "culture", "climate_earth"].filter(
       (d) => !excludedDomains.has(d)
     );
     sections.push({
       slug: "local_news",
-      title: "Local Pulse",
+      title:
+        primaryCityShort && !usedTimezoneFallback
+          ? `Local Pulse: ${primaryCityShort}`.slice(0, 60)
+          : "Local Pulse",
       source_domains: filterAllowedDomains(
         localDomains.length > 0 ? localDomains.slice(0, 2) : ["urbanism_transit"],
         catalog
       ),
       stories: 6,
       include_podcasts: false,
-      outside_bubble_slot: true,
+      outside_bubble_slot: false,
       expires_at: null,
     });
   }
@@ -1595,7 +2114,7 @@ export function inferBlueprintFromText(
       source_domains: filterAllowedDomains([rule.domain], catalog),
       stories: 6,
       include_podcasts: includePodcastsDefault,
-      outside_bubble_slot: true,
+      outside_bubble_slot: false,
       expires_at: null,
     });
   }
@@ -1612,7 +2131,7 @@ export function inferBlueprintFromText(
       ),
       stories: 6,
       include_podcasts: includePodcastsDefault,
-      outside_bubble_slot: true,
+      outside_bubble_slot: false,
       expires_at: null,
     });
   }
@@ -1627,7 +2146,7 @@ export function inferBlueprintFromText(
       ),
       stories: 6,
       include_podcasts: includePodcastsDefault,
-      outside_bubble_slot: true,
+      outside_bubble_slot: false,
       expires_at: null,
     });
   }
@@ -1636,11 +2155,14 @@ export function inferBlueprintFromText(
   if (sections.length === 0) {
     sections.push({
       slug: "local_news",
-      title: "Local Pulse",
+      title:
+        primaryCityShort && !usedTimezoneFallback
+          ? `Local Pulse: ${primaryCityShort}`.slice(0, 60)
+          : "Local Pulse",
       source_domains: filterAllowedDomains(["urbanism_transit", "culture"], catalog),
       stories: 6,
       include_podcasts: false,
-      outside_bubble_slot: true,
+      outside_bubble_slot: false,
       expires_at: null,
     });
   }
@@ -1648,8 +2170,8 @@ export function inferBlueprintFromText(
   // Extract explicit uppercase stock tickers mentioned in bio/resume + rule tickers (only for matching finance/tech domains)
   const watchlistSet = new Set<string>();
   const explicitTickers = rawText.match(/\b(?:NVDA|LRCX|ASML|TSM|AMAT|KLAC|AAPL|MSFT|GOOGL|META|AMZN|TSLA|LLY|NVO|INTC|AMD|AVGO|ARM|CRWD|PANW)\b/g) || [];
-  for (const t of explicitTickers) watchlistSet.add(t);
   if (!excludedDomains.has("finance_investing") && !localOnly) {
+    for (const t of explicitTickers) watchlistSet.add(t);
     for (const r of selectedRules) {
       for (const t of r.tickers) {
         if (watchlistSet.size < 8) watchlistSet.add(t);
@@ -1658,31 +2180,25 @@ export function inferBlueprintFromText(
   }
 
   const boostEntities = Array.from(
-    new Set(scored.flatMap((s) => s.matchedKeywords).slice(0, 14))
-  );
-  if (boostEntities.length === 0) {
+    new Set([
+      ...checklistInterests.filter((x) => !/\blocal$/i.test(x)),
+      ...scored.flatMap((s) => s.matchedKeywords),
+    ])
+  ).slice(0, 14);
+  if (boostEntities.length === 0 && !localOnly && !excludedDomains.has("tech_ai")) {
     boostEntities.push("AI infrastructure", "primary research", "frontier engineering");
   }
 
   const growthGoals = Array.from(
     new Set(
-      selectedRules
-        .map((r) => r.growthGoal)
-        .concat(["Cross-disciplinary outside-your-bubble synthesis"])
+      localOnly
+        ? [primaryCityShort ? `${primaryCityShort} civic & community updates` : "Local civic & community updates"]
+        : selectedRules
+            .map((r) => r.growthGoal)
+            .concat(["Cross-disciplinary outside-your-bubble synthesis"])
     )
   ).slice(0, 6);
 
-  const guessed = guessRoleAndField(rawText, selectedRules);
-  const role = guessed.role;
-  const field = localOnly ? "Local & Regional News" : guessed.field;
-  const { almaMater, pastInstitutions } = extractAlmaMaterAndInstitutions(rawText);
-  const { educationLevel, researchDepth } = inferEducationLevel(rawText);
-  const timeline = inferCareerTimeline(rawText, pastInstitutions, role, educationLevel);
-  const { cities: smartCities, rootsCountry, usedTimezoneFallback } = inferSmartCitiesAndRoots(
-    rawText,
-    almaMater,
-    pastInstitutions
-  );
   const name = options?.readerName?.trim() || guessNameFromText(rawText);
   const baseTone = inferToneFromText(lower);
   const tone =
@@ -1703,13 +2219,15 @@ export function inferBlueprintFromText(
       ].slice(0, 8)
     : pastInstitutions;
 
-  const rawLenses = buildEcosystemLensesForProfile({
-    rawText,
-    pastInstitutions: orderedInstitutions,
-    domains: selectedRules.map((r) => r.domain),
-    educationLevel,
-    researchDepth,
-  });
+  const rawLenses = localOnly
+    ? []
+    : buildEcosystemLensesForProfile({
+        rawText,
+        pastInstitutions: orderedInstitutions,
+        domains: selectedRules.map((r) => r.domain),
+        educationLevel,
+        researchDepth,
+      }).filter((l) => !excludedDomains.has(l.domain));
 
   // If user has spent >= 3 years (especially 5+ yrs) at current company, elevate its Ecosystem Lens to Deep (3)!
   const deepTenure = (timeline.currentTenureYears ?? 0) >= 3;
@@ -1731,7 +2249,9 @@ export function inferBlueprintFromText(
       ...boostEntities,
       ...lensSignals.boostKeywords,
     ])
-  ).slice(0, 22);
+  )
+    .filter((b) => !muteEntities.some((m) => keywordMatches(b.toLowerCase(), m)))
+    .slice(0, 22);
 
   // Add tenure-calibrated & career-stage-calibrated growth goals for a sharper Edition #1
   const enrichedGoals = Array.from(
@@ -1761,7 +2281,9 @@ export function inferBlueprintFromText(
         ? ("business_heavy" as const)
         : ("balanced" as const);
 
-  const starterPods = inferStarterPodcastPreferences(matchedDomainIds, rawText);
+  const starterPods = localOnly
+    ? { favoritePodcasts: [] as string[], trackedVoices: [] as string[] }
+    : inferStarterPodcastPreferences(matchedDomainIds, rawText);
 
   const coreSections = sections.slice(0, 5);
   const explicitlyWantsPodcasts =
@@ -1790,11 +2312,29 @@ export function inferBlueprintFromText(
         source_domains: podDomains,
         stories: 5,
         include_podcasts: true,
-        outside_bubble_slot: true,
+        outside_bubble_slot: false,
         expires_at: null,
       });
     }
   }
+
+  // Dedicated Locked "Outside Your Bubble" Section (core news sections have outside_bubble_slot: false)
+  const outsideBubbleSection = buildDedicatedOutsideBubbleSection(
+    coreSections,
+    excludedDomains,
+    localOnly,
+    catalog
+  );
+  const finalSections: BlueprintSection[] = outsideBubbleSection
+    ? [
+        ...coreSections.map((s) => ({ ...s, outside_bubble_slot: false })),
+        outsideBubbleSection,
+      ]
+    : coreSections.map((s) => {
+        const clone = { ...s };
+        delete clone.outside_bubble_slot;
+        return clone;
+      });
 
   const bp = createDefaultBlueprint({
     profile: {
@@ -1806,6 +2346,8 @@ export function inferBlueprintFromText(
       ...(educationLevel !== "other" ? { education_level: educationLevel } : {}),
       research_depth: researchDepth,
       ...(rootsCountry ? { roots_country: rootsCountry } : {}),
+      ...(checklistInterests.length > 0 ? { checklist_interests: checklistInterests } : {}),
+      ...(requestedLanguage ? { requested_language: requestedLanguage } : {}),
       ...(timeline.currentEmployer ? { current_employer: timeline.currentEmployer } : {}),
       ...(typeof timeline.currentTenureYears === "number"
         ? { current_tenure_years: timeline.currentTenureYears }
@@ -1819,7 +2361,7 @@ export function inferBlueprintFromText(
       growth_goals: enrichedGoals,
       outside_bubble_locked: true,
     },
-    sections: coreSections.slice(0, 6),
+    sections: finalSections.slice(0, 7),
     editorial: {
       tone,
       weekday_brief_words: tone === "blunt_bullets" ? 110 : educationLevel === "phd" ? 185 : 160,
@@ -1829,10 +2371,14 @@ export function inferBlueprintFromText(
       boost_entities: mergedBoosts,
       mute_entities: muteEntities.slice(0, 10),
       mute_sources: [],
-      ecosystem_lenses: ecosystemLenses,
+      ...(ecosystemLenses.length > 0 ? { ecosystem_lenses: ecosystemLenses } : {}),
       politics_vs_business: inferredBias,
-      favorite_podcasts: starterPods.favoritePodcasts,
-      tracked_voices: starterPods.trackedVoices,
+      ...(starterPods.favoritePodcasts.length > 0
+        ? { favorite_podcasts: starterPods.favoritePodcasts }
+        : {}),
+      ...(starterPods.trackedVoices.length > 0
+        ? { tracked_voices: starterPods.trackedVoices }
+        : {}),
     },
   });
 
@@ -1852,6 +2398,8 @@ interface AiProfilePatch {
     role?: string;
     field?: string;
     roots_country?: string;
+    checklist_interests?: string[];
+    requested_language?: string;
     alma_mater?: string[];
     past_institutions?: string[];
     watchlist?: string[];
@@ -1886,11 +2434,16 @@ function sanitizeAndMergeAiPatch(
   patch: AiProfilePatch,
   allowedDomains: string[],
   excludedDomains: Set<string>,
-  localOnly: boolean
+  localOnly: boolean,
+  rawInputText = ""
 ): Blueprint {
   const merged: Blueprint = structuredClone(base);
   merged.version = "1.0";
   merged.profile.outside_bubble_locked = true;
+
+  const muteListLow = (merged.editorial.mute_entities || []).map((m) => m.toLowerCase());
+  const isBlockedText = (s: string) =>
+    muteListLow.some((m) => m.length >= 2 && keywordMatches(s.toLowerCase(), m));
 
   if (patch.profile && typeof patch.profile === "object") {
     const p = patch.profile;
@@ -1900,8 +2453,44 @@ function sanitizeAndMergeAiPatch(
     if (typeof p.field === "string" && p.field.trim()) {
       merged.profile.field = p.field.trim().slice(0, 100);
     }
+    if (typeof p.requested_language === "string" && p.requested_language.trim()) {
+      const lang = p.requested_language.trim().slice(0, 40);
+      if (!/^english$/i.test(lang)) {
+        merged.profile.requested_language = lang;
+      }
+    }
     if (typeof p.roots_country === "string" && p.roots_country.trim()) {
-      merged.profile.roots_country = p.roots_country.trim().slice(0, 60);
+      const candCountry = p.roots_country.trim().slice(0, 60);
+      const reqLang = (merged.profile.requested_language || "").toLowerCase();
+      const improper = LANGUAGE_TO_IMPROPER_COUNTRY[reqLang] || [];
+      const languageConfused =
+        improper.includes(candCountry.toLowerCase()) &&
+        rawInputText &&
+        !hasExplicitOriginCueForCountry(rawInputText, candCountry);
+      const newEnglandConfused =
+        /united kingdom|england|britain/i.test(candCountry) &&
+        /\bnew\s+england\b/i.test(rawInputText) &&
+        !hasExplicitOriginCueForCountry(rawInputText.replace(/\bnew\s+england\b/gi, " "), "United Kingdom");
+      if (!languageConfused && !newEnglandConfused) {
+        merged.profile.roots_country = candCountry;
+      }
+    }
+    if (Array.isArray(p.checklist_interests) && p.checklist_interests.length > 0) {
+      // Preserve deterministic canonical interests first and deduplicate near-identical AI variants
+      // so distinct beats like "night shift", "desert hiking", and "skiing" are never crowded out of live queries!
+      const deduped: string[] = [];
+      const seenNorms = new Set<string>();
+      const pushDeduped = (raw: string) => {
+        const clean = String(raw || "").trim().slice(0, 80);
+        if (clean.length < 2 || isBlockedText(clean) || isGarbageInterestFragment(clean)) return;
+        const key = normalizeInterestDedupKey(clean);
+        if (seenNorms.has(key)) return;
+        seenNorms.add(key);
+        deduped.push(clean);
+      };
+      for (const existing of merged.profile.checklist_interests || []) pushDeduped(existing);
+      for (const added of p.checklist_interests) pushDeduped(added);
+      if (deduped.length > 0) merged.profile.checklist_interests = deduped.slice(0, 12);
     }
     if (Array.isArray(p.alma_mater) && p.alma_mater.length > 0) {
       const clean = p.alma_mater.map((s) => String(s || "").trim().slice(0, 80)).filter(Boolean).slice(0, 5);
@@ -1945,7 +2534,7 @@ function sanitizeAndMergeAiPatch(
       }
     }
     if (Array.isArray(p.growth_goals) && p.growth_goals.length > 0) {
-      const clean = p.growth_goals.map((g) => String(g || "").trim().slice(0, 120)).filter(Boolean).slice(0, 10);
+      const clean = p.growth_goals.map((g) => String(g || "").trim().slice(0, 160)).filter(Boolean).slice(0, 10);
       if (clean.length > 0) merged.profile.growth_goals = clean;
     }
   }
@@ -1954,7 +2543,7 @@ function sanitizeAndMergeAiPatch(
     const allowSet = new Set(allowedDomains);
     const seenSlugs = new Set<string>();
     const cleanSections: BlueprintSection[] = [];
-    for (let idx = 0; idx < patch.sections.length && cleanSections.length < 6; idx += 1) {
+    for (let idx = 0; idx < patch.sections.length && cleanSections.length < 5; idx += 1) {
       const sec = patch.sections[idx];
       if (!sec || typeof sec !== "object") continue;
       const baseSlug =
@@ -1963,6 +2552,7 @@ function sanitizeAndMergeAiPatch(
           .replace(/[^a-z0-9_]+/g, "_")
           .replace(/^_+|_+$/g, "")
           .slice(0, 36) || `sec_${idx + 1}`;
+      if (baseSlug === "outside_bubble") continue;
       let slug = baseSlug;
       let n = 2;
       while (seenSlugs.has(slug)) {
@@ -1989,12 +2579,43 @@ function sanitizeAndMergeAiPatch(
           slug === "local_news" || excludedDomains.has("podcast_pulse")
             ? false
             : Boolean(sec.include_podcasts ?? true),
-        outside_bubble_slot: true,
+        outside_bubble_slot: false,
         expires_at: null,
       });
     }
     if (cleanSections.length > 0) {
-      merged.sections = cleanSections;
+      // NEVER let AI profile refinement drop `local_news` or replace it with `urbanism_transit`
+      const baseLocalSec = base.sections.find((s) => s.slug === "local_news");
+      const hasAiLocal = cleanSections.some((s) => s.slug === "local_news");
+      if (baseLocalSec && !hasAiLocal) {
+        const primaryCityShort = (merged.profile.cities.find((c) => c.role === "current") || merged.profile.cities[0])?.name
+          .split(",")[0]
+          .trim();
+        const restoredLocal: BlueprintSection = {
+          ...structuredClone(baseLocalSec),
+          title: primaryCityShort ? `Local Pulse: ${primaryCityShort}`.slice(0, 60) : baseLocalSec.title,
+          outside_bubble_slot: false,
+        };
+        if (cleanSections.length >= 5) {
+          // Drop any generic urbanism_transit section AI invented to replace local_news, or last section
+          const urbanIdx = cleanSections.findIndex((s) => s.slug === "urbanism_transit");
+          if (urbanIdx >= 0) {
+            cleanSections.splice(urbanIdx, 1);
+          } else {
+            cleanSections.pop();
+          }
+        }
+        cleanSections.unshift(restoredLocal);
+      }
+
+      const ob = buildDedicatedOutsideBubbleSection(cleanSections, excludedDomains, localOnly);
+      merged.sections = ob
+        ? [...cleanSections, ob]
+        : cleanSections.map((s) => {
+            const clone = { ...s };
+            delete clone.outside_bubble_slot;
+            return clone;
+          });
     }
   }
 
@@ -2005,7 +2626,11 @@ function sanitizeAndMergeAiPatch(
     }
     if (Array.isArray(e.boost_entities) && e.boost_entities.length > 0) {
       const clean = Array.from(
-        new Set(e.boost_entities.map((x) => String(x || "").trim().slice(0, 60)).filter(Boolean))
+        new Set(
+          e.boost_entities
+            .map((x) => String(x || "").trim().slice(0, 80))
+            .filter((x) => x.length > 0 && !isBlockedText(x))
+        )
       ).slice(0, 25);
       if (clean.length > 0) merged.editorial.boost_entities = clean;
     }
@@ -2013,7 +2638,7 @@ function sanitizeAndMergeAiPatch(
       const clean = Array.from(
         new Set([
           ...merged.editorial.mute_entities,
-          ...e.mute_entities.map((x) => String(x || "").trim().slice(0, 60)).filter(Boolean),
+          ...e.mute_entities.map((x) => String(x || "").trim().slice(0, 80)).filter(Boolean),
         ])
       ).slice(0, 25);
       merged.editorial.mute_entities = clean;
@@ -2108,6 +2733,8 @@ ${JSON.stringify({
     role: deterministic.blueprint.profile.role,
     field: deterministic.blueprint.profile.field,
     roots_country: deterministic.blueprint.profile.roots_country,
+    requested_language: deterministic.blueprint.profile.requested_language,
+    checklist_interests: deterministic.blueprint.profile.checklist_interests,
     cities: deterministic.blueprint.profile.cities,
     watchlist: deterministic.blueprint.profile.watchlist,
   },
@@ -2119,16 +2746,19 @@ ${JSON.stringify({
 })}
 
 Return a focused JSON patch tailoring the reader's profile & sections:
-- profile.role, profile.field, profile.roots_country (if they have heritage/family ties to another country)
+- profile.role, profile.field
+- profile.roots_country: ONLY if they explicitly stated origin/heritage/family ties to another country (NEVER infer Spain from speaking Spanish, India from asking for Hindi, or United Kingdom from "New England"!)
+- profile.requested_language: non-English reading language if explicitly requested (otherwise omit)
+- profile.checklist_interests: up to 10 concrete named beats, teams, hobbies, employers, and cities from the user text (NEVER include excluded/muted topics or bare 1-word fragments like "civic", "tours", "policy", "scene"!)
 - profile.cities: exact cities mentioned with accurate lat/lon and role ("current" or "roots")
 - profile.watchlist: relevant uppercase market tickers ONLY if markets/stocks apply (otherwise [])
 - profile.growth_goals: 3-5 crisp goals
-- sections: 3-5 sections tailored specifically to their interests using ONLY allowed source_domains (respect any "no X" exclusions strictly!)
-- editorial.tone ("economist_sharp" | "blunt_bullets" | "cozy_warm" | "academic_rigorous"), editorial.boost_entities, editorial.mute_entities
+- sections: 3-5 core sections tailored specifically to their interests using ONLY allowed source_domains (ALWAYS keep slug "local_news" when the reader asks for local news for a named city — NEVER rename it to urbanism_transit; NEVER add broad law_policy or world_markets unless explicitly requested; respect any "no X" exclusions strictly; do NOT include outside_bubble, the system appends it automatically!)
+- editorial.tone ("economist_sharp" | "blunt_bullets" | "cozy_warm" | "academic_rigorous"), editorial.boost_entities, editorial.mute_entities (NEVER invert hyphenated words like "no-till" or positive interests into mute_entities!)
 
 Return ONLY valid JSON:
 {
-  "profile": { "role": "...", "field": "...", "roots_country": "...", "watchlist": [], "cities": [{"name": "City, ST", "lat": 0, "lon": 0, "role": "current"}], "growth_goals": [] },
+  "profile": { "role": "...", "field": "...", "roots_country": "...", "checklist_interests": ["..."], "watchlist": [], "cities": [{"name": "City, ST", "lat": 0, "lon": 0, "role": "current"}], "growth_goals": [] },
   "sections": [{ "slug": "lowercase_slug", "title": "Section Title", "source_domains": ["domain_id"], "stories": 6, "include_podcasts": true }],
   "editorial": { "tone": "economist_sharp", "boost_entities": [], "mute_entities": [] }
 }`;
@@ -2142,7 +2772,8 @@ Return ONLY valid JSON:
       patch,
       allowedDomains,
       excludedDomains,
-      localOnly
+      localOnly,
+      inputText
     );
     const check = validateBlueprint(merged);
     if (check.valid) {
@@ -2164,84 +2795,391 @@ Return ONLY valid JSON:
   };
 }
 
-/**
- * Build 3-6 targeted live news search queries from a confirmed Blueprint so the Cloudflare
- * Worker can fetch fresh same-day local & niche stories beyond the static daily_pool.json.
- */
-export function buildLiveQueriesForBlueprint(
-  bp: Blueprint
-): Array<{ query: string; domain: string; label: string }> {
-  const queries: Array<{ query: string; domain: string; label: string }> = [];
-  const mutedLow = new Set((bp.editorial.mute_entities || []).map((m) => m.toLowerCase()));
-  const isMuted = (txt: string) => {
-    const low = txt.toLowerCase();
-    for (const m of mutedLow) {
-      if (m.length >= 3 && low.includes(m)) return true;
-    }
-    return false;
-  };
+function inferDomainForInterest(interest: string, bp: Blueprint): string {
+  const low = interest.toLowerCase();
+  if (/\blocal\b/i.test(low)) return "local_news";
 
-  // 1. Primary current city local query
-  const curCity = bp.profile.cities.find((c) => c.role === "current") || bp.profile.cities[0];
-  if (curCity?.name) {
-    const cityShort = curCity.name.split(",")[0].trim();
-    const stateOrCountry = (curCity.name.split(",")[1] || "").trim();
-    const localQuery = `${cityShort} ${stateOrCountry} local news`.trim();
-    if (!isMuted(localQuery)) {
-      queries.push({
-        query: localQuery,
-        domain: "local_news",
-        label: `${cityShort} Local`,
-      });
+  const bpCoreDomains = new Set(
+    bp.sections
+      .filter((s) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section && s.slug !== "podcast_pulse")
+      .flatMap((s) => s.source_domains)
+  );
+
+  // 1. Check canonical interest patterns first for exact domain mapping
+  for (const pat of CANONICAL_INTEREST_PATTERNS) {
+    if (pat.re.test(interest)) {
+      if (bpCoreDomains.has(pat.domain)) return pat.domain;
+      // Fallback: if hiking/outdoors is mapped to sports, but reader's blueprint uses climate_earth or local_news
+      if (pat.domain === "sports" && /hiking/i.test(low) && bpCoreDomains.has("climate_earth")) {
+        return "climate_earth";
+      }
+      return pat.domain;
     }
   }
 
-  // 2. Roots country / bilateral corridor query (if distinct from current city)
-  const rootsCity = bp.profile.cities.find((c) => c.role === "roots");
-  if (bp.profile.roots_country || rootsCity) {
-    const rootsPlace = rootsCity?.name.split(",")[0].trim() || bp.profile.roots_country || "";
-    if (rootsPlace && (!curCity || !curCity.name.toLowerCase().includes(rootsPlace.toLowerCase()))) {
-      const q = `${rootsPlace} ${bp.profile.roots_country || ""} economy OR news`.trim();
-      if (!isMuted(q)) {
-        queries.push({
-          query: q,
-          domain: "local_news",
-          label: `${rootsPlace} Corridor`,
-        });
+  // 2. Score against DOMAIN_RULES (preferring domains already present in bp.sections)
+  let bestDomain = "";
+  let bestScore = 0;
+  for (const rule of DOMAIN_RULES) {
+    let score = 0;
+    for (const kw of rule.keywords) {
+      if (keywordMatches(low, kw)) {
+        score += kw.includes(" ") ? 2.5 : 1.5;
+      }
+    }
+    if (score > 0 && bpCoreDomains.has(rule.domain)) {
+      score += 0.5;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestDomain = rule.domain;
+    }
+  }
+  if (bestDomain) return bestDomain;
+
+  // 3. Match against existing section titles
+  for (const sec of bp.sections) {
+    if (sec.slug === "outside_bubble" || sec.is_outside_bubble_section || sec.slug === "podcast_pulse") continue;
+    const titleWords = sec.title.toLowerCase().split(/\W+/).filter((w) => w.length >= 4);
+    if (titleWords.some((w) => low.includes(w))) {
+      return sec.source_domains[0] || "world_markets";
+    }
+  }
+
+  const firstCore = bp.sections.find(
+    (s) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section && s.slug !== "podcast_pulse" && s.slug !== "local_news"
+  );
+  return firstCore?.source_domains[0] || "world_markets";
+}
+
+function normalizeInterestDedupKey(raw: string): string {
+  const low = (raw || "").trim().toLowerCase();
+  if (/\bnight\s+shift/i.test(low)) return "canon:night_shift";
+  if (/\b(?:desert\s+hik|sonoran|hiking)\b/i.test(low)) return "canon:hiking";
+  if (/\bski(?:ing)?\b/i.test(low)) return "canon:skiing";
+  if (/\b(?:emergency\s+medicine|er\s+nurse|trauma\s+center)\b/i.test(low)) return "canon:emergency_medicine";
+  if (/\b(?:hospital\s+staffing|nurse\s+staffing|nursing\s+ratios?)\b/i.test(low)) return "canon:hospital_staffing";
+  if (/\b(?:graphics|shaders?|vulkan|webgpu)\b/i.test(low)) return "canon:graphics_shaders";
+  if (/\b(?:indie\s+games?|steam)\b/i.test(low)) return "canon:indie_games";
+  if (/\bindie\s+music\b/i.test(low)) return "canon:indie_music";
+  if (/\brural\s+broadband\b/i.test(low)) return "canon:rural_broadband";
+  if (/\b(?:aviation\s+safety|faa\b)\b/i.test(low)) return "canon:aviation_safety";
+  if (/\b(?:boeing|airbus)\b/i.test(low)) return "canon:boeing_airbus";
+  if (/\b(?:jet\s+stream|aviation\s+weather|turbulence)\b/i.test(low)) return "canon:aviation_weather";
+  if (/\bwoodworking\b/i.test(low)) return "canon:woodworking";
+  if (/\b(?:orthopedics?|sports\s+rehab)\b/i.test(low)) return "canon:orthopedics";
+  if (/\bchildcare\b/i.test(low)) return "canon:childcare";
+  if (/\b(?:cycling|gravel\s+cycling|road\s+cycling)\b/i.test(low)) return "canon:cycling";
+  if (/\b(?:iowa\s+hawkeyes|hawkeyes)\b/i.test(low)) return "canon:hawkeyes";
+  if (/\b(?:ohio\s+state|buckeyes)\b/i.test(low)) return "canon:buckeyes";
+  if (/\bknicks\b/i.test(low)) return "canon:knicks";
+  if (/\bbroadway\b/i.test(low)) return "canon:broadway";
+  if (/\bcricket\b/i.test(low)) return "canon:cricket";
+  return low.replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function buildSearchQueryForInterest(
+  interest: string,
+  primaryCityShort: string,
+  primaryStateOrRegion = ""
+): string {
+  const clean = interest.replace(/\s*\/\s*/g, " ").replace(/\s+/g, " ").trim();
+  const low = clean.toLowerCase();
+  const cityPrefix = primaryCityShort
+    ? `${primaryCityShort} ${primaryStateOrRegion}`.trim()
+    : "";
+  const isColorado =
+    /\b(?:denver|boulder|colorado)\b/i.test(cityPrefix) || primaryStateOrRegion.toUpperCase() === "CO";
+  const isPhoenixAz =
+    /\b(?:phoenix|scottsdale|tempe|arizona|sonoran)\b/i.test(`${cityPrefix} ${low}`) ||
+    primaryStateOrRegion.toUpperCase() === "AZ";
+
+  if (/\bcricket\b|\bipl\b/i.test(low)) return "cricket IPL OR test match series";
+  if (/\bski(?:ing)?\b/i.test(low)) {
+    return isColorado
+      ? "Colorado ski OR skiing Front Range"
+      : primaryCityShort
+        ? `${primaryCityShort} ski OR skiing`
+        : "skiing OR backcountry ski conditions";
+  }
+  if (/\bwoodworking\b/i.test(low)) return "fine woodworking OR furniture joinery hand tools";
+  if (/\bcycling\b/i.test(low)) return "road cycling OR gravel cycling";
+  if (/\bpayments?\b/i.test(low)) return "real-time payments OR fintech payment rails";
+  if (/\bstablecoins?\b/i.test(low)) return "stablecoins OR regulated digital settlement";
+  if (/\bai\s+agents?\b|\bagentic\b/i.test(low)) return "enterprise AI agents financial OR workflow";
+  if (/\bbroadway\b|\btheater\b|\btheatre\b/i.test(low)) return "Broadway theater New York";
+  if (/\bknicks\b/i.test(low)) return "New York Knicks NBA";
+  if (/\bhawkeyes\b/i.test(low)) return "Iowa Hawkeyes";
+  if (/\bohio\s+state\b|\bbuckeyes\b/i.test(low)) return "Ohio State Buckeyes football";
+  if (/\bnight\s+shift\b/i.test(low)) {
+    return "hospital nurse shift OR staffing";
+  }
+  if (/\bemergency\s+medicine\b|\ber\s+nurse\b|\btrauma\s+center\b/i.test(low)) {
+    return "emergency medicine OR ER trauma hospital";
+  }
+  if (/\bhospital\s+staffing\b|\bnurse\s+staffing\b|\bnursing\s+(?:shortage|ratios?)\b/i.test(low)) {
+    return "hospital nurse staffing OR nursing ratios";
+  }
+  if (/\bdesert\s+hik|\bsonoran\b|\bhiking\b/i.test(low)) {
+    if (isPhoenixAz) return "Arizona hiking trail OR Phoenix parks";
+    return primaryCityShort
+      ? `${primaryCityShort} hiking trail OR parks`
+      : "hiking trail OR desert parks";
+  }
+  if (/\b(?:transit|housing)\b/i.test(low) || low === "civic") {
+    if (primaryCityShort && !low.includes(primaryCityShort.toLowerCase())) {
+      return `${primaryCityShort} ${clean}`.replace(/\s+/g, " ").trim();
+    }
+    return clean;
+  }
+  if (/\bindie\s+music\b/i.test(low)) {
+    return primaryCityShort ? `indie music ${primaryCityShort} OR new album` : "indie music new album OR concert";
+  }
+  if (/\bindie\s+games?\b|\bsteam\b/i.test(low)) return "indie games OR Steam game development";
+  // NEVER query bare "real-time" alone — avoids colliding with "Real Time Crime Center" police news!
+  if (/\b(?:graphics|shaders?|vulkan|webgpu)\b/i.test(low)) {
+    return "shader programming OR Vulkan OR WebGPU game graphics";
+  }
+  if (/\bno[- ]till\b/i.test(low)) return "no-till farming OR soil conservation agriculture";
+  if (/\bfarm\s+equipment\b|\bjohn\s+deere\b|\btractors?\b/i.test(low)) {
+    return "John Deere OR farm equipment tractors";
+  }
+  if (/\bag(?:riculture)?\s+policy\b|\bfarm\s+bill\b|\busda\b/i.test(low)) {
+    return "USDA farm bill OR agriculture policy";
+  }
+  if (/\bcommodity\s+prices\b|\bgrain\b/i.test(low)) {
+    return "corn OR soybean grain commodity prices";
+  }
+  // Keep query broad enough for fresh when:2d hits; non-US agencies (e.g. TRAI/India) are filtered in pipeline.ts for US readers
+  if (/\brural\s+broadband\b/i.test(low)) return "rural broadband internet";
+  if (/\bpower\s+grid\b|\belectric\s+grid\b/i.test(low)) return "power grid reliability OR transmission";
+  if (/\bbattery\s+storage\b|\benergy\s+storage\b/i.test(low)) return "utility battery storage OR grid energy storage";
+  if (/\bferc\b|\binterconnection\b|\bpermitting\b/i.test(low)) return "FERC interconnection OR transmission permitting";
+  if (/\bindia\b.*\b(?:clean\s+energy|solar|grid|renewables?)\b/i.test(low)) {
+    return "India solar OR clean energy battery storage";
+  }
+  if (/\bhistory\b/i.test(low)) return "history book OR historical discovery essay";
+  if (/\beducation\s+policy\b|\bschool\s+funding\b/i.test(low)) {
+    return "public education policy OR K-12 school funding";
+  }
+  if (/\bretirement\b|\bpensions?\b/i.test(low)) return "teacher retirement OR public pensions";
+  if (/\baviation\s+safety\b|\bfaa\b|\bcommercial\s+aviation\b/i.test(low)) {
+    return "commercial aviation FAA OR Boeing OR Airbus";
+  }
+  if (/\bboeing\b|\bairbus\b/i.test(low)) {
+    return "Boeing OR Airbus commercial aircraft fleet certification";
+  }
+  if (/\bjet\s+stream\b|\baviation\s+weather\b|\bturbulence\b/i.test(low)) {
+    return "aviation weather jet stream OR turbulence flights";
+  }
+  if (/\borthopedics?\b|\bsports\s+rehab\b|\bphysical\s+therap/i.test(low)) {
+    return "orthopedics OR sports rehabilitation physical therapy";
+  }
+  if (/\bchildcare\b|\bfamily\s+leave\b/i.test(low)) return "childcare policy OR paid family leave";
+  if (/\bnew\s+england\s+food\b|\brestaurant\s+scene\b/i.test(low)) {
+    return primaryCityShort
+      ? `${primaryCityShort} Maine OR New England restaurants dining`
+      : "New England restaurants dining";
+  }
+  if (/\b(?:civic|transit|housing|local)\b/i.test(low) && cityPrefix && !low.includes(primaryCityShort.toLowerCase())) {
+    return `${cityPrefix} ${clean}`.slice(0, 100);
+  }
+  return clean.slice(0, 100);
+}
+
+/**
+ * Per-Interest + Geo Live Query Planner:
+ * Returns up to 12 targeted live news queries (`type: "geo"` for cities + 1 dedicated
+ * `type: "search"` query per distinct `checklist_interests` item mapped to its matching domain).
+ * NEVER reuses boosts.slice(0,2) across all sections!
+ */
+export function buildLiveQueriesForBlueprint(bp: Blueprint): LiveNewsQuerySpec[] {
+  const queries: LiveNewsQuerySpec[] = [];
+  const seenKeys = new Set<string>();
+
+  const mutedEntities = (bp.editorial.mute_entities || [])
+    .map((m) => m.trim().toLowerCase())
+    .filter(Boolean);
+  const excludedDomains = new Set<string>();
+  for (const m of mutedEntities) {
+    for (const rule of EXCLUSION_DOMAIN_MAP) {
+      if (rule.re.test(m)) {
+        for (const d of rule.domains) excludedDomains.add(d);
       }
     }
   }
 
-  // 3. Per-section beat queries combining reader's specific boost_entities & role/field
-  const boosts = (bp.editorial.boost_entities || [])
-    .filter((b) => b.length >= 3 && !isMuted(b))
-    .slice(0, 6);
+  const isMuted = (txt: string, domain?: string) => {
+    if (domain && domain !== "local_news" && excludedDomains.has(domain)) return true;
+    const low = txt.toLowerCase();
+    for (const m of mutedEntities) {
+      if (m.length >= 2 && keywordMatches(low, m)) return true;
+    }
+    return false;
+  };
+
+  const pushQuery = (spec: LiveNewsQuerySpec) => {
+    if (queries.length >= 12) return;
+    if (isMuted(spec.query, spec.domain)) return;
+    const key = `${spec.type || "search"}:${(spec.city || spec.query).toLowerCase()}`;
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+    queries.push(spec);
+  };
+
+  // 1. Geo query for primary current city
+  const curCity = bp.profile.cities.find((c) => c.role === "current") || bp.profile.cities[0];
+  const primaryCityShort = curCity?.name.split(",")[0].trim() || "";
+  const primaryStateOrCountry = (curCity?.name.split(",")[1] || "").trim();
+  const isLocalOnlyBlueprint =
+    bp.sections.length > 0 &&
+    bp.sections.every((s) => s.slug === "local_news" || s.slug === "outside_bubble" || s.is_outside_bubble_section);
+
+  if (curCity?.name && primaryCityShort) {
+    const localQuery = `${primaryCityShort} ${primaryStateOrCountry} local news`.trim();
+    pushQuery({
+      query: localQuery,
+      domain: "local_news",
+      label: `${primaryCityShort} Local`,
+      type: "geo",
+      city: curCity.name,
+      interest_tag: `${primaryCityShort} local`,
+    });
+
+    // For localOnly personas (e.g. Ames excluding tech/politics/sports/business), add broad OR-powered
+    // non-political community/parks/library/schools/arts/weather queries so fresh <=24h local items always surface!
+    if (isLocalOnlyBlueprint) {
+      const place = `${primaryCityShort} ${primaryStateOrCountry}`.trim();
+      const countyAwareWeatherQuery =
+        primaryCityShort.toLowerCase() === "ames"
+          ? "Story County OR Ames Iowa weather OR community OR schools OR library"
+          : `${place} weather OR community OR schools OR library`;
+      pushQuery({
+        query: countyAwareWeatherQuery,
+        domain: "local_news",
+        label: `${primaryCityShort} Community & Weather`,
+        type: "search",
+        city: curCity.name,
+        interest_tag: `${primaryCityShort} local`,
+      });
+      pushQuery({
+        query: `${place} parks OR library OR neighborhood`,
+        domain: "local_news",
+        label: `${primaryCityShort} Neighborhood`,
+        type: "search",
+        city: curCity.name,
+        interest_tag: `${primaryCityShort} local`,
+      });
+      pushQuery({
+        query: `${place} schools OR arts OR festival`,
+        domain: "local_news",
+        label: `${primaryCityShort} Schools & Arts`,
+        type: "search",
+        city: curCity.name,
+        interest_tag: `${primaryCityShort} local`,
+      });
+      pushQuery({
+        query: `${place} weather OR forecast OR civic`,
+        domain: "local_news",
+        label: `${primaryCityShort} Civic & Forecast`,
+        type: "search",
+        city: curCity.name,
+        interest_tag: `${primaryCityShort} local`,
+      });
+    }
+  }
+
+  // 2. Geo query for distinct roots city (if different from current city)
+  const rootsCity = bp.profile.cities.find((c) => c.role === "roots");
+  if (rootsCity?.name) {
+    const rootsShort = rootsCity.name.split(",")[0].trim();
+    if (rootsShort && rootsShort.toLowerCase() !== primaryCityShort.toLowerCase()) {
+      const stateOrCountry = (rootsCity.name.split(",")[1] || "").trim();
+      pushQuery({
+        query: `${rootsShort} ${stateOrCountry} news`.trim(),
+        domain: "local_news",
+        label: `${rootsShort} Local`,
+        type: "geo",
+        city: rootsCity.name,
+        interest_tag: `${rootsShort} local`,
+      });
+    }
+  }
+
+  // 3. Dedicated `type: "search"` query per distinct `checklist_interests` item
+  //    Deduplicate near-identical labels first so beats like `night shift`, `desert hiking`, and `skiing` never get crowded out!
+  const checklist = bp.profile.checklist_interests || [];
+  const coveredDomains = new Set<string>();
+  const seenInterestKeys = new Set<string>();
+  for (const item of checklist) {
+    if (queries.length >= 12) break;
+    const trimmed = (item || "").trim();
+    if (!trimmed || isGarbageInterestFragment(trimmed)) continue;
+    const dedupKey = normalizeInterestDedupKey(trimmed);
+    if (seenInterestKeys.has(dedupKey)) continue;
+    seenInterestKeys.add(dedupKey);
+    // Skip bare "<City> local" already covered by the geo query above
+    if (
+      primaryCityShort &&
+      new RegExp(`^${primaryCityShort.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:,\\s*[a-z]{2})?\\s+local$`, "i").test(trimmed)
+    ) {
+      continue;
+    }
+    if (
+      rootsCity?.name &&
+      new RegExp(`^${rootsCity.name.split(",")[0].trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+local$`, "i").test(trimmed)
+    ) {
+      continue;
+    }
+
+    const domain = inferDomainForInterest(trimmed, bp);
+    if (domain === "local_news" && /\blocal$/i.test(trimmed)) continue;
+    const queryStr = buildSearchQueryForInterest(trimmed, primaryCityShort, primaryStateOrCountry);
+    coveredDomains.add(domain);
+    pushQuery({
+      query: queryStr,
+      domain,
+      label: trimmed.slice(0, 48),
+      type: "search",
+      interest_tag: trimmed,
+    });
+  }
+
+  // 4. Backfill any core blueprint section that still has no dedicated search query,
+  //    using ONLY keywords belonging to THAT section's domain (never boosts.slice(0, 2)!)
+  const boosts = (bp.editorial.boost_entities || []).filter((b) => b.length >= 3 && !isMuted(b) && !isGarbageInterestFragment(b));
   for (const sec of bp.sections) {
-    if (queries.length >= 5) break;
-    if (sec.slug === "podcast_pulse" || sec.slug === "local_news") continue;
+    if (queries.length >= 12) break;
+    if (
+      sec.slug === "podcast_pulse" ||
+      sec.slug === "local_news" ||
+      sec.slug === "outside_bubble" ||
+      sec.is_outside_bubble_section
+    ) {
+      continue;
+    }
     const dom = sec.source_domains[0] || "world_markets";
-    const beatHint = boosts.length > 0 ? boosts.slice(0, 2).join(" OR ") : sec.title;
-    const q = `${sec.title.replace(/&/g, "")} ${beatHint}`.replace(/\s+/g, " ").trim().slice(0, 110);
-    if (!isMuted(q)) {
-      queries.push({
-        query: q,
-        domain: dom,
-        label: sec.title,
-      });
-    }
+    if (coveredDomains.has(dom) || excludedDomains.has(dom)) continue;
+    const matchingRule = DOMAIN_RULES.find((r) => r.domain === dom);
+    const domainBoosts = matchingRule
+      ? boosts.filter((b) =>
+          matchingRule.keywords.some((kw) => keywordMatches(b.toLowerCase(), kw) || keywordMatches(kw, b.toLowerCase()))
+        )
+      : [];
+    const beatHint = domainBoosts.slice(0, 2).join(" ");
+    const q = (beatHint ? `${sec.title.replace(/&/g, "")} ${beatHint}` : sec.title.replace(/&/g, ""))
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 100);
+    coveredDomains.add(dom);
+    pushQuery({
+      query: q,
+      domain: dom,
+      label: sec.title,
+      type: "search",
+      interest_tag: sec.title,
+    });
   }
 
-  // 4. Role/field anchor query if we have room
-  if (queries.length < 5 && bp.profile.role && bp.profile.role !== "Builder & Lifelong Learner") {
-    const q = `${bp.profile.role} ${bp.profile.field}`.replace(/&/g, "").trim().slice(0, 100);
-    if (!isMuted(q)) {
-      queries.push({
-        query: q,
-        domain: bp.sections[0]?.source_domains[0] || "world_markets",
-        label: bp.profile.role,
-      });
-    }
-  }
-
-  return queries.slice(0, 5);
+  return queries.slice(0, 12);
 }

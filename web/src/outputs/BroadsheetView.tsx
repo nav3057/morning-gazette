@@ -9,6 +9,7 @@ import {
   type EditionSection,
   type EditorialMood,
   type EditorialTone,
+  type InferredSuggestion,
   type PoliticsBusinessBias,
   type SectionEmphasis,
   type TasteProfile,
@@ -99,6 +100,8 @@ interface BroadsheetViewProps {
     dwellMs: number
   ) => void;
   onSectionVisit?: (section: EditionSection) => void;
+  onAcceptSuggestion?: (suggestion: InferredSuggestion) => void | Promise<void>;
+  onRejectSuggestion?: (id: string) => void | Promise<void>;
 }
 
 const AUDIO_STYLE_LABELS: Record<AudioStyle, string> = {
@@ -107,6 +110,20 @@ const AUDIO_STYLE_LABELS: Record<AudioStyle, string> = {
   cozy_5m: "Cozy",
   none: "Executive",
 };
+
+function formatClockHHMM(iso?: string): string {
+  if (!iso) return "";
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return "";
+  const d = new Date(ts);
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+function isOutsideBubbleSection(sec: EditionSection): boolean {
+  return sec.slug === "outside_bubble" || Boolean(sec.is_outside_bubble_section);
+}
 
 function formatPoolFreshness(iso?: string): {
   builtLabel: string;
@@ -193,9 +210,23 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   onArticleRead,
   onArticleDwell,
   onSectionVisit,
+  onAcceptSuggestion,
+  onRejectSuggestion,
 }) => {
   const [screen, setScreen] = useState<BroadsheetScreen>({ view: "front" });
   const [visitedSectionSlugs, setVisitedSectionSlugs] = useState<string[]>([]);
+  const [largePrint, setLargePrint] = useState<boolean>(() => {
+    try {
+      return (
+        typeof window !== "undefined" &&
+        window.localStorage?.getItem("mg_large_print") === "true"
+      );
+    } catch {
+      return false;
+    }
+  });
+  const [acceptedSuggestionIds, setAcceptedSuggestionIds] = useState<string[]>([]);
+  const [dismissedSuggestionIds, setDismissedSuggestionIds] = useState<string[]>([]);
   const [twoSentenceDraft, setTwoSentenceDraft] = useState("");
   const [twoSentenceBusy, setTwoSentenceBusy] = useState(false);
   const [styleTone, setStyleTone] = useState<EditorialTone>(
@@ -261,7 +292,21 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   useEffect(() => {
     setVisitedSectionSlugs([]);
     setDeepDiveMap({});
+    setAcceptedSuggestionIds([]);
+    setDismissedSuggestionIds([]);
   }, [edition.compiled_at, edition.blueprint_hash, edition.reader_name, edition.demo_id]);
+
+  const handleToggleLargePrint = () => {
+    setLargePrint((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage?.setItem("mg_large_print", next ? "true" : "false");
+      } catch {
+        // ignore storage restrictions
+      }
+      return next;
+    });
+  };
 
   // Close Editorial Desk drawer on Escape key
   useEffect(() => {
@@ -302,10 +347,13 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
     () => (edition.sections || []).filter((s) => s.kind === "news"),
     [edition.sections]
   );
-  const lastNewsSlug = newsSectionsList[newsSectionsList.length - 1]?.slug || "";
-  const hasReachedEditionEnd = Boolean(
-    lastNewsSlug && visitedSectionSlugs.includes(lastNewsSlug)
+  const visitedNewsCount = useMemo(
+    () => newsSectionsList.filter((s) => visitedSectionSlugs.includes(s.slug)).length,
+    [newsSectionsList, visitedSectionSlugs]
   );
+  const hasReachedEditionEnd =
+    newsSectionsList.length > 0 &&
+    newsSectionsList.every((s) => visitedSectionSlugs.includes(s.slug));
 
   useEffect(() => {
     setInlineKeyInput(apiKey || "");
@@ -571,7 +619,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
   };
 
   return (
-    <div data-theme={theme}>
+    <div data-theme={theme} data-large-print={largePrint ? "true" : undefined}>
       <div className="no-print">
         <header className="topbar">
           <div className="topbar-inner">
@@ -612,6 +660,16 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 </button>
               )}
               <span className="nav-sep" aria-hidden="true" />
+              <button
+                type="button"
+                className={`btn btn-sm large-print-toggle ${largePrint ? "btn-dark" : "btn-ghost"}`}
+                aria-pressed={largePrint}
+                aria-label={largePrint ? "Disable Large Print mode" : "Enable Large Print mode"}
+                title="Toggle Large Print typography (1.22×)"
+                onClick={handleToggleLargePrint}
+              >
+                {largePrint ? "A+ Large" : "A / A+"}
+              </button>
               <button
                 type="button"
                 className="btn btn-sm btn-ghost"
@@ -694,22 +752,24 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
           {/* SCREEN 1: FRONT EDITORIAL MORNING SUMMARY */}
           {screen.view === "front" && (() => {
             const freshness = formatPoolFreshness(edition.pool_generated_at);
-            const builtTimeStr = edition.compiled_at
-              ? (() => {
-                  const d = new Date(edition.compiled_at);
-                  return Number.isNaN(d.getTime())
-                    ? ""
-                    : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-                })()
-              : "";
-            const honestDateDisplay = freshness ? freshness.mastheadDate : edition.date_display;
+            const compiledFreshness = formatPoolFreshness(edition.compiled_at);
+            const compiledHHMM = formatClockHHMM(edition.compiled_at);
+            const poolHHMM = formatClockHHMM(edition.pool_generated_at);
+            const honestDateDisplay =
+              compiledFreshness?.mastheadDate || freshness?.mastheadDate || edition.date_display;
             const aiBadgeLabel = edition.llm_enhanced
               ? `✨ AI-Edited · ${edition.llm_provider || (apiKey ? getProviderDisplayName(apiKey) : "AI")}${
                   edition.llm_model || verifiedModel ? ` (${edition.llm_model || verifiedModel})` : ""
-                }${builtTimeStr ? ` · Built ${builtTimeStr}` : ""}`
+                }`
               : edition.is_demo
                 ? "Sample Edition"
                 : "AI Key Required";
+            const provenanceParts = [
+              compiledHHMM ? `Edition compiled ${compiledHHMM}` : "",
+              poolHHMM ? `News wire updated ${poolHHMM}` : "",
+              `${totalEditionStories} stories (~${estReadMinutes} min)`,
+              "Curated English-language feeds",
+            ].filter(Boolean);
             return (
             <>
               <article className="paper-box">
@@ -729,12 +789,57 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                       ? ` · 🧠 Auto-Learning (${autoLearn.totalReads} ${autoLearn.totalReads === 1 ? "read" : "reads"})`
                       : ""}
                   </div>
-                  {freshness && (
+                  {provenanceParts.length > 0 && (
                     <div className="masthead-built-at" style={{ fontSize: "0.74rem", color: "var(--ink-soft)", marginTop: 4 }}>
-                      Edition built {freshness.builtLabel} · {totalEditionStories} stories (~{estReadMinutes} min) · Curated English-language feeds
+                      {provenanceParts.join(" · ")}
                     </div>
                   )}
                 </div>
+
+                {edition.weather && (
+                  <div className="front-weather-strip" aria-label="Local weather summary">
+                    <div className="front-weather-pills">
+                      <span className="front-weather-pill">
+                        <span aria-hidden="true">{edition.weather.icon || "☀"}</span>
+                        <strong>{edition.weather.location}</strong>
+                        <span>
+                          {edition.weather.current_temp}
+                          {edition.weather.unit_symbol} · {edition.weather.condition}
+                        </span>
+                        <span style={{ color: "var(--ink-soft)" }}>
+                          (H {edition.weather.high}° / L {edition.weather.low}°)
+                        </span>
+                      </span>
+                      {edition.secondary_weather && (
+                        <span className="front-weather-pill" style={{ color: "var(--ink-soft)" }}>
+                          <span aria-hidden="true">{edition.secondary_weather.icon || "☁"}</span>
+                          <span>
+                            {edition.secondary_weather.location}: {edition.secondary_weather.current_temp}
+                            {edition.secondary_weather.unit_symbol} · {edition.secondary_weather.condition}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ display: "inline-flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                      <span className="watchlist-provenance">
+                        Open-Meteo{compiledHHMM || poolHHMM ? ` · ${compiledHHMM || poolHHMM}` : ""}
+                      </span>
+                      <button
+                        type="button"
+                        className="link-quiet"
+                        onClick={() => setScreen({ view: "hub" })}
+                      >
+                        Forecast &amp; Markets →
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {edition.requested_language_notice && (
+                  <div className="mg-lang-notice" role="status">
+                    {edition.requested_language_notice}
+                  </div>
+                )}
 
                 {freshness?.isStale && (
                   <div
@@ -743,7 +848,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     style={{ marginBottom: 12 }}
                   >
                     <div>
-                      <strong>News Pool Is Stale:</strong> Last built {freshness.builtLabel} (
+                      <strong>News Wire Is Stale:</strong> News wire last updated {freshness.builtLabel} (
                       {Math.floor(freshness.ageHours)}h ago). Stories below reflect that snapshot
                       until the next scheduled pool refresh completes.
                     </div>
@@ -954,6 +1059,14 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 <div className="editorial-prose">
                   <h2 className="headline">{edition.editors_brief.headline}</h2>
                   {renderCitedBlock(edition.editors_brief.paragraphs || [])}
+                  {edition.coverage_receipt &&
+                    edition.coverage_receipt.quiet_interests.length > 0 && (
+                      <p className="mg-quiet-beats-line">
+                        <strong>Quiet beats today:</strong>{" "}
+                        {edition.coverage_receipt.quiet_interests.join(", ")} had no major fresh
+                        dispatches in the last 72 hours — kept tight rather than padded with filler.
+                      </p>
+                    )}
                 </div>
 
                 {onQuickBuildFromSentences && (
@@ -1101,18 +1214,25 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     <div className="front-headlines-grid">
                       {newsSections.slice(0, 4).map((sec) => {
                         const lead = sec.articles?.[0];
+                        const isOutside = isOutsideBubbleSection(sec);
                         return (
                           <button
                             key={sec.slug}
                             type="button"
-                            className="front-headline-card"
+                            className={`front-headline-card ${isOutside ? "is-outside-bubble" : ""}`}
                             onClick={() =>
                               lead
                                 ? setScreen({ view: "article", slug: sec.slug, index: lead.index })
                                 : setScreen({ view: "section", slug: sec.slug })
                             }
                           >
-                            <span className="front-headline-sec">{sec.title}</span>
+                            {isOutside ? (
+                              <span className="badge badge-bubble" style={{ marginBottom: 4 }}>
+                                OUTSIDE YOUR BUBBLE · ADJACENT PERSPECTIVE
+                              </span>
+                            ) : (
+                              <span className="front-headline-sec">{sec.title}</span>
+                            )}
                             <strong className="front-headline-title">
                               {lead?.box_headline || lead?.title || sec.editorial_headline}
                             </strong>
@@ -1227,7 +1347,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   </p>
                   <p style={{ margin: "0 0 10px 0", fontSize: "0.9rem", color: "var(--ink-soft)" }}>
                     <strong>{totalEditionStories} stories</strong> · ~{estReadMinutes} min read ·{" "}
-                    {visitedSectionSlugs.length} of {newsSectionsList.length} sections opened.
+                    {visitedNewsCount} of {newsSectionsList.length} sections opened.
                     Stored locally in this browser (no cross-device cloud sync).
                   </p>
                   <button
@@ -1260,24 +1380,52 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
               </div>
 
               <div className="info-strip">
-                {[edition.weather, edition.secondary_weather, ...(edition.extra_weather || [])]
-                  .filter((w): w is NonNullable<typeof w> => Boolean(w))
-                  .map((w, wIdx) => (
-                    <div key={`${w.location}-${wIdx}`} className="info-card">
-                      <div className="kicker">{w.location} · Weather</div>
-                      <strong>
-                        {w.current_temp}
-                        {w.unit_symbol} · {w.condition}
-                      </strong>
-                      <div>
-                        High {w.high}° / Low {w.low}°
-                        {typeof w.precip_pct === "number" ? ` · Precip ${w.precip_pct}%` : ""}
+                {(() => {
+                  const weatherTime = formatClockHHMM(
+                    edition.compiled_at || edition.pool_generated_at
+                  );
+                  return [edition.weather, edition.secondary_weather, ...(edition.extra_weather || [])]
+                    .filter((w): w is NonNullable<typeof w> => Boolean(w))
+                    .map((w, wIdx) => (
+                      <div key={`${w.location}-${wIdx}`} className="info-card">
+                        <div className="watchlist-card-head">
+                          <div className="kicker" style={{ margin: 0 }}>
+                            {w.location} · Weather
+                          </div>
+                          <span className="watchlist-provenance">
+                            Open-Meteo{weatherTime ? ` · ${weatherTime}` : ""}
+                          </span>
+                        </div>
+                        <strong>
+                          {w.current_temp}
+                          {w.unit_symbol} · {w.condition}
+                        </strong>
+                        <div>
+                          High {w.high}° / Low {w.low}°
+                          {typeof w.precip_pct === "number" ? ` · Precip ${w.precip_pct}%` : ""}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                {edition.stock_quotes.length > 0 && (
+                    ));
+                })()}
+                {edition.stock_quotes.length > 0 && (() => {
+                  const quotesSource =
+                    edition.quotes_source ||
+                    edition.coverage_receipt?.quotes_source ||
+                    "Yahoo Finance";
+                  const quotesTime = formatClockHHMM(
+                    edition.quotes_fetched_at ||
+                      edition.coverage_receipt?.quotes_fetched_at ||
+                      edition.compiled_at
+                  );
+                  return (
                   <div className="info-card">
-                    <div className="kicker">Watchlist</div>
+                    <div className="watchlist-card-head">
+                      <div className="kicker" style={{ margin: 0 }}>Watchlist</div>
+                      <span className="watchlist-provenance">
+                        {quotesSource}
+                        {quotesTime ? ` · ${quotesTime}` : ""}
+                      </span>
+                    </div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                       {edition.stock_quotes.map((q) => (
                         <a
@@ -1296,30 +1444,133 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                       ))}
                     </div>
                   </div>
-                )}
+                  );
+                })()}
               </div>
 
               <div className="grid-2x3">
-                {newsSections.map((sec) => (
+                {newsSections.map((sec) => {
+                  const isOutside = isOutsideBubbleSection(sec);
+                  return (
                   <button
                     key={sec.slug}
                     type="button"
-                    className="grid-card grid-card-clickable"
+                    className={`grid-card grid-card-clickable ${isOutside ? "grid-card-outside-bubble" : ""}`}
                     onClick={() => setScreen({ view: "section", slug: sec.slug })}
                   >
                     <div>
-                      <div className="kicker">{sec.articles.length} Stories</div>
+                      {isOutside ? (
+                        <div className="badge-row" style={{ marginBottom: 6 }}>
+                          <span className="badge badge-bubble">
+                            OUTSIDE YOUR BUBBLE · ADJACENT PERSPECTIVE
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="kicker">{sec.articles.length} Stories</div>
+                      )}
                       <h3 style={{ margin: "0 0 6px 0", fontSize: "1.12rem" }}>{sec.title}</h3>
                       <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--ink-soft)" }}>
                         {sec.hub_teaser}
                       </p>
                     </div>
                     <span className="kicker" style={{ margin: 0, textAlign: "right" }}>
-                      Read Section Editorial →
+                      {isOutside
+                        ? `Explore ${sec.articles.length} Adjacent Perspective →`
+                        : "Read Section Editorial →"}
                     </span>
                   </button>
-                ))}
+                  );
+                })}
               </div>
+
+              {edition.coverage_receipt && (
+                <section className="coverage-receipt-card" aria-label="Honest Coverage Receipt">
+                  <div className="badge-row" style={{ justifyContent: "space-between", marginBottom: 4 }}>
+                    <span className="kicker" style={{ margin: 0 }}>
+                      Coverage Receipt · Transparent Pressroom Ledger
+                    </span>
+                    <span style={{ color: "var(--ink-soft)", fontSize: "0.74rem" }}>
+                      Scanned {edition.coverage_receipt.pool_scanned_count.toLocaleString()} pool +{" "}
+                      {edition.coverage_receipt.live_fetched_count.toLocaleString()} live wire
+                      {edition.coverage_receipt.excluded_filtered_count > 0
+                        ? ` · Filtered ${edition.coverage_receipt.excluded_filtered_count.toLocaleString()} muted/duplicates`
+                        : ""}
+                    </span>
+                  </div>
+                  <div className="coverage-receipt-rows">
+                    {edition.coverage_receipt.covered_interests.length > 0 && (
+                      <div>
+                        <strong>Covered today:</strong>{" "}
+                        {edition.coverage_receipt.covered_interests.join(" · ")}
+                      </div>
+                    )}
+                    {edition.coverage_receipt.quiet_interests.length > 0 && (
+                      <div style={{ color: "var(--ink-soft)" }}>
+                        <strong>Quiet beats today (unpadded):</strong>{" "}
+                        {edition.coverage_receipt.quiet_interests.join(" · ")}
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {edition.suggestions &&
+                edition.suggestions.filter((s) => !dismissedSuggestionIds.includes(s.id)).length > 0 && (
+                  <section
+                    className="mg-suggestions-rail no-print"
+                    aria-label="Inferred Editor Suggestions"
+                  >
+                    <div className="kicker" style={{ margin: 0 }}>
+                      Editor&apos;s Suggestions · Optional Beats from Your Profile Intersections
+                    </div>
+                    <div className="mg-suggestions-grid">
+                      {edition.suggestions
+                        .filter((s) => !dismissedSuggestionIds.includes(s.id))
+                        .slice(0, 3)
+                        .map((s) => {
+                          const isAccepted = acceptedSuggestionIds.includes(s.id);
+                          return (
+                            <div key={s.id} className="mg-suggestion-card">
+                              <div>
+                                <h4 className="mg-suggestion-title">{s.title}</h4>
+                                <p className="mg-suggestion-reason">{s.reason}</p>
+                                <p className="mg-suggestion-pitch">{s.pitch}</p>
+                              </div>
+                              <div className="mg-suggestion-actions">
+                                <button
+                                  type="button"
+                                  className={`btn btn-sm ${isAccepted ? "btn-dark" : "btn-dark"}`}
+                                  disabled={isAccepted}
+                                  onClick={() => {
+                                    setAcceptedSuggestionIds((prev) =>
+                                      prev.includes(s.id) ? prev : [...prev, s.id]
+                                    );
+                                    void onAcceptSuggestion?.(s);
+                                  }}
+                                >
+                                  {isAccepted ? "✓ Added to Beats" : "✓ Add"}
+                                </button>
+                                {!isAccepted && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm"
+                                    onClick={() => {
+                                      setDismissedSuggestionIds((prev) =>
+                                        prev.includes(s.id) ? prev : [...prev, s.id]
+                                      );
+                                      void onRejectSuggestion?.(s.id);
+                                    }}
+                                  >
+                                    ✗ Dismiss
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </section>
+                )}
             </section>
           )}
 
@@ -1335,9 +1586,15 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   ← Sections Hub
                 </button>
                 <span className="kicker" style={{ margin: 0 }}>
-                  {currentSection.slug === "podcast_pulse"
-                    ? "🎙 Podcast Pulse · One-Pager Digest"
-                    : `Page 3 · ${currentSection.title} Editorial`}
+                  {currentSection.slug === "podcast_pulse" ? (
+                    "🎙 Podcast Pulse · One-Pager Digest"
+                  ) : isOutsideBubbleSection(currentSection) ? (
+                    <span className="badge badge-bubble">
+                      OUTSIDE YOUR BUBBLE · ADJACENT PERSPECTIVE
+                    </span>
+                  ) : (
+                    `Page 3 · ${currentSection.title} Editorial`
+                  )}
                 </span>
                 <button
                   type="button"
@@ -1350,7 +1607,11 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 </button>
               </div>
 
-              <div className="editorial-prose">
+              <div
+                className={`editorial-prose ${
+                  isOutsideBubbleSection(currentSection) ? "outside-bubble-editorial-callout" : ""
+                }`}
+              >
                 <h2 className="headline" style={{ marginTop: 12 }}>
                   {currentSection.editorial_headline}
                 </h2>
@@ -1523,7 +1784,13 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   ← Section Editorial
                 </button>
                 <span className="kicker" style={{ margin: 0 }}>
-                  Page 4 · {currentSection.title} ({currentSection.articles.length} Stories)
+                  {isOutsideBubbleSection(currentSection) ? (
+                    <span className="badge badge-bubble">
+                      OUTSIDE YOUR BUBBLE · ADJACENT PERSPECTIVE
+                    </span>
+                  ) : (
+                    `Page 4 · ${currentSection.title} (${currentSection.articles.length} Stories)`
+                  )}
                 </span>
                 <button
                   type="button"
@@ -1649,8 +1916,10 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
               </div>
 
               <div className="badge-row" style={{ marginTop: 10 }}>
-                {currentArticle.is_outside_bubble && (
-                  <span className="badge badge-bubble">OUTSIDE YOUR BUBBLE</span>
+                {(currentArticle.is_outside_bubble || isOutsideBubbleSection(currentSection)) && (
+                  <span className="badge badge-bubble">
+                    OUTSIDE YOUR BUBBLE · ADJACENT PERSPECTIVE
+                  </span>
                 )}
                 {currentArticle.content_type === "podcast_brief" && (
                   <span className="badge badge-podcast">PODCAST BRIEF</span>

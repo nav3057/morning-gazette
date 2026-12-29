@@ -1,14 +1,18 @@
 /**
- * Stateless House-Trial AI Proxy for The Morning Gazette (Cloudflare Worker).
+ * Stateless House-Trial AI Proxy + Live Persona News & Quotes Worker for The Morning Gazette.
  *
  * - Keeps GEMINI_API_KEY strictly server-side (Cloudflare Worker Secret).
- * - Enforces 3 free AI paper builds per anonymous user (30-day window, max 4 LLM
+ * - Enforces 3 free AI paper builds per anonymous user (30-day window, max 4–6 LLM
  *   calls per X-MG-Build-Id so a paper never cuts off halfway) and a hard global
  *   cap of 200 calls/day across all visitors.
- * - Returns HTTP 429 `{ code: "HOUSE_LIMIT_REACHED", scope: "user" | "global" }`
- *   when capped so the PWA smoothly prompts the reader to paste their own free
- *   Gemini/Groq/OpenRouter key (or continue in Local Key-Free Mode).
+ * - `/v1/fetch-news`: Up to 12 targeted `geo` (Google News Geo RSS + curated local outlets)
+ *   and `search` (Google News `when:2d` + Bing News RSS rich-snippet enrichment) queries
+ *   with strict 72h freshness enforcement, deduping, and 25-min KV caching (`nc:<sha256>`).
+ * - `/v1/quotes`: Yahoo Finance live quotes with 10-min per-symbol KV caching (`nc:<sha256>`),
+ *   returning `{ quotes, source: "Yahoo Finance", fetched_at }`.
  */
+
+import { lookupLocalOutlets } from "./localOutlets";
 
 export interface Env {
   GEMINI_API_KEY: string;
@@ -21,14 +25,54 @@ export interface Env {
 }
 
 const MODELS = [
+  "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite-preview",
   "gemini-3.1-flash-lite",
-  "gemini-2.5-flash-lite",
-  "gemini-2.5-flash",
+  "gemini-3-flash-preview",
 ];
+
+const NEWS_CACHE_TTL_SECONDS = 1500; // 25 minutes
+const QUOTE_CACHE_TTL_SECONDS = 600; // 10 minutes
+const MAX_NEWS_QUERIES = 12;
+const MAX_ARTICLE_AGE_MS = 72 * 3_600_000; // Strict 72-hour freshness cap
+const MAX_FUTURE_SKEW_MS = 3_600_000; // Reject > now + 1 hour
 
 interface UserQuotaRecord {
   builds: Record<string, number>;
+}
+
+interface FetchNewsQueryInput {
+  query?: string;
+  domain?: string;
+  label?: string;
+  type?: "search" | "geo";
+  city?: string;
+  interest_tag?: string;
+}
+
+interface LiveNewsItem {
+  id: string;
+  title: string;
+  source: string;
+  url: string;
+  domain: string;
+  topic_key: string;
+  tier: "tier_1_primary" | "tier_2_trade" | "tier_3_wire";
+  full_text_allowed: boolean;
+  content_type: "article";
+  published_at: string;
+  snippet: string;
+  snippet_quality: "rich" | "headline_only";
+  query_label?: string;
+  interest_tag?: string;
+  geo_tag?: string;
+}
+
+interface CachedQuoteEntry {
+  price: string;
+  change_pct: string;
+  is_up: boolean;
+  fetched_at: string;
 }
 
 function corsHeaders(origin: string, allowedCsv: string): Record<string, string> {
@@ -44,7 +88,7 @@ function corsHeaders(origin: string, allowedCsv: string): Record<string, string>
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, X-MG-Client-Id, X-MG-Build-Id",
-    "Vary": "Origin",
+    Vary: "Origin",
   };
 }
 
@@ -88,24 +132,65 @@ async function callUpstreamGemini(
   return resp;
 }
 
+function decodeHtmlNamedEntities(text: string): string {
+  return text
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&mdash;/gi, "—")
+    .replace(/&ndash;/gi, "–")
+    .replace(/&hellip;/gi, "...")
+    .replace(/&rsquo;|&lsquo;|&#8217;|&#8216;|&#x2019;|&#x2018;/gi, "'")
+    .replace(/&rdquo;|&ldquo;|&#8220;|&#8221;|&#x201c;|&#x201d;/gi, '"')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) && code >= 32 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
+    })
+    .replace(/&#(\d+);/g, (_m, dec) => {
+      const code = Number(dec);
+      return Number.isFinite(code) && code >= 32 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
+    })
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&");
+}
+
 function decodeXmlEntities(s: string): string {
-  return (s || "")
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n)))
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  if (!s) return "";
+  // Unwrap CDATA, decode XML entities (including double-encoded HTML inside RSS descriptions), strip tags
+  const unwrapped = s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
+  const firstPass = decodeHtmlNamedEntities(unwrapped);
+  const noScriptsOrLists = firstPass
+    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]+>/g, " ");
+  return decodeHtmlNamedEntities(noScriptsOrLists).replace(/\s+/g, " ").trim();
+}
+
+function extractRawXmlTag(block: string, tag: string): string {
+  const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i");
+  const m = block.match(re);
+  return m ? m[1] : "";
 }
 
 function extractXmlTag(block: string, tag: string): string {
-  const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i");
-  const m = block.match(re);
-  return m ? decodeXmlEntities(m[1]) : "";
+  return decodeXmlEntities(extractRawXmlTag(block, tag));
+}
+
+function extractLinkFromBlock(block: string): string {
+  // Standard RSS <link>https://...</link>
+  const rssLink = extractXmlTag(block, "link");
+  if (rssLink && /^https?:\/\//i.test(rssLink)) return rssLink;
+
+  // Atom <link rel="alternate" href="https://..."/> or <link href="https://..."/>
+  const altMatch = block.match(/<link\b[^>]*rel=["']alternate["'][^>]*href=["']([^"']+)["'][^>]*\/?>/i)
+    || block.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*rel=["']alternate["'][^>]*\/?>/i)
+    || block.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*\/?>/i);
+  if (altMatch) return decodeHtmlNamedEntities(altMatch[1]).trim();
+
+  // Fallback to <guid isPermaLink="true"> or http guid
+  const guid = extractXmlTag(block, "guid");
+  if (guid && /^https?:\/\//i.test(guid)) return guid;
+  return rssLink;
 }
 
 function unwrapRedirectUrl(rawUrl: string): string {
@@ -123,70 +208,195 @@ function unwrapRedirectUrl(rawUrl: string): string {
   }
 }
 
-interface LiveNewsItem {
-  id: string;
-  title: string;
-  source: string;
-  url: string;
-  domain: string;
-  topic_key: string;
-  tier: "tier_1_primary" | "tier_2_trade" | "tier_3_wire";
-  full_text_allowed: boolean;
-  content_type: "article";
-  published_at: string;
-  snippet: string;
-  query_label?: string;
+function isGoogleNewsRedirectUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === "news.google.com" || host.endsWith(".news.google.com");
+  } catch {
+    return false;
+  }
+}
+
+function normalizeUrlForDedup(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    parsed.hash = "";
+    const dropParams = [
+      "utm_source",
+      "utm_medium",
+      "utm_campaign",
+      "utm_term",
+      "utm_content",
+      "fbclid",
+      "gclid",
+      "mc_cid",
+      "mc_eid",
+      "oc",
+      "ref",
+      "rss",
+      "src",
+    ];
+    for (const p of dropParams) parsed.searchParams.delete(p);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    const path = parsed.pathname.replace(/\/+$/, "") || "/";
+    const qs = parsed.searchParams.toString();
+    return `${host}${path}${qs ? `?${qs}` : ""}`;
+  } catch {
+    return (rawUrl || "").trim().toLowerCase();
+  }
+}
+
+function normalizeTitleForDedup(title: string): string {
+  return (title || "")
+    .toLowerCase()
+    .replace(/['’"`]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
 const LIVE_JUNK_RE =
-  /\b(?:daily\s+deal|guitar\s+lessons|mukbang|promo\s+code|coupon\s+code|horoscope|astrology|wordle\s+hint|crossword|gift\s+guide|happy\s+holidays|merry\s+christmas|obituary|obituaries|donate\s+to\s+streetsblog)\b|\breplay\s*:/i;
+  /\b(?:daily\s+deal|guitar\s+lessons|mukbang|promo\s+code|coupon\s+code|horoscope|astrology|wordle\s+hint|connections\s+hint|strands\s+hint|crossword\s+answers?|sunday\s+puzzle|gift\s+guide|happy\s+holidays|merry\s+christmas|obituary|obituaries|donate\s+to\s+streetsblog|winning\s+lottery\s+numbers|powerball\s+numbers|mega\s+millions\s+numbers|sponsored\s+content|advertorial|betting\s+sites?|betting\s+guide|best\s+betting|best\s+bets|sportsbook|parlay\s+picks|odds\s+and\s+picks|prediction,?\s+pick,?\s+odds|odds,?\s+spread|top\s+\d+\s+best\s+real\s+estate|real\s+estate\s+agents?\s+in|cbse\s+class|board\s+exam\s+date\s+sheet|sports\s+calendar|tv\s+schedule)\b|\breplay\s*:|^\s*(?:steam\s+down|latest\s+polls)\b|^\s*archive\s*:/i;
+
+const PROMO_SNIPPET_PATTERNS: readonly RegExp[] = [
+  /(?:^|\s)the\s+post\s+[^.!?]{2,120}\s+appeared\s+first\s+on\s+[^.!?]+[.!?]?/gi,
+  /(?:^|\s)subscribe\s+to\s+(?:our|the)\s+[^.!?]{0,60}newsletter[^.!?]*[.!?]?/gi,
+  /(?:^|\s)sign\s+up\s+for\s+(?:our|the)\s+[^.!?]{0,60}newsletter[^.!?]*[.!?]?/gi,
+  /(?:^|\s)follow\s+us\s+on\s+google\s+news[^.!?]*[.!?]?/gi,
+  /(?:^|\s)support\s+(?:local|independent)\s+journalism[^.!?]*[.!?]?/gi,
+  /(?:^|\s)become\s+a\s+(?:member|subscriber)\s+to\s+(?:read|continue)[^.!?]*[.!?]?/gi,
+  /(?:^|\s)get\s+the\s+latest\s+[^.!?]{3,60}\s+delivered\s+to\s+your\s+inbox[^.!?]*[.!?]?/gi,
+  /(?:^|\s)(?:continue\s+reading|read\s+more\s+at)\b[^.!?]*[.!?]?/gi,
+];
+
+function stripPromoBoilerplate(snippet: string): string {
+  let out = snippet || "";
+  for (const re of PROMO_SNIPPET_PATTERNS) {
+    out = out.replace(re, " ");
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+
+function isPredominantlyLatinEnglish(text: string): boolean {
+  const letters = text.match(/\p{L}/gu) || [];
+  if (letters.length === 0) return false;
+  const latin = text.match(/[A-Za-z\u00C0-\u024F]/g) || [];
+  return latin.length / letters.length >= 0.65;
+}
+
+function tokenizeWords(text: string): string[] {
+  return (text || "").toLowerCase().match(/[a-z0-9\u00c0-\u024f]{2,}/g) || [];
+}
+
+/**
+ * Classify snippet richness: "rich" iff the snippet adds >= 12 unique words beyond the title.
+ */
+function classifySnippetQuality(title: string, snippet: string): "rich" | "headline_only" {
+  const cleanSnippet = (snippet || "").trim();
+  const cleanTitle = (title || "").trim();
+  if (!cleanSnippet || cleanSnippet.toLowerCase() === cleanTitle.toLowerCase()) {
+    return "headline_only";
+  }
+  const titleWords = new Set(tokenizeWords(cleanTitle));
+  const extraUnique = new Set<string>();
+  for (const w of tokenizeWords(cleanSnippet)) {
+    if (!titleWords.has(w)) {
+      extraUnique.add(w);
+    }
+  }
+  return extraUnique.size >= 12 ? "rich" : "headline_only";
+}
 
 const QUERY_STOPWORDS = new Set([
-  "the", "and", "for", "with", "from", "news", "local", "city", "latest", "today", "update", "updates",
+  "the", "and", "for", "with", "from", "news", "local", "city", "latest", "today", "update", "updates", "when",
 ]);
 
 function extractQueryTerms(query: string): string[] {
-  return Array.from(
-    new Set(
-      (query || "")
-        .toLowerCase()
-        .replace(/\b(?:or|and|not)\b/g, " ")
-        .match(/[a-z0-9\u00c0-\u024f]{3,}/g) || []
-    )
+  const cleaned = (query || "")
+    .toLowerCase()
+    .replace(/\b(?:when|site|intitle|inurl):\S+/g, " ")
+    .replace(/\b(?:or|and|not)\b/g, " ");
+  const longTerms = Array.from(
+    new Set(cleaned.match(/[a-z0-9\u00c0-\u024f]{3,}/g) || [])
   ).filter((w) => !QUERY_STOPWORDS.has(w));
+  if (longTerms.length > 0) return longTerms;
+  return Array.from(new Set(cleaned.match(/[a-z0-9]{2,}/g) || [])).filter(
+    (w) => !QUERY_STOPWORDS.has(w)
+  );
 }
 
-function parseRssItems(
-  xml: string,
-  domain: string,
-  queryLabel: string,
-  maxItems: number,
-  queryTerms: string[] = []
-): LiveNewsItem[] {
-  const nowMs = Date.now();
-  const maxAgeMs = 72 * 3_600_000;
-  const out: LiveNewsItem[] = [];
-  const itemMatches = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
-  for (let i = 0; i < itemMatches.length && out.length < maxItems; i += 1) {
-    const blk = itemMatches[i];
+function compileQueryTermRegex(term: string): RegExp {
+  const escaped = escapeRegExp(term);
+  // Strict full word boundary for short terms/acronyms (<= 4 chars) to avoid substring false positives
+  // (e.g. "ipl" in "multiple", "ald" in "herald", "ai" in "said"); left word boundary for longer words.
+  return term.length <= 4
+    ? new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, "i")
+    : new RegExp(`(?:^|[^a-z0-9])${escaped}`, "i");
+}
+
+function stripTrailingPublisher(title: string, source: string): string {
+  const t = title.trim();
+  if (!source) return t;
+  const escaped = escapeRegExp(source);
+  const stripped = t.replace(new RegExp(`\\s[-–—|]\\s*${escaped}\\s*$`, "i"), "").trim();
+  return stripped.length >= 12 ? stripped : t;
+}
+
+interface ParseRssOptions {
+  domain: string;
+  queryLabel: string;
+  interestTag?: string;
+  geoTag?: string;
+  maxItems: number;
+  queryTerms?: string[];
+  fallbackSource?: string;
+  defaultTier?: "tier_1_primary" | "tier_2_trade" | "tier_3_wire";
+}
+
+function parseRssItems(xml: string, opts: ParseRssOptions): LiveNewsItem[] {
+  const nowMs = Date.now();
+  const out: LiveNewsItem[] = [];
+  const rssItems = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
+  const atomEntries = rssItems.length === 0 ? xml.match(/<entry\b[\s\S]*?<\/entry>/gi) || [] : [];
+  const blocks = rssItems.length > 0 ? rssItems : atomEntries;
+  const queryMatchers = (opts.queryTerms || []).map(compileQueryTermRegex);
+  const seenUrlKeys = new Set<string>();
+  const seenTitleKeys = new Set<string>();
+
+  for (let i = 0; i < blocks.length && out.length < opts.maxItems; i += 1) {
+    const blk = blocks[i];
     let title = extractXmlTag(blk, "title");
-    const rawLink = extractXmlTag(blk, "link");
+    const rawLink = extractLinkFromBlock(blk);
     const url = unwrapRedirectUrl(rawLink);
-    let source = extractXmlTag(blk, "News:Source") || extractXmlTag(blk, "source");
-    const pubRaw = extractXmlTag(blk, "pubDate");
-    const snippet = extractXmlTag(blk, "description").slice(0, 420);
+    let source =
+      extractXmlTag(blk, "News:Source") ||
+      extractXmlTag(blk, "source") ||
+      opts.fallbackSource ||
+      "";
+    const pubRaw =
+      extractXmlTag(blk, "pubDate") ||
+      extractXmlTag(blk, "published") ||
+      extractXmlTag(blk, "updated") ||
+      extractXmlTag(blk, "dc:date");
 
     if (!title || !url || !/^https?:\/\//i.test(url)) continue;
-    // Strip trailing " - Source Name" from Google News titles if source wasn't parsed
+    if (!isPredominantlyLatinEnglish(title)) continue;
+
+    // Extract publisher from trailing " - Source Name" if missing, and strip duplicate suffix from title
     if (!source && title.includes(" - ")) {
       const idx = title.lastIndexOf(" - ");
       const tail = title.slice(idx + 3).trim();
-      if (tail.length >= 2 && tail.length <= 45) {
+      if (tail.length >= 2 && tail.length <= 48) {
         source = tail;
         title = title.slice(0, idx).trim();
       }
+    } else if (source) {
+      title = stripTrailingPublisher(title, source);
     }
+
     if (!source) {
       try {
         source = new URL(url).hostname.replace(/^www\./, "");
@@ -194,50 +404,149 @@ function parseRssItems(
         source = "Live News";
       }
     }
+
+    const rawDesc =
+      extractRawXmlTag(blk, "description") ||
+      extractRawXmlTag(blk, "summary") ||
+      extractRawXmlTag(blk, "content:encoded") ||
+      extractRawXmlTag(blk, "content");
+
+    // Google News RSS descriptions only echo <a href="news.google.com/...">Title</a> Source (or <ol> link lists)
+    const isGoogleAggStub =
+      isGoogleNewsRedirectUrl(url) &&
+      /(?:news\.google\.com\/rss\/articles|<ol>)/i.test(decodeHtmlNamedEntities(rawDesc));
+
+    let snippet = isGoogleAggStub
+      ? ""
+      : stripPromoBoilerplate(decodeXmlEntities(rawDesc)).slice(0, 480);
+
+    // Avoid echoing "Title - Source" as snippet
+    if (snippet && normalizeTitleForDedup(snippet) === normalizeTitleForDedup(title)) {
+      snippet = "";
+    }
+
     if (LIVE_JUNK_RE.test(`${title} ${snippet}`)) continue;
-    // Prevent Bing/Google fallback-to-top-news pollution: require at least 1 query term match
-    if (queryTerms.length > 0) {
-      const hay = `${title} ${snippet}`.toLowerCase();
-      if (!queryTerms.some((t) => hay.includes(t))) continue;
+
+    // Prevent Bing/Google fallback-to-top-news pollution on search queries (word-boundary matched)
+    if (queryMatchers.length > 0) {
+      const hay = `${title} ${snippet}`;
+      if (!queryMatchers.some((re) => re.test(hay))) continue;
     }
 
     const pubMs = pubRaw ? Date.parse(pubRaw) : NaN;
     if (Number.isNaN(pubMs)) continue;
-    if (pubMs > nowMs + 3_600_000) continue; // Reject future-dated
-    if (nowMs - pubMs > maxAgeMs) continue; // Strict 72h cap
+    if (pubMs > nowMs + MAX_FUTURE_SKEW_MS) continue; // Reject future-dated (> now + 1h)
+    if (nowMs - pubMs > MAX_ARTICLE_AGE_MS) continue; // Strict 72h age cap
 
+    const urlKey = normalizeUrlForDedup(url);
+    const titleKey = normalizeTitleForDedup(title);
+    if (!titleKey || seenUrlKeys.has(urlKey) || seenTitleKeys.has(titleKey)) continue;
+    seenUrlKeys.add(urlKey);
+    seenTitleKeys.add(titleKey);
+
+    const finalSnippet = snippet || title;
+    const snippetQuality = isGoogleAggStub ? "headline_only" : classifySnippetQuality(title, finalSnippet);
     const publishedIso = new Date(pubMs).toISOString();
-    out.push({
-      id: `live_${domain}_${i}_${Math.abs(pubMs).toString(36)}`,
+
+    const item: LiveNewsItem = {
+      id: `live_${opts.domain}_${i}_${Math.abs(pubMs).toString(36)}`,
       title,
       source,
       url,
-      domain,
-      topic_key: `live_${domain}`,
-      tier: "tier_2_trade",
+      domain: opts.domain,
+      topic_key: `live_${opts.domain}`,
+      tier: opts.defaultTier || "tier_2_trade",
       full_text_allowed: true,
       content_type: "article",
       published_at: publishedIso,
-      snippet: snippet || title,
-      query_label: queryLabel,
-    });
+      snippet: finalSnippet,
+      snippet_quality: snippetQuality,
+      query_label: opts.queryLabel,
+      ...(opts.interestTag ? { interest_tag: opts.interestTag } : {}),
+      ...(opts.geoTag ? { geo_tag: opts.geoTag } : {}),
+    };
+    out.push(item);
   }
   return out;
+}
+
+/**
+ * Deduplicate items by normalized URL and normalized title.
+ * When a duplicate arrives with a richer snippet (or direct non-Google URL), upgrade the existing entry in place.
+ */
+function mergeAndDedupeItems(lists: LiveNewsItem[][], maxItems?: number): LiveNewsItem[] {
+  const merged: LiveNewsItem[] = [];
+  const byUrl = new Map<string, number>();
+  const byTitle = new Map<string, number>();
+
+  for (const list of lists) {
+    for (const item of list) {
+      const urlKey = normalizeUrlForDedup(item.url);
+      const titleKey = normalizeTitleForDedup(item.title);
+      if (!titleKey) continue;
+
+      const existingIdx = byUrl.has(urlKey)
+        ? byUrl.get(urlKey)!
+        : byTitle.has(titleKey)
+          ? byTitle.get(titleKey)!
+          : -1;
+
+      if (existingIdx !== -1) {
+        const prev = merged[existingIdx];
+        // Upgrade headline_only -> rich, or Google News redirect -> direct publisher URL
+        const shouldUpgradeSnippet =
+          prev.snippet_quality !== "rich" && item.snippet_quality === "rich";
+        const shouldUpgradeUrl =
+          isGoogleNewsRedirectUrl(prev.url) && !isGoogleNewsRedirectUrl(item.url);
+        if (shouldUpgradeSnippet || shouldUpgradeUrl) {
+          merged[existingIdx] = {
+            ...prev,
+            ...(shouldUpgradeSnippet
+              ? { snippet: item.snippet, snippet_quality: item.snippet_quality }
+              : {}),
+            ...(shouldUpgradeUrl ? { url: item.url, source: item.source } : {}),
+            geo_tag: prev.geo_tag || item.geo_tag,
+            interest_tag: prev.interest_tag || item.interest_tag,
+          };
+          byUrl.set(normalizeUrlForDedup(merged[existingIdx].url), existingIdx);
+        } else if (!prev.geo_tag && item.geo_tag) {
+          merged[existingIdx] = { ...prev, geo_tag: item.geo_tag };
+        }
+        continue;
+      }
+
+      const idx = merged.length;
+      merged.push(item);
+      byUrl.set(urlKey, idx);
+      byTitle.set(titleKey, idx);
+    }
+  }
+
+  // Prioritize rich-snippet items first, then fresher published_at
+  merged.sort((a, b) => {
+    const aRich = a.snippet_quality === "rich" ? 1 : 0;
+    const bRich = b.snippet_quality === "rich" ? 1 : 0;
+    if (aRich !== bRich) return bRich - aRich;
+    return Date.parse(b.published_at) - Date.parse(a.published_at);
+  });
+
+  return typeof maxItems === "number" ? merged.slice(0, maxItems) : merged;
 }
 
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-async function fetchRssWithTimeout(rssUrl: string, timeoutMs = 5500): Promise<string> {
+async function fetchRssWithTimeout(rssUrl: string, timeoutMs = 4800): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const resp = await fetch(rssUrl, {
       signal: controller.signal,
+      redirect: "follow",
       headers: {
         "User-Agent": BROWSER_UA,
         "Accept-Language": "en-US,en;q=0.9",
-        Accept: "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+        Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
       },
     });
     if (!resp.ok) return "";
@@ -249,47 +558,301 @@ async function fetchRssWithTimeout(rssUrl: string, timeoutMs = 5500): Promise<st
   }
 }
 
-async function fetchLiveNewsForQuery(
+async function safeKvGet(kv: KVNamespace | undefined, key: string): Promise<string | null> {
+  if (!kv) return null;
+  try {
+    return await kv.get(key);
+  } catch {
+    return null;
+  }
+}
+
+function scheduleKvPut(
+  kv: KVNamespace | undefined,
+  key: string,
+  value: string,
+  expirationTtl: number,
+  ctx?: ExecutionContext
+): void {
+  if (!kv) return;
+  const p = kv.put(key, value, { expirationTtl }).catch(() => {
+    // Gracefully degrade if KV write quota is reached
+  });
+  if (ctx && typeof ctx.waitUntil === "function") {
+    ctx.waitUntil(p);
+  }
+}
+
+function rehydrateCachedNewsItems(
+  cached: LiveNewsItem[],
+  domain: string,
+  queryLabel: string,
+  interestTag: string,
+  geoTag?: string
+): LiveNewsItem[] {
+  const nowMs = Date.now();
+  const out: LiveNewsItem[] = [];
+  for (const item of cached) {
+    const pubMs = Date.parse(item.published_at);
+    if (Number.isNaN(pubMs)) continue;
+    if (pubMs > nowMs + MAX_FUTURE_SKEW_MS) continue;
+    if (nowMs - pubMs > MAX_ARTICLE_AGE_MS) continue;
+    out.push({
+      ...item,
+      domain,
+      topic_key: `live_${domain}`,
+      query_label: queryLabel,
+      interest_tag: interestTag,
+      ...(geoTag ? { geo_tag: geoTag } : {}),
+    });
+  }
+  return out;
+}
+
+async function fetchLiveGeoNews(
+  city: string,
+  label: string,
+  interestTag: string,
+  maxItems: number,
+  env: Env,
+  ctx?: ExecutionContext
+): Promise<{ items: LiveNewsItem[]; cacheHit: boolean }> {
+  const cleanCity = city.trim().slice(0, 100);
+  if (!cleanCity) return { items: [], cacheHit: false };
+
+  const domain = "local_news";
+  const cacheHash = await sha256Hex(`v4|geo|${cleanCity.toLowerCase()}|${maxItems}`);
+  const cacheKey = `nc:${cacheHash}`;
+
+  const cachedRaw = await safeKvGet(env.MG_QUOTA, cacheKey);
+  if (cachedRaw) {
+    try {
+      const parsed = JSON.parse(cachedRaw) as LiveNewsItem[];
+      if (Array.isArray(parsed)) {
+        return {
+          items: rehydrateCachedNewsItems(parsed, domain, label, interestTag, cleanCity),
+          cacheHit: true,
+        };
+      }
+    } catch {
+      // Ignore corrupt cache entry and refetch
+    }
+  }
+
+  const gnewsGeoUrl = `https://news.google.com/rss/headlines/section/geo/${encodeURIComponent(
+    cleanCity
+  )}?hl=en-US&gl=US&ceid=US:en`;
+  const localFeeds = lookupLocalOutlets(cleanCity, 3);
+
+  const [geoXml, ...outletXmls] = await Promise.all([
+    fetchRssWithTimeout(gnewsGeoUrl, 4800),
+    ...localFeeds.map((f) => fetchRssWithTimeout(f.url, 4200)),
+  ]);
+
+  const parsedBatches: LiveNewsItem[][] = [];
+
+  // Parse curated local outlet feeds first (direct publisher URLs + rich summaries)
+  const perOutletCap = Math.max(3, Math.ceil(maxItems / 2));
+  for (let i = 0; i < localFeeds.length; i += 1) {
+    const xml = outletXmls[i];
+    if (!xml) continue;
+    const feed = localFeeds[i];
+    const tier =
+      feed.kind === "npr" || feed.kind === "nonprofit" || feed.kind === "newspaper" || feed.kind === "public"
+        ? "tier_1_primary"
+        : "tier_2_trade";
+    parsedBatches.push(
+      parseRssItems(xml, {
+        domain,
+        queryLabel: label,
+        interestTag,
+        geoTag: cleanCity,
+        maxItems: perOutletCap,
+        fallbackSource: feed.name,
+        defaultTier: tier,
+      })
+    );
+  }
+
+  // Parse Google News Geo RSS
+  if (geoXml) {
+    parsedBatches.push(
+      parseRssItems(geoXml, {
+        domain,
+        queryLabel: label,
+        interestTag,
+        geoTag: cleanCity,
+        maxItems: Math.max(maxItems, 8),
+        defaultTier: "tier_2_trade",
+      })
+    );
+  }
+
+  let items = mergeAndDedupeItems(parsedBatches, maxItems);
+
+  // Fallback for unlisted towns if Google News Geo returned fewer than 3 fresh items
+  if (items.length < 3) {
+    const fallbackGUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(
+      `"${cleanCity}" local news when:2d`
+    )}&hl=en-US&gl=US&ceid=US:en`;
+    const fallbackBUrl = `https://www.bing.com/news/search?q=${encodeURIComponent(
+      `${cleanCity} local news`
+    )}&format=rss&qft=interval%3d%227%22&mkt=en-US&setlang=en-US`;
+    const [fgXml, fbXml] = await Promise.all([
+      fetchRssWithTimeout(fallbackGUrl, 4000),
+      fetchRssWithTimeout(fallbackBUrl, 4000),
+    ]);
+    const extra: LiveNewsItem[][] = [items];
+    const cityTerms = extractQueryTerms(cleanCity);
+    if (fbXml) {
+      extra.push(
+        parseRssItems(fbXml, {
+          domain,
+          queryLabel: label,
+          interestTag,
+          geoTag: cleanCity,
+          maxItems,
+          queryTerms: cityTerms,
+        })
+      );
+    }
+    if (fgXml) {
+      extra.push(
+        parseRssItems(fgXml, {
+          domain,
+          queryLabel: label,
+          interestTag,
+          geoTag: cleanCity,
+          maxItems,
+          queryTerms: cityTerms,
+        })
+      );
+    }
+    items = mergeAndDedupeItems(extra, maxItems);
+  }
+
+  if (items.length > 0) {
+    scheduleKvPut(env.MG_QUOTA, cacheKey, JSON.stringify(items), NEWS_CACHE_TTL_SECONDS, ctx);
+  }
+  return { items, cacheHit: false };
+}
+
+async function fetchLiveSearchNews(
   query: string,
   domain: string,
   label: string,
-  maxItems: number
-): Promise<LiveNewsItem[]> {
+  interestTag: string,
+  maxItems: number,
+  env: Env,
+  ctx?: ExecutionContext
+): Promise<{ items: LiveNewsItem[]; cacheHit: boolean }> {
   const cleanQ = query.trim().slice(0, 140);
-  if (!cleanQ) return [];
-  const qTerms = extractQueryTerms(cleanQ);
-  // Primary: Google News RSS (fast, clean XML, fresh 3-day window for any city or niche beat)
-  const gnewsUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(
-    `${cleanQ} when:3d`
-  )}&hl=en-US&gl=US&ceid=US:en`;
-  const gXml = await fetchRssWithTimeout(gnewsUrl, 5500);
-  let items = gXml ? parseRssItems(gXml, domain, label, maxItems, qTerms) : [];
+  if (!cleanQ) return { items: [], cacheHit: false };
 
-  // Fallback: Bing News RSS if Google News returned fewer than 3 items
-  if (items.length < 3) {
-    const bingUrl = `https://www.bing.com/news/search?q=${encodeURIComponent(
-      cleanQ
-    )}&format=rss&qft=interval%3d%227%22`;
-    const bingXml = await fetchRssWithTimeout(bingUrl, 4500);
-    if (bingXml) {
-      const more = parseRssItems(bingXml, domain, label, maxItems, qTerms);
-      const seen = new Set(items.map((x) => x.url));
-      for (const m of more) {
-        if (!seen.has(m.url) && items.length < maxItems) {
-          seen.add(m.url);
-          items.push(m);
-        }
+  const cacheHash = await sha256Hex(`v4|search|${cleanQ.toLowerCase()}|${maxItems}`);
+  const cacheKey = `nc:${cacheHash}`;
+
+  const cachedRaw = await safeKvGet(env.MG_QUOTA, cacheKey);
+  if (cachedRaw) {
+    try {
+      const parsed = JSON.parse(cachedRaw) as LiveNewsItem[];
+      if (Array.isArray(parsed)) {
+        return {
+          items: rehydrateCachedNewsItems(parsed, domain, label, interestTag),
+          cacheHit: true,
+        };
       }
+    } catch {
+      // Ignore corrupt cache entry and refetch
     }
   }
-  return items;
+
+  const qTerms = extractQueryTerms(cleanQ);
+  // Primary: Google News RSS (fresh 2-day window, English US)
+  const gnewsUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(
+    `${cleanQ} when:2d`
+  )}&hl=en-US&gl=US&ceid=US:en`;
+  const gXml = await fetchRssWithTimeout(gnewsUrl, 4800);
+  const gItems = gXml
+    ? parseRssItems(gXml, {
+        domain,
+        queryLabel: label,
+        interestTag,
+        maxItems: Math.max(maxItems, 10),
+        queryTerms: qTerms,
+      })
+    : [];
+
+  const richCount = gItems.filter((it) => it.snippet_quality === "rich").length;
+  const batches: LiveNewsItem[][] = [gItems];
+
+  // Enrich with Bing News RSS whenever Google News returns < 5 rich items
+  if (richCount < 5) {
+    const bingUrl = `https://www.bing.com/news/search?q=${encodeURIComponent(
+      cleanQ
+    )}&format=rss&qft=interval%3d%227%22&mkt=en-US&setlang=en-US`;
+    const bingXml = await fetchRssWithTimeout(bingUrl, 4500);
+    if (bingXml) {
+      const bingItems = parseRssItems(bingXml, {
+        domain,
+        queryLabel: label,
+        interestTag,
+        maxItems: Math.max(maxItems, 10),
+        queryTerms: qTerms,
+      });
+      // Place Bing first so rich descriptions & unwrapped direct URLs win dedup merges
+      batches.unshift(bingItems);
+    }
+  }
+
+  const items = mergeAndDedupeItems(batches, maxItems);
+  if (items.length > 0) {
+    scheduleKvPut(env.MG_QUOTA, cacheKey, JSON.stringify(items), NEWS_CACHE_TTL_SECONDS, ctx);
+  }
+  return { items, cacheHit: false };
 }
 
 async function fetchLiveQuote(
-  symbol: string
-): Promise<{ symbol: string; price: string; change_pct: string; is_up: boolean } | null> {
+  symbol: string,
+  env: Env,
+  ctx?: ExecutionContext
+): Promise<{
+  symbol: string;
+  price: string;
+  change_pct: string;
+  is_up: boolean;
+  fetched_at: string;
+  cacheHit: boolean;
+} | null> {
   const sym = symbol.trim().toUpperCase();
   if (!/^[A-Z0-9^.=_-]{1,12}$/.test(sym)) return null;
+
+  const cacheHash = await sha256Hex(`quote:${sym}`);
+  const cacheKey = `nc:${cacheHash}`;
+  const cachedRaw = await safeKvGet(env.MG_QUOTA, cacheKey);
+  if (cachedRaw) {
+    try {
+      const parsed = JSON.parse(cachedRaw) as Partial<CachedQuoteEntry>;
+      if (
+        typeof parsed.price === "string" &&
+        typeof parsed.change_pct === "string" &&
+        typeof parsed.is_up === "boolean" &&
+        typeof parsed.fetched_at === "string"
+      ) {
+        return {
+          symbol: sym,
+          price: parsed.price,
+          change_pct: parsed.change_pct,
+          is_up: parsed.is_up,
+          fetched_at: parsed.fetched_at,
+          cacheHit: true,
+        };
+      }
+    } catch {
+      // Fall through to live fetch
+    }
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 4000);
   try {
@@ -320,7 +883,24 @@ async function fetchLiveQuote(
         ? `${prefix}${Math.round(price).toLocaleString("en-US")}`
         : `${prefix}${price.toFixed(2)}`;
     const changePct = `${isUp ? "+" : ""}${pct.toFixed(2)}%`;
-    return { symbol: sym, price: formattedPrice, change_pct: changePct, is_up: isUp };
+    const fetchedAt = new Date().toISOString();
+
+    const cacheRecord: CachedQuoteEntry = {
+      price: formattedPrice,
+      change_pct: changePct,
+      is_up: isUp,
+      fetched_at: fetchedAt,
+    };
+    scheduleKvPut(env.MG_QUOTA, cacheKey, JSON.stringify(cacheRecord), QUOTE_CACHE_TTL_SECONDS, ctx);
+
+    return {
+      symbol: sym,
+      price: formattedPrice,
+      change_pct: changePct,
+      is_up: isUp,
+      fetched_at: fetchedAt,
+      cacheHit: false,
+    };
   } catch {
     return null;
   } finally {
@@ -329,7 +909,7 @@ async function fetchLiveQuote(
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const origin = request.headers.get("Origin") || "";
     const headers = {
       "Content-Type": "application/json",
@@ -363,7 +943,7 @@ export default {
 
     if (request.method === "POST" && url.pathname === "/v1/fetch-news") {
       let body: {
-        queries?: Array<{ query?: string; domain?: string; label?: string }>;
+        queries?: FetchNewsQueryInput[];
         maxPerQuery?: number;
       };
       try {
@@ -371,38 +951,43 @@ export default {
       } catch {
         return new Response(JSON.stringify({ error: "Invalid JSON body" }), { status: 400, headers });
       }
-      const queries = Array.isArray(body.queries) ? body.queries.slice(0, 6) : [];
+      const queries = Array.isArray(body.queries) ? body.queries.slice(0, MAX_NEWS_QUERIES) : [];
       if (queries.length === 0) {
-        return new Response(JSON.stringify({ items: [], fetched_at: new Date().toISOString() }), {
-          status: 200,
-          headers,
-        });
+        return new Response(
+          JSON.stringify({ items: [], query_count: 0, cache_hits: 0, fetched_at: new Date().toISOString() }),
+          { status: 200, headers }
+        );
       }
-      const maxPerQuery = Math.max(3, Math.min(12, Number(body.maxPerQuery || 8)));
-      const batches = await Promise.all(
-        queries.map((q) =>
-          fetchLiveNewsForQuery(
-            String(q?.query || ""),
-            String(q?.domain || "world_markets").replace(/[^a-z0-9_]/gi, "_").toLowerCase() || "world_markets",
-            String(q?.label || q?.query || "").slice(0, 60),
-            maxPerQuery
-          )
-        )
-      );
-      const deduped: LiveNewsItem[] = [];
-      const seenUrls = new Set<string>();
-      for (const batch of batches) {
-        for (const item of batch) {
-          if (!seenUrls.has(item.url)) {
-            seenUrls.add(item.url);
-            deduped.push(item);
+      const maxPerQuery = Math.max(3, Math.min(15, Number(body.maxPerQuery || 8)));
+
+      const results = await Promise.all(
+        queries.map((q) => {
+          const type = q?.type === "geo" ? "geo" : "search";
+          if (type === "geo") {
+            const city = String(q?.city || q?.query || q?.label || "").trim().slice(0, 100);
+            const label = String(q?.label || city).trim().slice(0, 80);
+            const interestTag = String(q?.interest_tag || label || city).trim().slice(0, 80);
+            return fetchLiveGeoNews(city, label, interestTag, maxPerQuery, env, ctx);
           }
-        }
-      }
+          const queryText = String(q?.query || "").trim();
+          const domain =
+            String(q?.domain || "world_markets")
+              .replace(/[^a-z0-9_]/gi, "_")
+              .toLowerCase() || "world_markets";
+          const label = String(q?.label || queryText).trim().slice(0, 80);
+          const interestTag = String(q?.interest_tag || label || queryText).trim().slice(0, 80);
+          return fetchLiveSearchNews(queryText, domain, label, interestTag, maxPerQuery, env, ctx);
+        })
+      );
+
+      const cacheHits = results.filter((r) => r.cacheHit).length;
+      const deduped = mergeAndDedupeItems(results.map((r) => r.items));
+
       return new Response(
         JSON.stringify({
           items: deduped,
           query_count: queries.length,
+          cache_hits: cacheHits,
           fetched_at: new Date().toISOString(),
         }),
         { status: 200, headers }
@@ -419,13 +1004,22 @@ export default {
       const symbols = Array.isArray(body.symbols)
         ? Array.from(new Set(body.symbols.map((s) => String(s || "").trim().toUpperCase()).filter(Boolean))).slice(0, 15)
         : [];
-      const results = await Promise.all(symbols.map((s) => fetchLiveQuote(s)));
+      const results = await Promise.all(symbols.map((s) => fetchLiveQuote(s, env, ctx)));
       const quotes: Record<string, { price: string; change_pct: string; is_up: boolean }> = {};
+      let oldestFetchedAt = "";
       for (const r of results) {
-        if (r) quotes[r.symbol] = { price: r.price, change_pct: r.change_pct, is_up: r.is_up };
+        if (!r) continue;
+        quotes[r.symbol] = { price: r.price, change_pct: r.change_pct, is_up: r.is_up };
+        if (!oldestFetchedAt || r.fetched_at < oldestFetchedAt) {
+          oldestFetchedAt = r.fetched_at;
+        }
       }
       return new Response(
-        JSON.stringify({ quotes, fetched_at: new Date().toISOString() }),
+        JSON.stringify({
+          quotes,
+          source: "Yahoo Finance",
+          fetched_at: oldestFetchedAt || new Date().toISOString(),
+        }),
         { status: 200, headers }
       );
     }
@@ -547,18 +1141,27 @@ export default {
 
     let lastStatus = 502;
     let lastErr = "Upstream Gemini call failed";
+    let sawRateLimit = false;
+    let rateLimitErr = "";
+    const temp = typeof body.temperature === "number" ? body.temperature : 0.4;
+    const maxTokens = Math.min(16384, Number(body.maxOutputTokens || 8192));
+
     for (const model of MODELS) {
-      const resp = await callUpstreamGemini(
-        env.GEMINI_API_KEY,
-        model,
-        prompt,
-        typeof body.temperature === "number" ? body.temperature : 0.4,
-        Math.min(16384, Number(body.maxOutputTokens || 8192))
-      );
+      let resp = await callUpstreamGemini(env.GEMINI_API_KEY, model, prompt, temp, maxTokens);
+      if (resp.status === 429) {
+        const jitterMs = 1050 + Math.floor(Math.random() * 350);
+        await new Promise((resolve) => setTimeout(resolve, jitterMs));
+        resp = await callUpstreamGemini(env.GEMINI_API_KEY, model, prompt, temp, maxTokens);
+      }
       if (!resp.ok) {
         lastStatus = resp.status;
         lastErr = (await resp.text()).slice(0, 200);
-        if (resp.status === 429 || resp.status === 404 || resp.status === 503) continue;
+        if (resp.status === 429) {
+          sawRateLimit = true;
+          rateLimitErr = lastErr || "Upstream Gemini rate limit exceeded";
+          continue;
+        }
+        if (resp.status === 404 || resp.status === 503) continue;
         break;
       }
       const data = (await resp.json()) as {
@@ -582,6 +1185,8 @@ export default {
       );
     }
 
-    return new Response(JSON.stringify({ error: lastErr }), { status: lastStatus, headers });
+    const finalStatus = sawRateLimit ? 429 : lastStatus;
+    const finalErr = sawRateLimit ? rateLimitErr : lastErr;
+    return new Response(JSON.stringify({ error: finalErr }), { status: finalStatus, headers });
   },
 };

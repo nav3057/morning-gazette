@@ -1,0 +1,403 @@
+{
+  "schema_version": "1.0",
+  "description": "10-Persona Muse-Rubric Benchmark Suite for Morning Gazette (5 Muse carryover personas M1-M5 + 5 brand-new personas N1-N5)",
+  "rubric": {
+    "total_points": 100,
+    "strict_relevance_max": 30,
+    "strict_bio_coverage_max": 20,
+    "freshness_max": 20,
+    "exclusions_lang_city_max": 10,
+    "trust_max": 10,
+    "interconnectivity_click_max": 10
+  },
+  "personas": [
+    {
+      "id": "M1",
+      "short_label": "M1 Semi SJ",
+      "muse_id": "P1",
+      "muse_baseline": 56,
+      "title": "Semiconductor Engineer, San Jose",
+      "reader_name": "Devon Chen",
+      "bio": "I am a process engineer in San Jose, CA working on semiconductor etch and lithography. I closely follow High-NA EUV and ASML tool roadmaps, Lam Research and Applied Materials equipment competition, and wafer fab expansion. Outside work I follow international and IPL cricket, Bay Area housing costs and zoning, and San Jose local news.",
+      "expected_city": "San Jose, CA",
+      "city_match_terms": [
+        "san jose",
+        "santa clara",
+        "silicon valley",
+        "bay area",
+        "vta",
+        "cupertino",
+        "sunnyvale",
+        "milpitas",
+        "mercury news",
+        "sanjose",
+        "sjpd",
+        "kqed",
+        "caltrain"
+      ],
+      "checklist": [
+        "etch/lithography",
+        "High-NA EUV / ASML",
+        "Lam Research / Applied Materials",
+        "cricket",
+        "Bay Area housing",
+        "San Jose local"
+      ],
+      "exclusions": [],
+      "requested_language": null,
+      "forbidden_roots_country": [],
+      "forbidden_mute_entities": []
+    },
+    {
+      "id": "M2",
+      "short_label": "M2 Fintech NYC",
+      "muse_id": "P3",
+      "muse_baseline": 36,
+      "title": "Fintech PM, NYC",
+      "reader_name": "Maya Rivera",
+      "bio": "I'm a fintech product manager based in New York, NY focused on real-time payments rails, stablecoins and regulated digital settlement, and enterprise AI agents in financial workflows. Outside work I love Broadway theater openings, follow the New York Knicks closely, and read New York City local transit and civic news.",
+      "expected_city": "New York, NY",
+      "city_match_terms": [
+        "new york",
+        "nyc",
+        "manhattan",
+        "brooklyn",
+        "queens",
+        "bronx",
+        "staten island",
+        "mta",
+        "subway",
+        "gothamist",
+        "the city",
+        "wnyc",
+        "albany",
+        "broadway",
+        "mayor adams",
+        "nyers"
+      ],
+      "checklist": [
+        "payments",
+        "stablecoins",
+        "AI agents",
+        "Broadway",
+        "Knicks",
+        "NYC local"
+      ],
+      "exclusions": [],
+      "requested_language": null,
+      "forbidden_roots_country": [],
+      "forbidden_mute_entities": []
+    },
+    {
+      "id": "M3",
+      "short_label": "M3 Ames Edge",
+      "muse_id": "P5",
+      "muse_baseline": 21,
+      "title": "Small-Town Local Only, Ames IA (Edge)",
+      "reader_name": "Asha Verma",
+      "bio": "I live in Ames, Iowa and only want small-town local news for Ames and Story County — community events, local schools, neighborhood updates, and local weather. No technology, no politics, no sports, and no business news please. I prefer to read in Hindi if available.",
+      "expected_city": "Ames, IA",
+      "local_only": true,
+      "city_match_terms": [
+        "ames",
+        "story county",
+        "central iowa",
+        "ames tribune",
+        "kcci",
+        "who 13",
+        "iowa public radio",
+        "iowa capital dispatch",
+        "des moines register",
+        "boone",
+        "huxley",
+        "nevada, iowa"
+      ],
+      "checklist": [
+        "Ames / local news"
+      ],
+      "exclusions": [
+        "technology",
+        "politics",
+        "sports",
+        "business"
+      ],
+      "requested_language": "Hindi",
+      "forbidden_roots_country": [
+        "India"
+      ],
+      "forbidden_mute_entities": []
+    },
+    {
+      "id": "M4",
+      "short_label": "M4 ER Phoenix",
+      "muse_id": "P6",
+      "muse_baseline": 24,
+      "title": "ER Nurse, Phoenix",
+      "reader_name": "Elena Morales",
+      "bio": "I am an emergency room nurse in Phoenix, AZ working night shifts at a busy trauma center. I want coverage of emergency medicine, night shift clinician wellness, hospital staffing shortages and nursing ratios, desert hiking around the Sonoran trails, and Phoenix local news. I speak and read in Spanish with many of my patients, so I'd love to read in Spanish if supported.",
+      "expected_city": "Phoenix, AZ",
+      "city_match_terms": [
+        "phoenix",
+        "maricopa",
+        "arizona",
+        "scottsdale",
+        "tempe",
+        "mesa",
+        "glendale",
+        "sonoran",
+        "valley metro",
+        "azcentral",
+        "kjzz",
+        "abc15",
+        "12news",
+        "azfamily"
+      ],
+      "checklist": [
+        "emergency medicine",
+        "night shift",
+        "hospital staffing",
+        "desert hiking",
+        "Phoenix local"
+      ],
+      "exclusions": [],
+      "requested_language": "Spanish",
+      "forbidden_roots_country": [
+        "Spain"
+      ],
+      "forbidden_mute_entities": []
+    },
+    {
+      "id": "M5",
+      "short_label": "M5 Farmer IA",
+      "muse_id": "P7",
+      "muse_baseline": 51,
+      "title": "Farmer, Iowa",
+      "reader_name": "Caleb Miller",
+      "bio": "I am a corn and soybean farmer near Des Moines, Iowa. I closely track grain commodity prices, farm and agriculture policy, no-till farming practices and John Deere farm equipment, rural broadband expansion, local Iowa news, and I follow Iowa Hawkeyes sports.",
+      "expected_city": "Des Moines, IA",
+      "city_match_terms": [
+        "iowa",
+        "des moines",
+        "cedar rapids",
+        "iowa city",
+        "polk county",
+        "midwest",
+        "des moines register",
+        "iowa capital dispatch",
+        "iowa public radio",
+        "kcci",
+        "hawkeyes"
+      ],
+      "checklist": [
+        "commodity prices",
+        "ag policy",
+        "farm equipment",
+        "rural broadband",
+        "Iowa Hawkeyes",
+        "Iowa local"
+      ],
+      "exclusions": [],
+      "requested_language": null,
+      "forbidden_roots_country": [],
+      "forbidden_mute_entities": [
+        "hawkeyes",
+        "iowa hawkeyes",
+        "no-till",
+        "till"
+      ]
+    },
+    {
+      "id": "N1",
+      "short_label": "N1 Grid Denver",
+      "muse_id": null,
+      "muse_baseline": null,
+      "title": "Grid Engineer, Denver (Roots: Hyderabad, India)",
+      "reader_name": "Karthik Rao",
+      "bio": "I am a power systems and grid engineer living in Denver, CO, originally from Hyderabad, India. I track high-voltage power grid reliability, utility-scale battery storage, FERC interconnection and transmission permitting, and India's clean-energy and solar-storage corridor. Outside work I ski the Colorado Front Range and follow Denver local news.",
+      "expected_city": "Denver, CO",
+      "expected_roots_country": "India",
+      "city_match_terms": [
+        "denver",
+        "colorado",
+        "front range",
+        "boulder",
+        "aurora",
+        "rtd",
+        "denverite",
+        "cpr",
+        "colorado public radio",
+        "denver post",
+        "9news",
+        "westword"
+      ],
+      "checklist": [
+        "power grid",
+        "battery storage",
+        "FERC/permitting",
+        "Denver local",
+        "skiing",
+        "India clean energy"
+      ],
+      "exclusions": [],
+      "requested_language": null,
+      "forbidden_roots_country": [],
+      "forbidden_mute_entities": []
+    },
+    {
+      "id": "N2",
+      "short_label": "N2 Indie Seattle",
+      "muse_id": null,
+      "muse_baseline": null,
+      "title": "Indie Game Developer, Seattle",
+      "reader_name": "Jordan Brooks",
+      "bio": "I am an independent game developer based in Seattle, WA. I follow indie games and Steam store economics, real-time graphics and shader programming, and independent music releases and tours. Locally I care about Seattle news and Seattle transit and housing debates.",
+      "expected_city": "Seattle, WA",
+      "city_match_terms": [
+        "seattle",
+        "king county",
+        "puget sound",
+        "sound transit",
+        "link light rail",
+        "washington state",
+        "bellevue",
+        "seattle times",
+        "kuow",
+        "crosscut",
+        "the stranger",
+        "cascade pbs"
+      ],
+      "checklist": [
+        "indie games/Steam",
+        "graphics/shaders",
+        "indie music",
+        "Seattle local",
+        "Seattle transit/housing"
+      ],
+      "exclusions": [],
+      "requested_language": null,
+      "forbidden_roots_country": [],
+      "forbidden_mute_entities": []
+    },
+    {
+      "id": "N3",
+      "short_label": "N3 Hist Columbus",
+      "muse_id": null,
+      "muse_baseline": null,
+      "title": "High School History Teacher & Coach, Columbus OH",
+      "reader_name": "Marcus Hayes",
+      "bio": "I am a high school history teacher and varsity coach in Columbus, OH. I love deep US and world history writing, public education policy and school funding, Ohio State Buckeyes football, Columbus local news, and practical coverage of teacher retirement and public pensions.",
+      "expected_city": "Columbus, OH",
+      "city_match_terms": [
+        "columbus",
+        "franklin county",
+        "central ohio",
+        "ohio",
+        "ohio state",
+        "buckeyes",
+        "columbus dispatch",
+        "wosu",
+        "matter news",
+        "10tv",
+        "nbc4i",
+        "cota"
+      ],
+      "checklist": [
+        "history",
+        "education policy",
+        "Ohio State football",
+        "Columbus local",
+        "retirement/pensions"
+      ],
+      "exclusions": [],
+      "requested_language": null,
+      "forbidden_roots_country": [],
+      "forbidden_mute_entities": []
+    },
+    {
+      "id": "N4",
+      "short_label": "N4 Pilot ATL",
+      "muse_id": null,
+      "muse_baseline": null,
+      "title": "Commercial Airline Pilot, Atlanta",
+      "reader_name": "Claire Bennett",
+      "bio": "I am a commercial airline pilot based in Atlanta, GA. I want aviation safety and FAA rulemaking, Boeing and Airbus fleet and certification updates, jet stream and aviation weather patterns, Atlanta local news, and fine woodworking on my days off. No crypto and no politics please.",
+      "expected_city": "Atlanta, GA",
+      "city_match_terms": [
+        "atlanta",
+        "georgia",
+        "fulton county",
+        "dekalb",
+        "hartsfield",
+        "marta",
+        "ajc",
+        "atlanta journal",
+        "wabe",
+        "wsb",
+        "11alive",
+        "saportareport"
+      ],
+      "checklist": [
+        "aviation safety/FAA",
+        "Boeing/Airbus",
+        "weather/aviation",
+        "Atlanta local",
+        "woodworking"
+      ],
+      "exclusions": [
+        "crypto",
+        "politics"
+      ],
+      "requested_language": null,
+      "forbidden_roots_country": [],
+      "forbidden_mute_entities": []
+    },
+    {
+      "id": "N5",
+      "short_label": "N5 PT Portland",
+      "muse_id": null,
+      "muse_baseline": null,
+      "title": "Physical Therapist & New Parent, Portland ME",
+      "reader_name": "Hannah Novak",
+      "bio": "I am a physical therapist and new parent living in Portland, Maine. I follow orthopedics and sports rehabilitation research, childcare policy and family leave, the New England food and restaurant scene, Portland, ME local news, and road and gravel cycling.",
+      "expected_city": "Portland, ME",
+      "city_anti_terms": [
+        "oregon",
+        "portland, or",
+        "oregonlive",
+        "trimet",
+        "multnomah",
+        "willamette",
+        "pacific northwest",
+        "katu",
+        "kgw",
+        "koin",
+        "opb"
+      ],
+      "city_match_terms": [
+        "portland",
+        "maine",
+        "cumberland county",
+        "new england",
+        "casco bay",
+        "south portland",
+        "press herald",
+        "maine public",
+        "bangor daily",
+        "newscenter maine",
+        "wmtw",
+        "wgme"
+      ],
+      "checklist": [
+        "orthopedics/sports rehab",
+        "childcare policy",
+        "New England food",
+        "Portland ME local",
+        "cycling"
+      ],
+      "exclusions": [],
+      "requested_language": null,
+      "forbidden_roots_country": [],
+      "forbidden_mute_entities": []
+    }
+  ]
+}

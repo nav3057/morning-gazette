@@ -15,6 +15,16 @@ interface FiniteEditionFooterProps {
   onOpenDesk: () => void;
 }
 
+function formatClockHHMM(iso?: string): string {
+  if (!iso) return "";
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return "";
+  const d = new Date(ts);
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
 export function getNextEditionSchedule(now: Date = new Date()): {
   currentWindow: "Morning" | "Evening";
   nextLabel: string;
@@ -382,25 +392,18 @@ export const FiniteEditionFooter: React.FC<FiniteEditionFooterProps> = ({
             Keep it on your home screen — Morning &amp; Evening editions refreshed twice daily and
             readable offline. Stored locally in this browser (no cross-device cloud sync).
           </p>
-          {edition.pool_generated_at && (
+          {(edition.compiled_at || edition.pool_generated_at) && (
             <p className="finite-install-hint" style={{ marginTop: 4, marginBottom: 8 }}>
-              Edition built{" "}
-              {(() => {
-                const ts = Date.parse(edition.pool_generated_at);
-                if (Number.isNaN(ts)) return edition.pool_generated_at;
-                try {
-                  return new Intl.DateTimeFormat("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                    hour: "numeric",
-                    minute: "2-digit",
-                    timeZoneName: "short",
-                  }).format(new Date(ts));
-                } catch {
-                  return edition.pool_generated_at;
-                }
-              })()}
+              {[
+                edition.compiled_at && formatClockHHMM(edition.compiled_at)
+                  ? `Edition compiled ${formatClockHHMM(edition.compiled_at)}`
+                  : "",
+                edition.pool_generated_at && formatClockHHMM(edition.pool_generated_at)
+                  ? `News wire updated ${formatClockHHMM(edition.pool_generated_at)}`
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
           )}
           <button

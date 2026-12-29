@@ -90,9 +90,19 @@ function mergeSectionsCumulatively(
   const out: BlueprintSection[] = [];
   const seenSlugs = new Set<string>();
   const seenDomains = new Set<string>();
+  const outsideBubbleSection =
+    primarySections.find((s) => s.slug === "outside_bubble" || s.is_outside_bubble_section) ||
+    secondarySections.find((s) => s.slug === "outside_bubble" || s.is_outside_bubble_section);
+  const corePrimary = primarySections.filter(
+    (s) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section
+  );
+  const coreSecondary = secondarySections.filter(
+    (s) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section
+  );
+  const coreLimit = outsideBubbleSection ? Math.max(1, maxSections - 1) : maxSections;
 
   const addIfFresh = (sec: BlueprintSection) => {
-    if (out.length >= maxSections) return;
+    if (out.length >= coreLimit) return;
     if (seenSlugs.has(sec.slug)) return;
     const primaryDom = sec.source_domains[0];
     if (primaryDom && sec.slug !== "local_news" && seenDomains.has(primaryDom)) return;
@@ -101,16 +111,25 @@ function mergeSectionsCumulatively(
     out.push({
       ...sec,
       source_domains: [...sec.source_domains],
-      outside_bubble_slot: true,
+      outside_bubble_slot: outsideBubbleSection ? false : true,
     });
   };
 
   // Interleave top picks from both signals so Resume day-job AND History curiosity both shine!
-  const maxLen = Math.max(primarySections.length, secondarySections.length);
+  const maxLen = Math.max(corePrimary.length, coreSecondary.length);
   for (let i = 0; i < maxLen; i += 1) {
-    if (primarySections[i]) addIfFresh(primarySections[i]);
-    if (secondarySections[i]) addIfFresh(secondarySections[i]);
-    if (out.length >= maxSections) break;
+    if (corePrimary[i]) addIfFresh(corePrimary[i]);
+    if (coreSecondary[i]) addIfFresh(coreSecondary[i]);
+    if (out.length >= coreLimit) break;
+  }
+
+  if (outsideBubbleSection) {
+    out.push({
+      ...outsideBubbleSection,
+      source_domains: [...outsideBubbleSection.source_domains],
+      outside_bubble_slot: true,
+      is_outside_bubble_section: true,
+    });
   }
 
   return out;
@@ -173,6 +192,18 @@ export function fuseBlueprintsCumulatively(
     incoming.profile.research_depth ?? 40
   );
   const rootsCountry = incoming.profile.roots_country || existing.profile.roots_country;
+  const requestedLanguage =
+    incoming.profile.requested_language || existing.profile.requested_language;
+  const mergedChecklist = mergeUniqueStrings(
+    incoming.profile.checklist_interests,
+    existing.profile.checklist_interests,
+    12
+  );
+  const mergedRejectedSuggestions = mergeUniqueStrings(
+    incoming.editorial.rejected_suggestions,
+    existing.editorial.rejected_suggestions,
+    30
+  );
   const undergradField = incoming.profile.undergrad_field || existing.profile.undergrad_field;
   const mergedFavorites = mergeUniqueStrings(
     incoming.profile.personal_favorites,
@@ -257,6 +288,8 @@ export function fuseBlueprintsCumulatively(
       ...(undergradField ? { undergrad_field: undergradField } : {}),
       research_depth: researchDepth,
       ...(rootsCountry ? { roots_country: rootsCountry } : {}),
+      ...(mergedChecklist.length > 0 ? { checklist_interests: mergedChecklist } : {}),
+      ...(requestedLanguage ? { requested_language: requestedLanguage } : {}),
       ...(mergedFavorites.length > 0 ? { personal_favorites: mergedFavorites } : {}),
       ...(incoming.profile.current_employer || existing.profile.current_employer
         ? {
@@ -326,6 +359,9 @@ export function fuseBlueprintsCumulatively(
         : {}),
       ...(incoming.editorial.editor_note || existing.editorial.editor_note
         ? { editor_note: incoming.editorial.editor_note || existing.editorial.editor_note }
+        : {}),
+      ...(mergedRejectedSuggestions.length > 0
+        ? { rejected_suggestions: mergedRejectedSuggestions }
         : {}),
       ...(mergeUniqueStrings(
         incoming.editorial.favorite_podcasts || [],

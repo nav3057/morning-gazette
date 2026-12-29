@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createDefaultBlueprint,
+  hasPrototypePollutionKeys,
   type AudioStyle,
   type Blueprint,
+  type BuildProgressEvent,
   type Edition,
   type EditionArticle,
   type EditionSection,
   type EditorialMood,
   type EditorialTone,
+  type InferredSuggestion,
   type PoliticsBusinessBias,
   type SectionEmphasis,
   type SourcesCatalog,
@@ -44,6 +47,10 @@ import {
   SampleLandingOverlay,
 } from "./onboarding/SampleLandingOverlay";
 import { PersonalPaperBuilder } from "./onboarding/PersonalPaperBuilder";
+import {
+  EditorialPressroomOverlay,
+  type PressroomInputChannels,
+} from "./onboarding/EditorialPressroomOverlay";
 import {
   fuseBlueprintsCumulatively,
   type FusedSignalSummary,
@@ -137,6 +144,188 @@ const FALLBACK_DEMOS: DemoOption[] = [
   },
 ];
 
+const REVIEW_EDITIONS_FILENAME_RE = /^[a-zA-Z0-9_-]+\.json$/;
+
+interface ReviewEditionBreakdown {
+  total: number | null;
+  max_possible: number;
+  rel: number | null;
+  bio: number | null;
+  fresh: number | null;
+  excl: number | null;
+  trust: number | null;
+  ic: number | null;
+}
+
+interface ReviewEditionEntry {
+  id: string;
+  short_label: string;
+  title: string;
+  readerName: string;
+  locationTag: string;
+  muse_baseline: number | null;
+  breakdown: ReviewEditionBreakdown;
+  gatesPassed: boolean | null;
+  failedGates: string[];
+  blueprint?: Blueprint | null;
+  edition: Edition;
+}
+
+interface ReviewEditionsBundle {
+  runLabel: string;
+  filename: string;
+  items: ReviewEditionEntry[];
+}
+
+function toFiniteNumber(val: unknown): number | null {
+  if (typeof val === "number" && Number.isFinite(val)) return val;
+  if (typeof val === "string" && val.trim() !== "") {
+    const n = Number(val);
+    if (Number.isFinite(n)) return n;
+  }
+  return null;
+}
+
+function fmtReviewNum(val: number | null): string {
+  if (val === null) return "—";
+  return Number.isInteger(val) ? String(val) : val.toFixed(1);
+}
+
+function parseReviewEditionsBundle(raw: unknown): {
+  runLabel: string;
+  items: ReviewEditionEntry[];
+} | null {
+  if (!raw || typeof raw !== "object" || hasPrototypePollutionKeys(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  const runLabel =
+    typeof obj.run_label === "string" && obj.run_label.trim()
+      ? obj.run_label.trim().slice(0, 60)
+      : "eval";
+
+  let rawEntries: Array<[string, unknown]> = [];
+  if (Array.isArray(raw)) {
+    rawEntries = raw.map((item, idx) => [`P${idx + 1}`, item]);
+  } else if (Array.isArray(obj.editions)) {
+    rawEntries = obj.editions.map((item, idx) => [`P${idx + 1}`, item]);
+  } else if (Array.isArray(obj.personas)) {
+    rawEntries = obj.personas.map((item, idx) => [`P${idx + 1}`, item]);
+  } else {
+    rawEntries = Object.entries(obj).filter(
+      ([k, v]) =>
+        k !== "run_label" &&
+        k !== "schema_version" &&
+        k !== "generated_at" &&
+        Boolean(v && typeof v === "object")
+    );
+  }
+
+  const items: ReviewEditionEntry[] = [];
+  for (const [fallbackId, candidate] of rawEntries) {
+    if (!candidate || typeof candidate !== "object") continue;
+    const rec = candidate as Record<string, unknown>;
+    const ed = rec.edition;
+    if (!ed || typeof ed !== "object" || !Array.isArray((ed as Edition).sections)) {
+      continue;
+    }
+    const scoreObj =
+      (rec.scores && typeof rec.scores === "object"
+        ? (rec.scores as Record<string, unknown>)
+        : null) ||
+      (rec.breakdown && typeof rec.breakdown === "object"
+        ? (rec.breakdown as Record<string, unknown>)
+        : null) ||
+      {};
+
+    const id =
+      typeof rec.id === "string" && rec.id.trim() ? rec.id.trim() : fallbackId;
+    const shortLabel =
+      (typeof rec.short_label === "string" && rec.short_label.trim()) ||
+      (typeof rec.name === "string" && rec.name.trim()) ||
+      (typeof rec.title === "string" && rec.title.trim()) ||
+      id;
+    const title =
+      (typeof rec.title === "string" && rec.title.trim()) || shortLabel;
+    const readerName =
+      (typeof rec.readerName === "string" && rec.readerName.trim()) ||
+      (typeof rec.reader_name === "string" && rec.reader_name.trim()) ||
+      (ed as Edition).reader_name ||
+      shortLabel;
+    const locationTag =
+      typeof rec.locationTag === "string" ? rec.locationTag.trim() : "";
+    const museBaseline = toFiniteNumber(rec.muse_baseline);
+
+    const rel = toFiniteNumber(scoreObj.rel ?? scoreObj.relevance);
+    const bio = toFiniteNumber(scoreObj.bio ?? scoreObj.bio_coverage);
+    const fresh = toFiniteNumber(scoreObj.fresh ?? scoreObj.freshness);
+    const excl = toFiniteNumber(scoreObj.excl ?? scoreObj.exclusions_language_city);
+    const trust = toFiniteNumber(scoreObj.trust);
+    const ic = toFiniteNumber(scoreObj.ic);
+    const total = toFiniteNumber(scoreObj.total ?? rec.score);
+    const maxPossible = toFiniteNumber(scoreObj.max_possible) ?? 100;
+
+    let gatesPassed: boolean | null = null;
+    const failedGates: string[] = [];
+    if (rec.gates && typeof rec.gates === "object") {
+      const g = rec.gates as Record<string, unknown>;
+      if (typeof g.passed === "boolean") {
+        gatesPassed = g.passed;
+      } else if (typeof g.all_passed === "boolean") {
+        gatesPassed = g.all_passed;
+      }
+      if (Array.isArray(g.failed)) {
+        for (const f of g.failed) {
+          if (typeof f === "string" && f.trim()) failedGates.push(f.trim());
+        }
+      } else if (Array.isArray(g.failed_gates)) {
+        for (const f of g.failed_gates) {
+          if (typeof f === "string" && f.trim()) failedGates.push(f.trim());
+        }
+      }
+      if (gatesPassed === null && failedGates.length === 0) {
+        const flags = Object.entries(g).filter(([, v]) => typeof v === "boolean");
+        if (flags.length > 0) {
+          const bad = flags.filter(([k, v]) =>
+            k.includes("fail") || k.includes("trip") || k.includes("leak") ? v === true : v === false
+          );
+          gatesPassed = bad.length === 0;
+        }
+      }
+    }
+
+    const bp =
+      rec.blueprint && typeof rec.blueprint === "object"
+        ? (rec.blueprint as Blueprint)
+        : null;
+
+    items.push({
+      id,
+      short_label: shortLabel,
+      title,
+      readerName,
+      locationTag,
+      muse_baseline: museBaseline,
+      breakdown: {
+        total,
+        max_possible: maxPossible,
+        rel,
+        bio,
+        fresh,
+        excl,
+        trust,
+        ic,
+      },
+      gatesPassed,
+      failedGates,
+      blueprint: bp,
+      edition: ed as Edition,
+    });
+  }
+
+  return items.length > 0 ? { runLabel, items } : null;
+}
+
 function blueprintFromEdition(demoEdition: Edition): Blueprint {
   const newsSections = (demoEdition.sections || []).filter((s) => s.kind === "news");
   const sections = newsSections.slice(0, 8).map((sec) => {
@@ -223,6 +412,23 @@ export const App: React.FC = () => {
     return MAX_SAMPLE_SHUFFLES;
   });
   const [quickPersonalizeOpen, setQuickPersonalizeOpen] = useState<boolean>(false);
+  const [pressroomOpen, setPressroomOpen] = useState<boolean>(false);
+  const [pressroomBlueprint, setPressroomBlueprint] = useState<Blueprint | null>(null);
+  const [pressroomChannels, setPressroomChannels] = useState<PressroomInputChannels>({
+    description: true,
+    aiPrompt: false,
+    resumePdf: false,
+    quickBoosters: false,
+  });
+  const [pressroomEvents, setPressroomEvents] = useState<BuildProgressEvent[]>([]);
+  const [pressroomStatus, setPressroomStatus] = useState<string>("");
+  const [pressroomReadyEdition, setPressroomReadyEdition] = useState<Edition | null>(null);
+  const [pressroomError, setPressroomError] = useState<string | null>(null);
+  const [pressroomReturnToBuilder, setPressroomReturnToBuilder] = useState<boolean>(false);
+  const [reviewBundle, setReviewBundle] = useState<ReviewEditionsBundle | null>(null);
+  const [activeReviewIndex, setActiveReviewIndex] = useState<number>(0);
+  const [reviewStripDismissed, setReviewStripDismissed] = useState<boolean>(false);
+  const reviewReplayTimersRef = useRef<number[]>([]);
   const [historyPreview, setHistoryPreview] = useState<HistoryAnalysisResult | null>(null);
   const [signalSummary, setSignalSummary] = useState<FusedSignalSummary>({
     hasResume: false,
@@ -232,11 +438,168 @@ export const App: React.FC = () => {
   const compileRunIdRef = useRef<number>(0);
   const demoCacheRef = useRef<Record<string, Edition>>({});
 
+  const activeReviewItem = useMemo(
+    () =>
+      reviewBundle
+        ? reviewBundle.items[activeReviewIndex] || reviewBundle.items[0] || null
+        : null,
+    [reviewBundle, activeReviewIndex]
+  );
+
   const activeBlueprint = useMemo(() => {
+    if (activeReviewItem) {
+      return activeReviewItem.blueprint || blueprintFromEdition(activeReviewItem.edition);
+    }
     if (blueprint) return blueprint;
     if (edition) return blueprintFromEdition(edition);
     return createDefaultBlueprint();
-  }, [blueprint, edition]);
+  }, [activeReviewItem, blueprint, edition]);
+
+  const clearReviewReplayTimers = useCallback(() => {
+    for (const t of reviewReplayTimersRef.current) {
+      window.clearTimeout(t);
+    }
+    reviewReplayTimersRef.current = [];
+  }, []);
+
+  useEffect(() => clearReviewReplayTimers, [clearReviewReplayTimers]);
+
+  const handleReplayReviewPressroom = useCallback(
+    (item: ReviewEditionEntry) => {
+      clearReviewReplayTimers();
+      const targetBp = item.blueprint || blueprintFromEdition(item.edition);
+      const targetEd = item.edition;
+      const channels: PressroomInputChannels = {
+        description: true,
+        aiPrompt: false,
+        resumePdf: false,
+        quickBoosters: Boolean(targetBp.profile.cities?.length || targetBp.profile.roots_country),
+      };
+      setPressroomOpen(true);
+      setPressroomBlueprint(targetBp);
+      setPressroomChannels(channels);
+      setPressroomEvents([]);
+      setPressroomReadyEdition(null);
+      setPressroomError(null);
+      setPressroomReturnToBuilder(false);
+      setPressroomStatus(`Replaying live pressroom pass for ${item.readerName}…`);
+
+      const pushEv = (delayMs: number, ev: BuildProgressEvent, finishEdition?: Edition) => {
+        const id = window.setTimeout(() => {
+          setPressroomEvents((prev) => [...prev, ev]);
+          if (ev.message) setPressroomStatus(ev.message);
+          if (finishEdition) setPressroomReadyEdition(finishEdition);
+        }, delayMs);
+        reviewReplayTimersRef.current.push(id);
+      };
+
+      const keywords = Array.from(
+        new Set([
+          ...(targetBp.profile.checklist_interests || []),
+          ...(targetBp.profile.cities || []).map((c) => c.name.split(",")[0]?.trim() || c.name),
+          ...(targetBp.profile.roots_country ? [targetBp.profile.roots_country] : []),
+          ...(targetBp.editorial.boost_entities || []),
+        ])
+      )
+        .filter(Boolean)
+        .slice(0, 10);
+
+      const links: Array<{ from: string; to: string; label: string }> = [];
+      const primaryCity = targetBp.profile.cities?.[0]?.name.split(",")[0]?.trim() || "";
+      if (primaryCity && targetBp.profile.field) {
+        links.push({ from: primaryCity, to: targetBp.profile.field, label: "Local × Beat" });
+      }
+      if (targetBp.profile.field && targetBp.profile.roots_country) {
+        links.push({
+          from: targetBp.profile.field,
+          to: `${targetBp.profile.roots_country} Corridor`,
+          label: "Home Ties",
+        });
+      }
+      if (keywords[0] && keywords[1] && links.length < 3) {
+        links.push({ from: keywords[0], to: keywords[1], label: "Cross-Beat Signal" });
+      }
+
+      pushEv(120, {
+        stage: "context",
+        message: `Fused reader context for ${item.readerName}`,
+        channels: ["Your Description"],
+      });
+      pushEv(320, {
+        stage: "keywords",
+        message: `Captured ${keywords.length} beats, entities & location pins`,
+        keywords,
+      });
+      pushEv(560, {
+        stage: "links",
+        message:
+          links.length > 0
+            ? `Mapped ${links.length} cross-beat & regional connections`
+            : "Prepared editorial desk lenses",
+        links,
+      });
+
+      const newsSecs = (targetEd.sections || []).filter((s) => s.kind === "news");
+      let t = 820;
+      const wireShowcase = newsSecs
+        .flatMap((sec) =>
+          (sec.articles || []).slice(0, 2).map((art) => ({
+            title: art.box_headline || art.title,
+            source: art.source,
+            beat: sec.title,
+            location: sec.local_cities?.[0]?.split(",")[0]?.trim(),
+          }))
+        )
+        .slice(0, 5);
+
+      for (const w of wireShowcase) {
+        pushEv(t, {
+          stage: "wire_item",
+          message: `${w.source} · ${w.location || w.beat} — "${w.title}"`,
+          wireItem: w,
+        });
+        t += 220;
+      }
+
+      const rc = targetEd.coverage_receipt;
+      pushEv(t + 60, {
+        stage: "wire_summary",
+        message: `Reviewed ${(rc?.pool_scanned_count ?? 1460).toLocaleString()} pool + ${(rc?.live_fetched_count ?? wireShowcase.length).toLocaleString()} fresh wire dispatches`,
+        stats: {
+          poolCount: rc?.pool_scanned_count ?? 1460,
+          liveCount: rc?.live_fetched_count ?? wireShowcase.length,
+          filteredCount: rc?.excluded_filtered_count ?? 0,
+        },
+      });
+      t += 240;
+
+      for (const sec of newsSecs) {
+        pushEv(t, {
+          stage: "section_done",
+          sectionTitle: sec.title,
+          message: `Typeset ${sec.title} (${sec.articles.length} ${sec.articles.length === 1 ? "story" : "stories"})`,
+        });
+        t += 160;
+      }
+
+      const frontHeadline = targetEd.editors_brief?.headline || `${item.readerName}'s Morning Edition`;
+      pushEv(t + 80, {
+        stage: "front_done",
+        frontHeadline,
+        message: `Front Page ready: ${frontHeadline}`,
+      });
+      pushEv(
+        t + 260,
+        {
+          stage: "ready",
+          frontHeadline,
+          message: `Edition ready for ${item.readerName}`,
+        },
+        targetEd
+      );
+    },
+    [clearReviewReplayTimers]
+  );
 
   // Surface an escape hatch on boot-splash if startup ever takes >4 seconds
   useEffect(() => {
@@ -270,6 +633,39 @@ export const App: React.FC = () => {
     (async () => {
       let keepBootSplash = false;
       try {
+        // Security-hardened Eval Review Mode (?review_editions=<safe_filename>.json)
+        // Strict basename-only regex blocks path traversal & external URL SSRF; zero impact when absent.
+        const reviewParam =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("review_editions")
+            : null;
+        if (reviewParam && REVIEW_EDITIONS_FILENAME_RE.test(reviewParam)) {
+          setBootProgress("Loading 10-persona review editions…");
+          try {
+            const revResp = await fetch(`./${reviewParam}`);
+            if (revResp.ok) {
+              const rawJson: unknown = await revResp.json();
+              const parsed = parseReviewEditionsBundle(rawJson);
+              if (parsed && parsed.items.length > 0) {
+                setReviewBundle({
+                  runLabel: parsed.runLabel,
+                  filename: reviewParam,
+                  items: parsed.items,
+                });
+                setActiveReviewIndex(0);
+                setReviewStripDismissed(false);
+                setEdition(parsed.items[0].edition);
+                setShowStudio(false);
+                setShowBuilderPage(false);
+                setSampleOverlayMode(null);
+                return;
+              }
+            }
+          } catch {
+            // Fall through cleanly to normal startup if review file is missing/invalid
+          }
+        }
+
         const [
           savedBp,
           savedEditions,
@@ -694,12 +1090,35 @@ export const App: React.FC = () => {
     bp: Blueprint,
     forceRebuild = true,
     recordSnapshot = false,
-    apiKeyOverride?: string
+    apiKeyOverride?: string,
+    pressroomOpts?: {
+      showPressroom?: boolean;
+      inputChannels?: PressroomInputChannels;
+      returnToBuilderOnCancel?: boolean;
+    }
   ) => {
     const runId = ++compileRunIdRef.current;
+    const usePressroom = Boolean(pressroomOpts?.showPressroom);
     setBusy(true);
     setBgRefreshing(false);
     setErrorMsg(null);
+    if (usePressroom) {
+      setPressroomOpen(true);
+      setPressroomBlueprint(bp);
+      setPressroomChannels(
+        pressroomOpts?.inputChannels || {
+          description: true,
+          aiPrompt: false,
+          resumePdf: false,
+          quickBoosters: false,
+        }
+      );
+      setPressroomEvents([]);
+      setPressroomReadyEdition(null);
+      setPressroomError(null);
+      setPressroomStatus("Dialing live news wires and editing your personal edition…");
+      setPressroomReturnToBuilder(Boolean(pressroomOpts?.returnToBuilderOnCancel));
+    }
     const effectiveKey = resolveEffectiveApiKey(
       apiKeyOverride !== undefined ? apiKeyOverride : apiKey
     );
@@ -720,16 +1139,29 @@ export const App: React.FC = () => {
         onProgress: (msg) => {
           if (compileRunIdRef.current === runId) {
             setStatusMsg(`✨ ${msg}`);
+            if (usePressroom) setPressroomStatus(msg);
+          }
+        },
+        onBuildEvent: (ev) => {
+          if (compileRunIdRef.current === runId && usePressroom) {
+            setPressroomEvents((prev) => [...prev, ev]);
+            if (ev.message) setPressroomStatus(ev.message);
           }
         },
       });
       if (compileRunIdRef.current !== runId) return;
       setEdition(compiled);
       setShowStudio(false);
+      setShowBuilderPage(false);
+      setSampleOverlayMode(null);
       setSharedBanner(null);
       if (compiled.llm_model) {
         setVerifiedModel(compiled.llm_model);
         writeStoredVerifiedMeta(compiled.llm_model, compiled.llm_provider || "");
+      }
+      if (usePressroom) {
+        setPressroomReadyEdition(compiled);
+        setPressroomStatus("Your Personal Morning Edition is typeset and ready.");
       }
       setStatusMsg(
         compiled.llm_enhanced
@@ -740,11 +1172,14 @@ export const App: React.FC = () => {
       );
     } catch (err) {
       if (compileRunIdRef.current !== runId) return;
-      setErrorMsg(
+      const errText =
         err instanceof Error
           ? `Blueprint saved! ${err.message}`
-          : "Blueprint saved locally, but daily_pool.json could not be loaded."
-      );
+          : "Blueprint saved locally, but daily_pool.json could not be loaded.";
+      setErrorMsg(errText);
+      if (usePressroom) {
+        setPressroomError(errText);
+      }
     } finally {
       if (compileRunIdRef.current === runId) {
         setBusy(false);
@@ -777,18 +1212,145 @@ export const App: React.FC = () => {
   ): Promise<void> => {
     const trimmed = sentences.trim();
     if (!trimmed) return;
-    const { blueprint: built } = await buildBlueprintFromResumeOrBio(trimmed, {
-      catalog,
-      apiKey: apiKey || undefined,
-      refineWithGemini: refineWithAi && Boolean(apiKey),
-    });
-    if (stylePrefs) {
-      if (stylePrefs.tone) built.editorial.tone = stylePrefs.tone;
-      if (stylePrefs.theme) built.presentation.theme = stylePrefs.theme;
-      if (stylePrefs.audio_style) built.presentation.audio_style = stylePrefs.audio_style;
+    const quickRunId = ++compileRunIdRef.current;
+    const quickChannels: PressroomInputChannels = {
+      description: true,
+      aiPrompt: false,
+      resumePdf: false,
+      quickBoosters: false,
+    };
+    setPressroomOpen(true);
+    setPressroomBlueprint(null);
+    setPressroomChannels(quickChannels);
+    setPressroomEvents([]);
+    setPressroomReadyEdition(null);
+    setPressroomError(null);
+    setPressroomReturnToBuilder(false);
+    setPressroomStatus("Analyzing your description, cities, and beats…");
+    try {
+      const effectiveKey = resolveEffectiveApiKey(apiKey);
+      const { blueprint: built } = await buildBlueprintFromResumeOrBio(trimmed, {
+        catalog,
+        apiKey: effectiveKey || undefined,
+        refineWithGemini: refineWithAi && Boolean(effectiveKey),
+      });
+      if (compileRunIdRef.current !== quickRunId) return;
+      if (stylePrefs) {
+        if (stylePrefs.tone) built.editorial.tone = stylePrefs.tone;
+        if (stylePrefs.theme) built.presentation.theme = stylePrefs.theme;
+        if (stylePrefs.audio_style) built.presentation.audio_style = stylePrefs.audio_style;
+      }
+      await compileWithBlueprint(built, true, Boolean(blueprint), undefined, {
+        showPressroom: true,
+        inputChannels: quickChannels,
+        returnToBuilderOnCancel: false,
+      });
+    } catch (err) {
+      if (compileRunIdRef.current !== quickRunId) return;
+      const msg = err instanceof Error ? err.message : "Could not build your personal edition.";
+      setErrorMsg(msg);
+      setPressroomError(msg);
     }
-    await compileWithBlueprint(built, true, Boolean(blueprint));
   };
+
+  const handleAcceptSuggestion = useCallback(
+    async (suggestion: InferredSuggestion) => {
+      if (reviewBundle) {
+        setEdition((prev) =>
+          prev && prev.suggestions
+            ? { ...prev, suggestions: prev.suggestions.filter((s) => s.id !== suggestion.id) }
+            : prev
+        );
+        setStatusMsg(
+          `[Eval Review · Read-Only] Previewed adding "${suggestion.title}" (IndexedDB untouched).`
+        );
+        return;
+      }
+      const next = structuredClone(activeBlueprint);
+      const tag = suggestion.interest_tag.trim().slice(0, 60);
+      if (tag) {
+        const curChecklist = [...(next.profile.checklist_interests || [])];
+        if (!curChecklist.some((x) => x.toLowerCase() === tag.toLowerCase())) {
+          curChecklist.push(tag);
+        }
+        next.profile.checklist_interests = curChecklist.slice(0, 12);
+        if (!next.editorial.boost_entities.some((x) => x.toLowerCase() === tag.toLowerCase())) {
+          next.editorial.boost_entities = [...next.editorial.boost_entities, tag].slice(0, 25);
+        }
+      }
+      next.editorial.rejected_suggestions = (next.editorial.rejected_suggestions || []).filter(
+        (id) => id !== suggestion.id
+      );
+
+      const domain = suggestion.target_domain;
+      const hasDomain = next.sections.some((s) => s.source_domains.includes(domain));
+      if (domain && /^[a-z0-9_]+$/.test(domain) && !hasDomain && next.sections.length < 12) {
+        const slugBase = `beat_${domain}`.replace(/[^a-z0-9_]/g, "_").slice(0, 36);
+        const uniqueSlug = next.sections.some((s) => s.slug === slugBase)
+          ? `${slugBase}_${next.sections.length}`.slice(0, 40)
+          : slugBase;
+        const newSec = {
+          slug: uniqueSlug,
+          title: (suggestion.section_title || suggestion.title).slice(0, 60),
+          source_domains: [domain],
+          stories: 5,
+          include_podcasts: false,
+          outside_bubble_slot: next.sections.some((s) => s.outside_bubble_slot === true)
+            ? false
+            : true,
+          expires_at: null,
+        };
+        const obIdx = next.sections.findIndex(
+          (s) => s.slug === "outside_bubble" || s.is_outside_bubble_section
+        );
+        if (obIdx >= 0) {
+          next.sections.splice(obIdx, 0, newSec);
+        } else {
+          next.sections.push(newSec);
+        }
+      }
+
+      await pushSnapshot(activeBlueprint, `Added beat: ${suggestion.title}`);
+      await saveBlueprint(next);
+      setBlueprint(next);
+      setSnapshots(await listSnapshots());
+      setEdition((prev) =>
+        prev && prev.suggestions
+          ? { ...prev, suggestions: prev.suggestions.filter((s) => s.id !== suggestion.id) }
+          : prev
+      );
+      setStatusMsg(
+        `✓ Added "${suggestion.title}" to your editor's beat list — included in your next refresh (or rebuild anytime in Desk).`
+      );
+    },
+    [activeBlueprint, reviewBundle]
+  );
+
+  const handleRejectSuggestion = useCallback(
+    async (id: string) => {
+      if (reviewBundle) {
+        setEdition((prev) =>
+          prev && prev.suggestions
+            ? { ...prev, suggestions: prev.suggestions.filter((s) => s.id !== id) }
+            : prev
+        );
+        return;
+      }
+      const next = structuredClone(activeBlueprint);
+      const cur = next.editorial.rejected_suggestions || [];
+      if (!cur.includes(id)) {
+        next.editorial.rejected_suggestions = [...cur, id].slice(-30);
+      }
+      await saveBlueprint(next);
+      setBlueprint(next);
+      setEdition((prev) =>
+        prev && prev.suggestions
+          ? { ...prev, suggestions: prev.suggestions.filter((s) => s.id !== id) }
+          : prev
+      );
+    },
+    [activeBlueprint, reviewBundle]
+  );
 
   const handleSaveStyle = async (stylePrefs: {
     tone: EditorialTone;
@@ -1353,23 +1915,66 @@ export const App: React.FC = () => {
     );
   }
 
-  if (showBuilderPage) {
-    return (
-      <PersonalPaperBuilder
-        catalog={catalog}
-        existingBlueprint={blueprint}
-        apiKey={apiKey}
-        theme={theme}
-        busy={busy}
-        onBack={() => setShowBuilderPage(false)}
-        onThemeChange={handleThemeChange}
-        onSaveApiKey={handleSaveApiKey}
-        onBuildAndSave={async (builtBp) => {
+  const pressroomOverlayNode = pressroomOpen ? (
+    <div data-theme={theme}>
+      <EditorialPressroomOverlay
+        readerName={pressroomBlueprint?.profile.name || blueprint?.profile.name || "You"}
+        blueprint={pressroomBlueprint}
+        inputChannels={pressroomChannels}
+        events={pressroomEvents}
+        statusMessage={pressroomStatus}
+        readyEdition={pressroomReadyEdition}
+        errorMessage={pressroomError}
+        onEnterPaper={() => {
+          clearReviewReplayTimers();
+          setPressroomOpen(false);
+          setPressroomError(null);
           setShowBuilderPage(false);
+          setShowStudio(false);
           setSampleOverlayMode(null);
-          await compileWithBlueprint(builtBp, true, Boolean(blueprint));
+        }}
+        onCancel={() => {
+          compileRunIdRef.current += 1;
+          clearReviewReplayTimers();
+          setBusy(false);
+          setPressroomOpen(false);
+          setPressroomError(null);
+          if (pressroomReturnToBuilder) {
+            setShowBuilderPage(true);
+          }
         }}
       />
+    </div>
+  ) : null;
+
+  if (showBuilderPage) {
+    return (
+      <div className="app-shell" data-theme={theme}>
+        {pressroomOverlayNode}
+        <PersonalPaperBuilder
+          catalog={catalog}
+          existingBlueprint={blueprint}
+          apiKey={apiKey}
+          theme={theme}
+          busy={busy}
+          onBack={() => setShowBuilderPage(false)}
+          onThemeChange={handleThemeChange}
+          onSaveApiKey={handleSaveApiKey}
+          onBuildAndSave={async (builtBp, channels) => {
+            setSampleOverlayMode(null);
+            await compileWithBlueprint(builtBp, true, Boolean(blueprint), undefined, {
+              showPressroom: true,
+              inputChannels: channels || {
+                description: true,
+                aiPrompt: false,
+                resumePdf: false,
+                quickBoosters: false,
+              },
+              returnToBuilderOnCancel: true,
+            });
+          }}
+        />
+      </div>
     );
   }
 
@@ -1396,8 +2001,131 @@ export const App: React.FC = () => {
         />
       );
     }
+    const isReviewMode = Boolean(reviewBundle);
+    const reviewMeanScore =
+      reviewBundle && reviewBundle.items.length > 0
+        ? (() => {
+            const nums = reviewBundle.items
+              .map((it) => it.breakdown.total)
+              .filter((n): n is number => n !== null);
+            return nums.length > 0
+              ? nums.reduce((a, b) => a + b, 0) / nums.length
+              : null;
+          })()
+        : null;
+
     return (
       <div className="app-shell">
+        {pressroomOverlayNode}
+        {reviewBundle && activeReviewItem && !reviewStripDismissed && (
+          <section
+            className="mg-eval-review-strip no-print"
+            aria-label="10-Persona Eval Review Switcher"
+          >
+            <div className="mg-eval-review-inner">
+              <div className="mg-eval-review-head">
+                <div className="mg-eval-review-title-group">
+                  <span className="mg-eval-review-kicker">
+                    EVAL REVIEW · {reviewBundle.runLabel.toUpperCase()}
+                  </span>
+                  <span className="mg-eval-review-summary">
+                    {reviewBundle.items.length} Personas
+                    {reviewMeanScore !== null ? ` · Mean ${reviewMeanScore.toFixed(1)}/100` : ""}
+                  </span>
+                </div>
+                <div className="mg-eval-review-actions">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-dark"
+                    onClick={() => handleReplayReviewPressroom(activeReviewItem)}
+                  >
+                    ▶ Replay Pressroom Animation
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    aria-label="Dismiss review strip"
+                    onClick={() => setReviewStripDismissed(true)}
+                  >
+                    ✕ Hide Strip
+                  </button>
+                </div>
+              </div>
+
+              <div className="mg-eval-pills" role="tablist" aria-label="Evaluated personas">
+                {reviewBundle.items.map((item, idx) => {
+                  const isActive = idx === activeReviewIndex;
+                  const scoreStr =
+                    item.breakdown.total !== null
+                      ? `${fmtReviewNum(item.breakdown.total)}/${item.breakdown.max_possible}`
+                      : "—";
+                  const deltaVsMuse =
+                    item.muse_baseline !== null && item.breakdown.total !== null
+                      ? item.breakdown.total - item.muse_baseline
+                      : null;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`mg-eval-pill ${isActive ? "is-active" : ""}`}
+                      onClick={() => {
+                        setActiveReviewIndex(idx);
+                        setEdition(item.edition);
+                        setSampleOverlayMode(null);
+                        setStatusMsg(null);
+                        try {
+                          window.scrollTo({ top: 0, behavior: "auto" });
+                        } catch {
+                          // ignore
+                        }
+                      }}
+                    >
+                      <span className="mg-eval-pill-main">
+                        <strong>{item.short_label}</strong> · {scoreStr}
+                      </span>
+                      {item.muse_baseline !== null && (
+                        <span className="mg-eval-pill-muse">
+                          vs {item.muse_baseline}
+                          {deltaVsMuse !== null
+                            ? ` (${deltaVsMuse >= 0 ? "+" : ""}${deltaVsMuse.toFixed(1)})`
+                            : ""}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mg-eval-breakdown">
+                <span className="mg-eval-breakdown-persona">
+                  <strong>{activeReviewItem.title}</strong>
+                  {activeReviewItem.locationTag ? ` · ${activeReviewItem.locationTag}` : ""}
+                </span>
+                <span className="mg-eval-breakdown-metrics">
+                  Rel <strong>{fmtReviewNum(activeReviewItem.breakdown.rel)}</strong>/30 · Bio{" "}
+                  <strong>{fmtReviewNum(activeReviewItem.breakdown.bio)}</strong>/20 · Fresh{" "}
+                  <strong>{fmtReviewNum(activeReviewItem.breakdown.fresh)}</strong>/20 · Excl{" "}
+                  <strong>{fmtReviewNum(activeReviewItem.breakdown.excl)}</strong>/10 · Trust{" "}
+                  <strong>{fmtReviewNum(activeReviewItem.breakdown.trust)}</strong>/10 · IC{" "}
+                  <strong>{fmtReviewNum(activeReviewItem.breakdown.ic)}</strong>/10
+                  {activeReviewItem.gatesPassed !== null && (
+                    <span
+                      className={`mg-eval-gate-pill ${
+                        activeReviewItem.gatesPassed ? "is-pass" : "is-fail"
+                      }`}
+                    >
+                      {activeReviewItem.gatesPassed
+                        ? "✓ PASS"
+                        : `✕ ${activeReviewItem.failedGates.join(", ") || "FAIL"}`}
+                    </span>
+                  )}
+                </span>
+              </div>
+            </div>
+          </section>
+        )}
         {sampleOverlayMode === "reveal" && edition.is_demo && activeSampleDemo && (
           <SampleLandingOverlay
             mode="reveal"
@@ -1430,120 +2158,163 @@ export const App: React.FC = () => {
           </div>
         )}
         <BroadsheetView
+          key={reviewBundle && activeReviewItem ? `review-${activeReviewItem.id}` : "live"}
           edition={edition}
           blueprint={activeBlueprint}
-          tasteProfile={tasteProfile}
+          tasteProfile={isReviewMode ? undefined : tasteProfile}
           theme={theme}
-          onThemeChange={handleThemeChange}
+          onThemeChange={isReviewMode ? (nextTheme) => setTheme(nextTheme) : handleThemeChange}
           audioStyle={activeBlueprint.presentation.audio_style || "executive_5m"}
-          apiKey={apiKey}
-          verifiedModel={verifiedModel}
+          apiKey={isReviewMode ? "" : apiKey}
+          verifiedModel={isReviewMode ? "" : verifiedModel}
           isRefreshing={busy || bgRefreshing}
-          onBackToSetup={() => {
-            setStudioTab("start");
-            setShowStudio(true);
-          }}
-          onStartPersonalOnboarding={() => {
-            setShowBuilderPage(true);
-          }}
-          demos={demos}
-          activeDemoId={edition.demo_id || demos[activeDemoIndex]?.id}
-          onSelectDemo={handleOpenDemo}
-          onQuickBuildFromSentences={handleQuickBuildFromSentences}
-          onSaveStyle={handleSaveStyle}
-          onShuffleDemo={demos.length > 1 ? handleShuffleDemo : undefined}
-          shufflesLeft={sampleShufflesLeft}
+          onBackToSetup={
+            isReviewMode
+              ? undefined
+              : () => {
+                  setStudioTab("start");
+                  setShowStudio(true);
+                }
+          }
+          onStartPersonalOnboarding={
+            isReviewMode
+              ? undefined
+              : () => {
+                  setShowBuilderPage(true);
+                }
+          }
+          demos={isReviewMode ? undefined : demos}
+          activeDemoId={isReviewMode ? undefined : edition.demo_id || demos[activeDemoIndex]?.id}
+          onSelectDemo={isReviewMode ? undefined : handleOpenDemo}
+          onQuickBuildFromSentences={isReviewMode ? undefined : handleQuickBuildFromSentences}
+          onSaveStyle={isReviewMode ? undefined : handleSaveStyle}
+          onShuffleDemo={
+            isReviewMode ? undefined : demos.length > 1 ? handleShuffleDemo : undefined
+          }
+          shufflesLeft={isReviewMode ? undefined : sampleShufflesLeft}
           nextDemoLabel={
-            demos.length > 1 ? demos[(activeDemoIndex + 1) % demos.length]?.title : undefined
+            isReviewMode
+              ? undefined
+              : demos.length > 1
+                ? demos[(activeDemoIndex + 1) % demos.length]?.title
+                : undefined
           }
-          onOpenAiKeySetup={() => {
-            setStudioTab("ai");
-            setShowStudio(true);
-          }}
-          onSaveApiKeyInline={async (newKey) => {
-            const trimmed = sanitizeApiKey(newKey);
-            const targetBp = blueprint || activeBlueprint;
-            if (!trimmed) {
-              await handleSaveApiKey("");
-              await compileWithBlueprint(targetBp, true, false, "");
-              return;
-            }
-            const check = await testAiApiKey(trimmed);
-            if (!check.ok) {
-              setErrorMsg(check.message);
-              return;
-            }
-            await handleSaveApiKey(trimmed, check.model);
-            await compileWithBlueprint(targetBp, true, false, trimmed);
-          }}
-          onClearEditionCache={handleClearEditionCache}
-          onHardResetCache={handleHardResetCache}
+          onOpenAiKeySetup={
+            isReviewMode
+              ? undefined
+              : () => {
+                  setStudioTab("ai");
+                  setShowStudio(true);
+                }
+          }
+          onSaveApiKeyInline={
+            isReviewMode
+              ? undefined
+              : async (newKey) => {
+                  const trimmed = sanitizeApiKey(newKey);
+                  const targetBp = blueprint || activeBlueprint;
+                  if (!trimmed) {
+                    await handleSaveApiKey("");
+                    await compileWithBlueprint(targetBp, true, false, "");
+                    return;
+                  }
+                  const check = await testAiApiKey(trimmed);
+                  if (!check.ok) {
+                    setErrorMsg(check.message);
+                    return;
+                  }
+                  await handleSaveApiKey(trimmed, check.model);
+                  await compileWithBlueprint(targetBp, true, false, trimmed);
+                }
+          }
+          onClearEditionCache={isReviewMode ? undefined : handleClearEditionCache}
+          onHardResetCache={isReviewMode ? undefined : handleHardResetCache}
           onChangePoliticsBusiness={
-            blueprint && !edition.is_demo ? handleChangePoliticsBusiness : undefined
+            !isReviewMode && blueprint && !edition.is_demo
+              ? handleChangePoliticsBusiness
+              : undefined
           }
-          onChangeMood={blueprint && !edition.is_demo ? handleChangeMood : undefined}
-          onSaveEditorNote={blueprint && !edition.is_demo ? handleSaveEditorNote : undefined}
-          onUpdateTopicMix={blueprint && !edition.is_demo ? handleUpdateTopicMix : undefined}
-          onToggleFollowPodcast={handleToggleFollowPodcast}
-          onMutePodcastShow={handleMutePodcastShow}
-          onOpenShare={() => {
-            setStudioTab("share");
-            setShowStudio(true);
-          }}
+          onChangeMood={
+            !isReviewMode && blueprint && !edition.is_demo ? handleChangeMood : undefined
+          }
+          onSaveEditorNote={
+            !isReviewMode && blueprint && !edition.is_demo ? handleSaveEditorNote : undefined
+          }
+          onUpdateTopicMix={
+            !isReviewMode && blueprint && !edition.is_demo ? handleUpdateTopicMix : undefined
+          }
+          onToggleFollowPodcast={isReviewMode ? undefined : handleToggleFollowPodcast}
+          onMutePodcastShow={isReviewMode ? undefined : handleMutePodcastShow}
+          onOpenShare={
+            isReviewMode
+              ? undefined
+              : () => {
+                  setStudioTab("share");
+                  setShowStudio(true);
+                }
+          }
           onRefreshEdition={
-            blueprint && !edition.is_demo
+            !isReviewMode && blueprint && !edition.is_demo
               ? async () => {
                   await compileWithBlueprint(blueprint, true, false);
                 }
               : undefined
           }
           onQuickPersonalizeForExport={
-            !edition.is_demo ? handleQuickPersonalizeBeforeExport : undefined
+            !isReviewMode && !edition.is_demo ? handleQuickPersonalizeBeforeExport : undefined
           }
           editorBarSlot={
-            <AskEditorBar
-              blueprint={activeBlueprint}
-              catalog={catalog}
-              apiKey={apiKey}
-              snapshotCount={snapshots.length}
-              lastSnapshotSummary={snapshots[0]?.summary}
-              busy={busy}
-              onApplyBlueprint={handleApplyBlueprint}
-              onUndoLastPatch={handleUndoLastPatch}
-            />
+            isReviewMode ? undefined : (
+              <AskEditorBar
+                blueprint={activeBlueprint}
+                catalog={catalog}
+                apiKey={apiKey}
+                snapshotCount={snapshots.length}
+                lastSnapshotSummary={snapshots[0]?.summary}
+                busy={busy}
+                onApplyBlueprint={handleApplyBlueprint}
+                onUndoLastPatch={handleUndoLastPatch}
+              />
+            )
           }
           sundayCheckInSlot={
-            <SundayCheckIn
-              blueprint={activeBlueprint}
-              tasteProfile={tasteProfile}
-              catalog={catalog}
-              busy={busy}
-              onApplyBlueprint={handleApplyBlueprint}
-              onMarkCheckedIn={async (dateIso) => {
-                const next = await markSundayCheckInSeen(dateIso);
-                setTasteProfile(next);
-              }}
-            />
+            isReviewMode ? undefined : (
+              <SundayCheckIn
+                blueprint={activeBlueprint}
+                tasteProfile={tasteProfile}
+                catalog={catalog}
+                busy={busy}
+                onApplyBlueprint={handleApplyBlueprint}
+                onMarkCheckedIn={async (dateIso) => {
+                  const next = await markSundayCheckInSeen(dateIso);
+                  setTasteProfile(next);
+                }}
+              />
+            )
           }
-          renderArticleActions={renderArticleActions}
-          onArticleRead={handleArticleRead}
-          onArticleDwell={handleArticleDwell}
-          onSectionVisit={handleSectionVisit}
+          renderArticleActions={isReviewMode ? undefined : renderArticleActions}
+          onArticleRead={isReviewMode ? undefined : handleArticleRead}
+          onArticleDwell={isReviewMode ? undefined : handleArticleDwell}
+          onSectionVisit={isReviewMode ? undefined : handleSectionVisit}
+          onAcceptSuggestion={handleAcceptSuggestion}
+          onRejectSuggestion={handleRejectSuggestion}
         />
-        <QuickPersonalizeSheet
-          open={quickPersonalizeOpen}
-          onClose={() => setQuickPersonalizeOpen(false)}
-          catalog={catalog}
-          currentBlueprint={blueprint}
-          isPersonalized={Boolean(blueprint && !edition.is_demo)}
-          apiKey={apiKey}
-          busy={busy}
-          onParsePdf={handleFirstRunParsePdf}
-          onParseAiContext={handleFirstRunParseAiContext}
-          onApplyBlueprint={(bp) => compileWithBlueprint(bp, true, Boolean(blueprint))}
-          onSaveApiKey={handleSaveApiKey}
-          onForgetMe={handleResetLocal}
-        />
+        {!isReviewMode && (
+          <QuickPersonalizeSheet
+            open={quickPersonalizeOpen}
+            onClose={() => setQuickPersonalizeOpen(false)}
+            catalog={catalog}
+            currentBlueprint={blueprint}
+            isPersonalized={Boolean(blueprint && !edition.is_demo)}
+            apiKey={apiKey}
+            busy={busy}
+            onParsePdf={handleFirstRunParsePdf}
+            onParseAiContext={handleFirstRunParseAiContext}
+            onApplyBlueprint={(bp) => compileWithBlueprint(bp, true, Boolean(blueprint))}
+            onSaveApiKey={handleSaveApiKey}
+            onForgetMe={handleResetLocal}
+          />
+        )}
       </div>
     );
   }
@@ -1552,6 +2323,7 @@ export const App: React.FC = () => {
   if (!blueprint && !showStudio) {
     return (
       <div className="app-shell" data-theme={theme}>
+        {pressroomOverlayNode}
         <main className="main-container">
           {errorMsg && (
             <div className="status-banner" style={{ borderStyle: "double" }}>
@@ -1585,6 +2357,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-shell" data-theme={theme}>
+      {pressroomOverlayNode}
       <header className="topbar">
         <div className="topbar-inner">
           <span className="brand-btn" style={{ cursor: "default" }}>

@@ -3,6 +3,7 @@ import type {
   EcosystemAspect,
   EcosystemLens,
   EducationLevel,
+  InferredSuggestion,
 } from "../schema/blueprint";
 import { generateGeminiJson } from "../engine/geminiClient";
 
@@ -162,8 +163,36 @@ const ECOSYSTEM_TEMPLATES: EcosystemTemplate[] = [
     ],
   },
   {
+    id: "clinical_healthcare_ops",
+    match: /\b(er\s+nurse|emergency\s+(?:room|department|medicine)|hospital\s+staffing|nurse\s+practitioner|nursing|night\s+shift|physical\s+therap(?:ist|y)|orthopedics?|sports\s+rehab|pediatric\s+nurse|trauma\s+center)\b/i,
+    anchor: "Clinical Care & Hospitals",
+    domain: "biotech_medicine",
+    title: "Emergency Care, Hospital Staffing & Clinical Practice",
+    tickers: [],
+    aspects: [
+      {
+        id: "clinical_ops",
+        label: "Emergency Care, Staffing & Hospital Operations",
+        defaultEnabled: true,
+        keywords: ["emergency medicine", "hospital staffing", "nursing", "nurse", "ER", "trauma", "night shift", "clinician burnout", "patient care"],
+      },
+      {
+        id: "rehab_orthopedics",
+        label: "Orthopedics, Rehab & Clinical Protocols",
+        defaultEnabled: true,
+        keywords: ["orthopedics", "physical therapy", "sports rehab", "rehabilitation", "triage", "hospital capacity"],
+      },
+      {
+        id: "healthcare_policy",
+        label: "Healthcare Delivery & Staffing Policy",
+        defaultEnabled: false,
+        keywords: ["nurse ratios", "Medicare", "Medicaid", "rural hospital", "health system"],
+      },
+    ],
+  },
+  {
     id: "biotech_life_sciences",
-    match: /\b(biotech|genentech|moderna|pfizer|eli lilly|broad institute|crispr|genomics|therapeutics|pharma|oncology|clinical|biology|medicine)\b/i,
+    match: /\b(biotech|genentech|moderna|pfizer|eli lilly|broad institute|crispr|genomics|therapeutics|pharma|oncology|bioinformatics|drug discovery|biology|molecular medicine)\b/i,
     anchor: "Biotech & Medicine",
     domain: "biotech_medicine",
     title: "Biotech, Clinical Trials & Translational Science",
@@ -625,4 +654,386 @@ Return ONLY valid JSON:
   } catch {
     return null;
   }
+}
+
+const SUGGESTION_EXCLUSION_BUCKETS: Array<{ re: RegExp; domains: string[] }> = [
+  {
+    re: /\b(tech|technology|software|ai|artificial intelligence)\b/i,
+    domains: [
+      "tech_ai",
+      "software_systems",
+      "data_ml_research",
+      "semiconductors",
+      "cybersecurity",
+      "robotics_hardware",
+    ],
+  },
+  { re: /\b(politics|political|geopolitics|policy|election)\b/i, domains: ["geopolitics", "law_policy"] },
+  { re: /\bsports?\b/i, domains: ["sports"] },
+  {
+    re: /\b(business|markets|finance|investing|economy|economics)\b/i,
+    domains: ["world_markets", "finance_investing", "economics_macro", "supply_chain_mfg"],
+  },
+  { re: /\b(crypto|cryptocurrency|bitcoin|web3|stablecoin)\b/i, domains: [] },
+  { re: /\bscience\b/i, domains: ["science_chem", "physics_space", "biotech_medicine"] },
+];
+
+function computeExcludedDomainsFromMutes(mutes: string[]): Set<string> {
+  const out = new Set<string>();
+  for (const m of mutes) {
+    for (const rule of SUGGESTION_EXCLUSION_BUCKETS) {
+      if (rule.re.test(m)) {
+        for (const d of rule.domains) out.add(d);
+      }
+    }
+  }
+  return out;
+}
+
+function slugKey(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 44);
+}
+
+/**
+ * Layer B Inferred Suggestion Engine:
+ * Proposes up to 3 opt-in beat cards strictly from user-stated intersections
+ * (Two Homes Corridor, Industry × Origin, Profession × Life Stage, Culture × City, Adjacent Beats).
+ * Never auto-adds, never infers from sensitive attributes, and strictly honors rejected_suggestions & mutes.
+ */
+export function generateInferredSuggestions(bp: Blueprint): InferredSuggestion[] {
+  const rejectedSet = new Set(
+    (bp.editorial.rejected_suggestions || []).map((r) => r.trim().toLowerCase())
+  );
+  const muteEntities = (bp.editorial.mute_entities || [])
+    .map((m) => m.trim().toLowerCase())
+    .filter(Boolean);
+  const excludedDomains = computeExcludedDomainsFromMutes(muteEntities);
+
+  const existingSignals = [
+    ...(bp.profile.checklist_interests || []),
+    ...(bp.editorial.boost_entities || []),
+    ...bp.sections.map((s) => s.title),
+  ].map((s) => s.toLowerCase());
+
+  const role = (bp.profile.role || "").trim();
+  const field = (bp.profile.field || "").trim();
+  const checklist = bp.profile.checklist_interests || [];
+  const profileHay = [
+    role,
+    field,
+    ...checklist,
+    ...(bp.profile.growth_goals || []),
+    ...(bp.profile.past_institutions || []),
+    ...(bp.editorial.boost_entities || []),
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  const curCity = bp.profile.cities.find((c) => c.role === "current") || bp.profile.cities[0];
+  const rootsCity = bp.profile.cities.find((c) => c.role === "roots");
+  const curCityShort = curCity?.name.split(",")[0].trim() || "";
+  const rootsCountry = (bp.profile.roots_country || "").trim();
+  const rootsPlace = rootsCity?.name.split(",")[0].trim() || rootsCountry;
+  const activeDomains = new Set(
+    bp.sections
+      .filter((s) => !s.is_outside_bubble_section && s.slug !== "outside_bubble")
+      .flatMap((s) => s.source_domains)
+  );
+
+  const candidates: InferredSuggestion[] = [];
+  const seenIds = new Set<string>();
+
+  const isBlocked = (sug: InferredSuggestion): boolean => {
+    if (rejectedSet.has(sug.id.toLowerCase())) return true;
+    if (excludedDomains.has(sug.target_domain)) return true;
+    const text = `${sug.title} ${sug.pitch} ${sug.interest_tag} ${sug.section_title || ""}`.toLowerCase();
+    for (const m of muteEntities) {
+      if (m.length < 2) continue;
+      const escaped = m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (new RegExp(`\\b${escaped}\\b`, "i").test(text)) return true;
+    }
+    const tagLow = sug.interest_tag.toLowerCase();
+    if (existingSignals.some((ex) => ex === tagLow || (tagLow.length >= 6 && ex.includes(tagLow)))) {
+      return true;
+    }
+    return false;
+  };
+
+  const pushCandidate = (sug: InferredSuggestion) => {
+    if (seenIds.has(sug.id) || isBlocked(sug)) return;
+    seenIds.add(sug.id);
+    candidates.push(sug);
+  };
+
+  // 1. Two Homes Corridor (strictly when user explicitly stated a roots country or distinct roots city)
+  if (
+    curCityShort &&
+    rootsPlace &&
+    curCityShort.toLowerCase() !== rootsPlace.toLowerCase()
+  ) {
+    const isEnergy = /\b(grid|energy|solar|battery|power|clean energy|climate)\b/i.test(profileHay);
+    const isSemis = /\b(semiconductor|wafer|chip|etch|lithography|asml|lam research|foundry)\b/i.test(profileHay);
+    if (isEnergy && rootsCountry) {
+      pushCandidate({
+        id: `sug_corridor_${slugKey(rootsCountry)}_clean_energy`,
+        title: `${rootsCountry} Clean-Energy & Grid Buildout`,
+        reason: `Because: you live in ${curCityShort}, work in energy/grid systems, and noted ties to ${rootsPlace}`,
+        pitch: `Track utility-scale solar, battery tenders, and grid policy linking ${rootsCountry}'s buildout to US power markets.`,
+        interest_tag: `${rootsCountry} grid & storage`,
+        target_domain: "climate_energy",
+        section_title: "Climate & Energy Grid",
+      });
+    } else if (isSemis && rootsCountry) {
+      pushCandidate({
+        id: `sug_corridor_${slugKey(rootsCountry)}_semis`,
+        title: `US–${rootsCountry} Chip & Tech Corridor`,
+        reason: `Because: you work in semiconductors in ${curCityShort} and noted roots in ${rootsPlace}`,
+        pitch: `Follow cross-border fab investments, assembly partnerships, and talent pipelines between the Bay Area and ${rootsCountry}.`,
+        interest_tag: `${rootsCountry} semiconductor corridor`,
+        target_domain: "semiconductors",
+        section_title: "Semiconductors & Chips",
+      });
+    } else {
+      pushCandidate({
+        id: `sug_corridor_${slugKey(curCityShort)}_${slugKey(rootsPlace)}`,
+        title: `${curCityShort} ↔ ${rootsPlace} Corridor`,
+        reason: `Because: your places span both ${curCityShort} and ${rootsPlace}`,
+        pitch: `Surface trade, travel, and economic stories connecting ${curCityShort} with ${rootsPlace}.`,
+        interest_tag: `${rootsPlace} regional corridor`,
+        target_domain: "world_markets",
+        section_title: "World & Global Markets",
+      });
+    }
+  }
+
+  // 2. Industry × Origin / Region
+  if (curCityShort) {
+    if (/\b(emergency|er nurse|hospital|nursing|clinical|medicine)\b/i.test(profileHay)) {
+      pushCandidate({
+        id: `sug_ind_origin_${slugKey(curCityShort)}_heat_health`,
+        title: `${curCityShort} Heat & Public Health Dispatch`,
+        reason: `Because: you work in emergency care and live in ${curCityShort}`,
+        pitch: `Follow regional hospital capacity, heat-wave ER readiness, and state nursing policy impacting ${curCityShort}.`,
+        interest_tag: `${curCityShort} hospital capacity`,
+        target_domain: "biotech_medicine",
+        section_title: "Biotech & Medicine",
+      });
+    } else if (/\b(farm|farmer|no-till|commodity|ag policy|agriculture|crops)\b/i.test(profileHay)) {
+      pushCandidate({
+        id: `sug_ind_origin_${slugKey(curCityShort)}_ag_weather`,
+        title: `Midwest Soil Moisture & Ethanol Policy`,
+        reason: `Because: you farm in ${curCityShort} and follow commodities and conservation tillage`,
+        pitch: `Track regional rainfall outlooks, biofuel blending mandates, and grain export logistics affecting farm margins.`,
+        interest_tag: "Midwest grain & biofuel policy",
+        target_domain: "climate_earth",
+        section_title: "Earth & Ecology",
+      });
+    } else if (/\b(semiconductor|wafer|etch|lithography|foundry)\b/i.test(profileHay)) {
+      pushCandidate({
+        id: `sug_ind_origin_${slugKey(curCityShort)}_grid_power`,
+        title: `AI Data-Center Power & Fab Utilities`,
+        reason: `Because: you follow wafer fab scaling and live in ${curCityShort}`,
+        pitch: `Connect chip-node demand to grid interconnection, utility rates, and silicon supply bottlenecks.`,
+        interest_tag: "data center power & fabs",
+        target_domain: "climate_energy",
+        section_title: "Climate & Energy Grid",
+      });
+    } else if (/\b(fintech|payments|stablecoin)\b/i.test(profileHay)) {
+      pushCandidate({
+        id: `sug_ind_origin_${slugKey(curCityShort)}_clearing`,
+        title: `Real-Time Payment Rails & FedNow`,
+        reason: `Because: you build in fintech payments and live in ${curCityShort}`,
+        pitch: `Follow bank settlement upgrades, cross-border FX rails, and card-network antitrust rulings.`,
+        interest_tag: "FedNow & payment rails",
+        target_domain: "finance_investing",
+        section_title: "Finance & Investing",
+      });
+    } else if (/\b(aviation|airline|pilot|faa|boeing|airbus)\b/i.test(profileHay)) {
+      pushCandidate({
+        id: `sug_ind_origin_${slugKey(curCityShort)}_atc`,
+        title: `Airspace Modernization & ATC Staffing`,
+        reason: `Because: you fly commercial aviation out of ${curCityShort}`,
+        pitch: `Track FAA controller staffing, NextGen routing upgrades, and regional hub congestion.`,
+        interest_tag: "ATC staffing & airspace",
+        target_domain: "aviation_aerospace",
+        section_title: "Aviation & Aerospace",
+      });
+    }
+  }
+
+  // 3. Profession × Life Stage (strictly from stated role/stage/goals — never sensitive attributes)
+  if (/\b(new parent|childcare|parent|family leave|daycare)\b/i.test(profileHay)) {
+    pushCandidate({
+      id: "sug_stage_family_economics",
+      title: "Family Care & Early-Childhood Economics",
+      reason: "Because: you noted balancing your profession as a new parent following childcare policy",
+      pitch: "Follow state childcare subsidies, pediatric health updates, and work-life policy shifts.",
+      interest_tag: "early childhood policy",
+      target_domain: "economics_macro",
+      section_title: "Economics & Macro",
+    });
+  } else if (/\b(retirement|pension|pensions|medicare)\b/i.test(profileHay)) {
+    pushCandidate({
+      id: "sug_stage_public_pensions",
+      title: "Public Pensions & Municipal Bond Health",
+      reason: "Because: you work in public education and track retirement and pension planning",
+      pitch: "Track state pension funding ratios, Social Security rules, and inflation-protected retirement strategies.",
+      interest_tag: "public pension solvency",
+      target_domain: "finance_investing",
+      section_title: "Finance & Investing",
+    });
+  } else if (bp.profile.education_level === "phd" || bp.profile.career_stage === "research_academic") {
+    pushCandidate({
+      id: "sug_stage_lab_to_market",
+      title: "Peer-Reviewed Methods & Lab-to-Fab Scale-Up",
+      reason: `Because: your ${bp.profile.education_level === "phd" ? "PhD" : "research"} background emphasizes primary technical depth`,
+      pitch: "Surface high-impact journal papers translating bench results into industrial scale.",
+      interest_tag: "peer-reviewed translational research",
+      target_domain: activeDomains.has("biotech_medicine") ? "biotech_medicine" : "science_chem",
+    });
+  } else if (bp.profile.career_stage === "student_new_grad" || bp.profile.career_stage === "early_career") {
+    pushCandidate({
+      id: "sug_stage_industry_maps",
+      title: "Industry Architecture & Craft Essays",
+      reason: `Because: your ${role || "early-career"} profile benefits from durable systems context`,
+      pitch: "Add deep-dive essays breaking down how major technical and economic systems operate.",
+      interest_tag: "systems craft essays",
+      target_domain: "books_essays",
+      section_title: "Books & Longform Essays",
+    });
+  }
+
+  // 4. Culture × City (strictly from stated city + cultural/lifestyle interest)
+  if (curCityShort && /\b(broadway|theatre|theater|indie music|food scene|woodworking|hiking|skiing|cycling|housing|transit)\b/i.test(profileHay)) {
+    if (/\b(indie game|steam|shader|indie music)\b/i.test(profileHay)) {
+      pushCandidate({
+        id: `sug_culture_${slugKey(curCityShort)}_indie_creative`,
+        title: `${curCityShort} Creative Economy & Venue Scene`,
+        reason: `Because: you follow indie games and music while living in ${curCityShort}`,
+        pitch: "Track independent game studios, local music venues, and creator distribution platforms.",
+        interest_tag: "independent creator platforms",
+        target_domain: "culture",
+        section_title: "Culture & Ideas",
+      });
+    } else if (/\b(food scene|new england food|restaurant|culinary)\b/i.test(profileHay)) {
+      pushCandidate({
+        id: `sug_culture_${slugKey(curCityShort)}_food_craft`,
+        title: `Regional Food Systems & Culinary Craft`,
+        reason: `Because: you follow the local food scene around ${curCityShort}`,
+        pitch: "Cover coastal fisheries, independent restaurants, and farm-to-table supply trends.",
+        interest_tag: "independent dining & fisheries",
+        target_domain: "culture",
+        section_title: "Culture & Ideas",
+      });
+    } else if (/\b(broadway|theatre|theater)\b/i.test(profileHay)) {
+      pushCandidate({
+        id: `sug_culture_${slugKey(curCityShort)}_stage_economy`,
+        title: `${curCityShort} Performing Arts & Stage Economy`,
+        reason: `Because: you follow Broadway and live in ${curCityShort}`,
+        pitch: "Follow box-office trends, new stage productions, and performing-arts economics.",
+        interest_tag: "performing arts & theater",
+        target_domain: "culture",
+        section_title: "Culture & Ideas",
+      });
+    } else if (/\b(hiking|skiing|cycling|outdoors)\b/i.test(profileHay)) {
+      pushCandidate({
+        id: `sug_culture_${slugKey(curCityShort)}_public_lands`,
+        title: `Public Lands, Snowpack & Trail Conservation`,
+        reason: `Because: you spend time outdoors around ${curCityShort}`,
+        pitch: "Track trail access, regional snowpack or desert water trends, and outdoor stewardship.",
+        interest_tag: "public lands & trail conservation",
+        target_domain: "climate_earth",
+        section_title: "Earth & Ecology",
+      });
+    }
+  }
+
+  // 5. Adjacent Beats (mapped from stated primary domain to closest non-excluded neighbor)
+  const ADJACENT_BEAT_MAP: Array<{ match: RegExp; sug: InferredSuggestion }> = [
+    {
+      match: /\b(indie game|shader|graphics|game dev|steam)\b/i,
+      sug: {
+        id: "sug_adj_gpu_graphics",
+        title: "Consumer GPU Cycles & Rendering Tech",
+        reason: "Because: you build games and graphics shaders where hardware shifts shape player reach",
+        pitch: "Track GPU architecture releases, Vulkan/WebGPU updates, and handheld gaming hardware.",
+        interest_tag: "GPU rendering & WebGPU",
+        target_domain: "semiconductors",
+        section_title: "Semiconductors & Chips",
+      },
+    },
+    {
+      match: /\b(physical therap|orthopedic|sports rehab|cycling)\b/i,
+      sug: {
+        id: "sug_adj_sports_biomechanics",
+        title: "Sports Biomechanics & Recovery Science",
+        reason: "Because: you practice orthopedic rehab and follow cycling",
+        pitch: "Surface clinical studies on tendon loading, wearable biomechanics, and injury prevention.",
+        interest_tag: "biomechanics & injury recovery",
+        target_domain: "longevity_neuro",
+        section_title: "Neuroscience & Longevity",
+      },
+    },
+    {
+      match: /\b(history teacher|us history|world history|public education|education policy)\b/i,
+      sug: {
+        id: "sug_adj_civic_archives",
+        title: "Historical Context & Civic Memory",
+        reason: "Because: you teach history and track public education policy",
+        pitch: "Connect contemporary policy debates to long-form historical essays and archival discoveries.",
+        interest_tag: "historical essays & archives",
+        target_domain: "books_essays",
+        section_title: "Books & Longform Essays",
+      },
+    },
+    {
+      match: /\b(power grid|battery storage|ferc|permitting)\b/i,
+      sug: {
+        id: "sug_adj_critical_minerals",
+        title: "Critical Minerals & Storage Chemistry",
+        reason: "Because: you work on power grids and utility-scale battery storage",
+        pitch: "Track LFP, sodium-ion, and transformer supply chains shaping grid deployment timelines.",
+        interest_tag: "battery chemistry & transformers",
+        target_domain: "clean_materials",
+        section_title: "Batteries & Clean Materials",
+      },
+    },
+    {
+      match: /\b(woodworking|craft|architecture)\b/i,
+      sug: {
+        id: "sug_adj_industrial_craft",
+        title: "Timber, Craft & Industrial Design",
+        reason: "Because: you enjoy woodworking alongside technical precision",
+        pitch: "Read thoughtful dispatches on material craft, architecture, and toolmaking.",
+        interest_tag: "craft & industrial design",
+        target_domain: "architecture_design",
+        section_title: "Architecture & Design",
+      },
+    },
+    {
+      match: /\b(local\s+only|local\s+news|community|civic)\b/i,
+      sug: {
+        id: "sug_adj_civic_nature",
+        title: "Regional Nature, Weather & Community Craft",
+        reason: `Because: you keep your paper focused close to home${curCityShort ? ` in ${curCityShort}` : ""}`,
+        pitch: "Add calm, non-partisan stories on regional parks, seasonal ecology, and local history.",
+        interest_tag: "regional nature & local history",
+        target_domain: "climate_earth",
+        section_title: "Earth & Ecology",
+      },
+    },
+  ];
+
+  for (const entry of ADJACENT_BEAT_MAP) {
+    if (candidates.length >= 3) break;
+    if (entry.match.test(profileHay)) {
+      pushCandidate(entry.sug);
+    }
+  }
+
+  return candidates.slice(0, 3);
 }

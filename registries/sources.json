@@ -687,6 +687,96 @@
           "tier": "tier_1_primary",
           "full_text_allowed": true,
           "lang": "en"
+        },
+        {
+          "id": "cbs_sports_nba",
+          "name": "CBS Sports NBA",
+          "url": "https://www.cbssports.com/rss/headlines/nba/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "yahoo_sports_nba",
+          "name": "Yahoo Sports NBA",
+          "url": "https://sports.yahoo.com/nba/rss/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "cbs_sports_ncaaf",
+          "name": "CBS Sports College Football",
+          "url": "https://www.cbssports.com/rss/headlines/college-football/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "cbs_sports_ncaab",
+          "name": "CBS Sports College Basketball",
+          "url": "https://www.cbssports.com/rss/headlines/college-basketball/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "on3_college_sports",
+          "name": "On3 College Sports",
+          "url": "https://www.on3.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "wisden_cricket",
+          "name": "Wisden Cricket",
+          "url": "https://www.wisden.com/feed",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "crictracker",
+          "name": "CricTracker",
+          "url": "https://www.crictracker.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "runners_world",
+          "name": "Runner's World",
+          "url": "https://www.runnersworld.com/rss/all.xml/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "letsrun",
+          "name": "LetsRun",
+          "url": "https://www.letsrun.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "cyclingnews",
+          "name": "Cyclingnews",
+          "url": "https://www.cyclingnews.com/feeds/all",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
         }
       ]
     },
@@ -764,6 +854,51 @@
           "url": "https://feeds.npr.org/1008/rss.xml",
           "kind": "rss",
           "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "playbill",
+          "name": "Playbill",
+          "url": "https://playbill.com/rss/news",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "american_theatre",
+          "name": "American Theatre",
+          "url": "https://www.americantheatre.org/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "npr_music",
+          "name": "NPR Music",
+          "url": "https://feeds.npr.org/1039/rss.xml",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "stereogum",
+          "name": "Stereogum",
+          "url": "https://www.stereogum.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "pitchfork_news",
+          "name": "Pitchfork",
+          "url": "https://pitchfork.com/feed/feed-news/rss",
+          "kind": "rss",
+          "tier": "tier_2_trade",
           "full_text_allowed": true,
           "lang": "en"
         }
@@ -882,6 +1017,79 @@
           "content_type": "paper",
           "lang": "en",
           "max_results": 5
+        },
+        {
+          "id": "healthcare_dive",
+          "name": "Healthcare Dive",
+          "url": "https://www.healthcaredive.com/feeds/news/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "kff_health_news",
+          "name": "KFF Health News",
+          "url": "https://kffhealthnews.org/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "beckers_hospital",
+          "name": "Becker's Hospital Review",
+          "url": "https://www.beckershospitalreview.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "medpage_today",
+          "name": "MedPage Today",
+          "url": "https://www.medpagetoday.com/rss/headlines.xml",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "acep_now",
+          "name": "ACEP Now",
+          "url": "https://www.acepnow.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "ep_monthly",
+          "name": "Emergency Physicians Monthly",
+          "url": "https://epmonthly.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "orthopedics_this_week",
+          "name": "Orthopedics This Week",
+          "url": "https://ryortho.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "jospt_pt",
+          "name": "JOSPT Physical Therapy",
+          "url": "https://www.jospt.org/action/showFeed?type=etoc&feed=rss&jc=jospt",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en",
+          "content_type": "paper"
         }
       ]
     },
@@ -995,6 +1203,42 @@
           "tier": "tier_2_trade",
           "full_text_allowed": true,
           "lang": "en"
+        },
+        {
+          "id": "energy_storage_news",
+          "name": "Energy-Storage.News",
+          "url": "https://www.energy-storage.news/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "pv_magazine_usa",
+          "name": "pv magazine USA",
+          "url": "https://pv-magazine-usa.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "latitude_media",
+          "name": "Latitude Media",
+          "url": "https://www.latitudemedia.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "power_magazine",
+          "name": "POWER Magazine",
+          "url": "https://www.powermag.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
         }
       ]
     },
@@ -1030,6 +1274,24 @@
           "tier": "tier_2_trade",
           "full_text_allowed": true,
           "lang": "en"
+        },
+        {
+          "id": "squared_away_retirement",
+          "name": "Squared Away (CRR)",
+          "url": "https://squaredawayblog.bc.edu/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "kff_health_policy",
+          "name": "KFF Health Policy & Medicare",
+          "url": "https://www.kff.org/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
         }
       ]
     },
@@ -1061,6 +1323,78 @@
           "id": "alpha_architect",
           "name": "Alpha Architect",
           "url": "https://alphaarchitect.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "payments_dive",
+          "name": "Payments Dive",
+          "url": "https://www.paymentsdive.com/feeds/news/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "banking_dive",
+          "name": "Banking Dive",
+          "url": "https://www.bankingdive.com/feeds/news/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "pymnts",
+          "name": "PYMNTS",
+          "url": "https://www.pymnts.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "the_block",
+          "name": "The Block",
+          "url": "https://www.theblock.co/rss.xml",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "blockworks",
+          "name": "Blockworks",
+          "url": "https://blockworks.co/feed",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "cnbc_personal_finance",
+          "name": "CNBC Personal Finance",
+          "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=21324812",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "plansponsor",
+          "name": "PLANSPONSOR",
+          "url": "https://www.plansponsor.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "kiplinger_personal_finance",
+          "name": "Kiplinger",
+          "url": "https://www.kiplinger.com/feeds/rss",
           "kind": "rss",
           "tier": "tier_2_trade",
           "full_text_allowed": true,
@@ -1107,6 +1441,51 @@
           "url": "https://lobste.rs/rss",
           "kind": "rss",
           "tier": "tier_3_wire",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "game_developer",
+          "name": "Game Developer",
+          "url": "https://www.gamedeveloper.com/rss.xml",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "gamesindustry_biz",
+          "name": "GamesIndustry.biz",
+          "url": "https://www.gamesindustry.biz/feed",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "godot_engine",
+          "name": "Godot Engine",
+          "url": "https://godotengine.org/rss.xml",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "eighty_level",
+          "name": "80 Level",
+          "url": "https://80.lv/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "rock_paper_shotgun",
+          "name": "Rock Paper Shotgun",
+          "url": "https://www.rockpapershotgun.com/feed",
+          "kind": "rss",
+          "tier": "tier_2_trade",
           "full_text_allowed": true,
           "lang": "en"
         }
@@ -1405,6 +1784,24 @@
           "content_type": "paper",
           "lang": "en",
           "max_results": 6
+        },
+        {
+          "id": "scidaily_sports_med",
+          "name": "ScienceDaily Sports Medicine",
+          "url": "https://www.sciencedaily.com/rss/health_medicine/sports_medicine.xml",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "bjsm_blog",
+          "name": "British Journal of Sports Medicine",
+          "url": "https://blogs.bmj.com/bjsm/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
         }
       ]
     },
@@ -1545,6 +1942,24 @@
           "tier": "tier_2_trade",
           "full_text_allowed": true,
           "lang": "en"
+        },
+        {
+          "id": "farm_progress",
+          "name": "Farm Progress",
+          "url": "https://www.farmprogress.com/rss.xml",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "farm_equipment",
+          "name": "Farm Equipment",
+          "url": "https://www.farm-equipment.com/rss/articles",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
         }
       ]
     },
@@ -1576,6 +1991,51 @@
           "id": "simple_flying",
           "name": "Simple Flying",
           "url": "https://simpleflying.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "avweb",
+          "name": "AVweb",
+          "url": "https://www.avweb.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "the_air_current",
+          "name": "The Air Current",
+          "url": "https://theaircurrent.com/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
+          "lang": "en"
+        },
+        {
+          "id": "leeham_news",
+          "name": "Leeham News & Analysis",
+          "url": "https://leehamnews.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "flying_mag",
+          "name": "FLYING Magazine",
+          "url": "https://www.flyingmag.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "aerotime",
+          "name": "AeroTime",
+          "url": "https://www.aerotime.aero/feed",
           "kind": "rss",
           "tier": "tier_2_trade",
           "full_text_allowed": true,
@@ -1614,6 +2074,51 @@
           "kind": "rss",
           "tier": "tier_2_trade",
           "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "chalkbeat",
+          "name": "Chalkbeat",
+          "url": "https://www.chalkbeat.org/arc/outboundfeeds/rss/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "the_74_million",
+          "name": "The 74",
+          "url": "https://www.the74million.org/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "k12_dive",
+          "name": "K-12 Dive",
+          "url": "https://www.k12dive.com/feeds/news/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "hechinger_report",
+          "name": "The Hechinger Report",
+          "url": "https://hechingerreport.org/feed/",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "edweek",
+          "name": "Education Week",
+          "url": "https://www.edweek.org/index.rss",
+          "kind": "rss",
+          "tier": "tier_1_primary",
+          "full_text_allowed": false,
           "lang": "en"
         }
       ]
@@ -1655,6 +2160,42 @@
           "id": "grist",
           "name": "Grist",
           "url": "https://grist.org/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "agfunder_news",
+          "name": "AgFunderNews",
+          "url": "https://agfundernews.com/feed",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "modern_farmer",
+          "name": "Modern Farmer",
+          "url": "https://modernfarmer.com/feed/",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "no_till_farmer",
+          "name": "No-Till Farmer",
+          "url": "https://www.no-tillfarmer.com/rss/articles",
+          "kind": "rss",
+          "tier": "tier_2_trade",
+          "full_text_allowed": true,
+          "lang": "en"
+        },
+        {
+          "id": "agri_pulse",
+          "name": "Agri-Pulse",
+          "url": "https://www.agri-pulse.com/rss/articles",
           "kind": "rss",
           "tier": "tier_2_trade",
           "full_text_allowed": true,

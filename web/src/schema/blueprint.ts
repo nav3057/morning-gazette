@@ -83,7 +83,8 @@ export interface BlueprintSection {
   stories: number;
   emphasis?: SectionEmphasis;
   include_podcasts: boolean;
-  outside_bubble_slot?: true;
+  outside_bubble_slot?: boolean;
+  is_outside_bubble_section?: boolean;
   expires_at?: string | null;
   custom_feeds?: BlueprintCustomFeed[];
 }
@@ -98,6 +99,8 @@ export interface BlueprintProfile {
   undergrad_field?: string;
   research_depth?: number;
   roots_country?: string;
+  checklist_interests?: string[];
+  requested_language?: string;
   personal_favorites?: string[];
   current_employer?: string;
   current_tenure_years?: number;
@@ -124,6 +127,7 @@ export interface BlueprintEditorial {
   tracked_voices?: string[];
   mood?: EditorialMood;
   editor_note?: string;
+  rejected_suggestions?: string[];
 }
 
 export interface BlueprintPresentation {
@@ -176,6 +180,10 @@ export interface PoolItem {
   corroborating_sources?: CorroboratingSource[];
   is_peer_reviewed_journal?: boolean;
   ai_brief?: PoolItemAiBrief;
+  geo_tag?: string;
+  interest_tag?: string;
+  snippet_quality?: "rich" | "headline_only";
+  is_live_wire?: boolean;
 }
 
 export interface PoolPodcastItem {
@@ -317,6 +325,46 @@ export interface PodcastPulseDigest {
   notable_guests: PodcastPulseGuestSpot[];
 }
 
+export interface InferredSuggestion {
+  id: string;
+  title: string;
+  reason: string;
+  pitch: string;
+  interest_tag: string;
+  target_domain: string;
+  section_title?: string;
+}
+
+export interface CoverageReceipt {
+  covered_interests: string[];
+  quiet_interests: string[];
+  live_fetched_count: number;
+  pool_scanned_count: number;
+  excluded_filtered_count: number;
+  quotes_source?: string;
+  quotes_fetched_at?: string;
+}
+
+export interface BuildProgressEvent {
+  stage:
+    | "context"
+    | "keywords"
+    | "links"
+    | "wire_item"
+    | "wire_summary"
+    | "section_done"
+    | "front_done"
+    | "ready";
+  message: string;
+  channels?: string[];
+  keywords?: string[];
+  links?: Array<{ from: string; to: string; label: string }>;
+  wireItem?: { title: string; source: string; beat: string; location?: string };
+  stats?: { poolCount: number; liveCount: number; filteredCount: number };
+  sectionTitle?: string;
+  frontHeadline?: string;
+}
+
 export interface EditionSection {
   slug: string;
   title: string;
@@ -330,6 +378,7 @@ export interface EditionSection {
   digest?: string;
   local_cities?: string[];
   podcast_pulse_digest?: PodcastPulseDigest;
+  is_outside_bubble_section?: boolean;
 }
 
 export interface WeatherDay {
@@ -394,6 +443,11 @@ export interface Edition {
   mood_note?: string;
   is_demo?: boolean;
   demo_id?: string;
+  coverage_receipt?: CoverageReceipt;
+  suggestions?: InferredSuggestion[];
+  quotes_source?: string;
+  quotes_fetched_at?: string;
+  requested_language_notice?: string;
 }
 
 export interface ReadHistoryEntry {
@@ -431,7 +485,7 @@ export const BLUEPRINT_JSON_SCHEMA = {
   required: ["version", "profile", "sections", "editorial", "presentation"],
   additionalProperties: false,
   properties: {
-    version: { const: "1.0" },
+    version: { type: "string", const: "1.0" },
     profile: {
       type: "object",
       required: ["name", "role", "field", "watchlist", "cities", "growth_goals"],
@@ -468,6 +522,16 @@ export const BLUEPRINT_JSON_SCHEMA = {
           type: "string",
           minLength: 1,
           maxLength: 60,
+        },
+        checklist_interests: {
+          type: "array",
+          maxItems: 12,
+          items: { type: "string", minLength: 1, maxLength: 80 },
+        },
+        requested_language: {
+          type: "string",
+          minLength: 1,
+          maxLength: 40,
         },
         personal_favorites: {
           type: "array",
@@ -523,15 +587,29 @@ export const BLUEPRINT_JSON_SCHEMA = {
         growth_goals: {
           type: "array",
           maxItems: 10,
-          items: { type: "string", minLength: 1, maxLength: 120 },
+          items: { type: "string", minLength: 1, maxLength: 160 },
         },
-        outside_bubble_locked: { const: true },
+        outside_bubble_locked: { type: "boolean", const: true },
       },
     },
     sections: {
       type: "array",
       minItems: 1,
       maxItems: 12,
+      if: {
+        contains: {
+          type: "object",
+          required: ["outside_bubble_slot"],
+          properties: { outside_bubble_slot: { const: false } },
+        },
+      },
+      then: {
+        contains: {
+          type: "object",
+          required: ["outside_bubble_slot"],
+          properties: { outside_bubble_slot: { const: true } },
+        },
+      },
       items: {
         type: "object",
         required: ["slug", "title", "source_domains", "stories", "include_podcasts"],
@@ -546,10 +624,11 @@ export const BLUEPRINT_JSON_SCHEMA = {
             uniqueItems: true,
             items: { type: "string", pattern: "^[a-z0-9_]+$" },
           },
-          stories: { type: "integer", minimum: 3, maximum: 18 },
+          stories: { type: "integer", minimum: 1, maximum: 18 },
           emphasis: { type: "string", enum: ["less", "auto", "more"] },
           include_podcasts: { type: "boolean" },
-          outside_bubble_slot: { const: true },
+          outside_bubble_slot: { type: "boolean" },
+          is_outside_bubble_section: { type: "boolean" },
           expires_at: { type: ["string", "null"], format: "date" },
           custom_feeds: {
             type: "array",
@@ -559,7 +638,7 @@ export const BLUEPRINT_JSON_SCHEMA = {
               required: ["name", "url"],
               additionalProperties: false,
               properties: {
-                name: { type: "string", minLength: 1, maxLength: 60 },
+                name: { type: "string", minLength: 1, maxLength: 80 },
                 url: { type: "string", format: "uri", pattern: "^https?://" },
               },
             },
@@ -590,12 +669,12 @@ export const BLUEPRINT_JSON_SCHEMA = {
         boost_entities: {
           type: "array",
           maxItems: 25,
-          items: { type: "string", minLength: 1, maxLength: 60 },
+          items: { type: "string", minLength: 1, maxLength: 80 },
         },
         mute_entities: {
           type: "array",
           maxItems: 25,
-          items: { type: "string", minLength: 1, maxLength: 60 },
+          items: { type: "string", minLength: 1, maxLength: 80 },
         },
         mute_sources: {
           type: "array",
@@ -670,6 +749,11 @@ export const BLUEPRINT_JSON_SCHEMA = {
         editor_note: {
           type: "string",
           maxLength: 240,
+        },
+        rejected_suggestions: {
+          type: "array",
+          maxItems: 30,
+          items: { type: "string", minLength: 1, maxLength: 80 },
         },
       },
     },
