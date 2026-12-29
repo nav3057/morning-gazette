@@ -397,7 +397,7 @@ export const App: React.FC = () => {
   const [studioTab, setStudioTab] = useState<StudioTab>("start");
   const [activeDemoIndex, setActiveDemoIndex] = useState<number>(0);
   const [sampleOverlayMode, setSampleOverlayMode] = useState<"select" | "reveal" | null>(null);
-  const [sampleRevealFast, setSampleRevealFast] = useState<boolean>(false);
+  const [_sampleRevealFast, setSampleRevealFast] = useState<boolean>(false);
   const [sampleShufflesLeft, setSampleShufflesLeft] = useState<number>(() => {
     try {
       const saved =
@@ -2140,15 +2140,60 @@ export const App: React.FC = () => {
           </section>
         )}
         {sampleOverlayMode === "reveal" && edition.is_demo && activeSampleDemo && (
-          <SampleLandingOverlay
-            mode="reveal"
-            demo={activeSampleDemo}
-            edition={edition}
-            totalDemos={demos.length}
-            shufflesLeft={sampleShufflesLeft}
-            fast={sampleRevealFast}
-            onRandomize={() => void handleShuffleDemo()}
-            onStartReveal={() => setSampleOverlayMode("reveal")}
+          <EditorialPressroomOverlay
+            readerName={activeSampleDemo.readerName || activeSampleDemo.title}
+            blueprint={activeBlueprint}
+            inputChannels={{
+              description: true,
+              aiPrompt: false,
+              resumePdf: Boolean(activeSampleDemo.employer),
+              quickBoosters: Boolean(activeSampleDemo.cities?.length),
+            }}
+            events={[
+              {
+                stage: "context",
+                message: `Curating ${activeSampleDemo.readerName || activeSampleDemo.title}'s sample edition…`,
+                channels: [
+                  activeSampleDemo.role || activeSampleDemo.title,
+                  ...(activeSampleDemo.cities || []).slice(0, 2),
+                ].filter(Boolean),
+              },
+              {
+                stage: "keywords",
+                message: "Captured beats, cities & watchlist signals",
+                keywords: [
+                  activeSampleDemo.field || "",
+                  ...(activeSampleDemo.cities || []),
+                  ...(activeSampleDemo.watchlist || []).slice(0, 4),
+                ].filter(Boolean),
+              },
+              ...edition.sections
+                .flatMap((s) =>
+                  s.articles.slice(0, 2).map((a) => ({
+                    stage: "wire_item" as const,
+                    message: `${a.source}: ${a.box_headline}`,
+                    wireItem: {
+                      title: a.box_headline,
+                      source: a.source,
+                      beat: s.title,
+                    },
+                  }))
+                )
+                .slice(0, 6),
+              ...edition.sections.map((s) => ({
+                stage: "section_done" as const,
+                sectionTitle: s.title,
+                message: `Typeset ${s.title} (${s.articles.length} stories)`,
+              })),
+              {
+                stage: "front_done",
+                frontHeadline: edition.editors_brief.headline,
+                message: `Front Page ready: ${edition.editors_brief.headline}`,
+              },
+            ]}
+            statusMessage="Personal sample edition ready."
+            readyEdition={edition}
+            errorMessage={null}
             onEnterPaper={() => setSampleOverlayMode(null)}
           />
         )}

@@ -16,6 +16,7 @@ import {
   summarizePdfTextForIntake,
 } from "./resumePdf";
 import { AI_CONTEXT_PROMPT, parseAiContextResponse } from "./aiContextPrompt";
+import { EditorialPressroomOverlay } from "./EditorialPressroomOverlay";
 import { fuseBlueprintsCumulatively } from "./dossierFusion";
 import { generateInferredSuggestions } from "./ecosystemGraph";
 import { prefetchLiveSignalsForBlueprint } from "../engine/pipeline";
@@ -677,6 +678,45 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
 
   return (
     <main className="mg-builder-page" aria-label="Personal Edition Studio">
+      {(pdfBusy || (building && !pendingBlueprint)) && (
+        <EditorialPressroomOverlay
+          readerName={roleQuick.split(",")[0].trim() || "Your Edition"}
+          blueprint={existingBlueprint}
+          inputChannels={{
+            description: Boolean(bioText.trim()),
+            aiPrompt: Boolean(aiText.trim()),
+            resumePdf: Boolean(pdfName || pdfBusy),
+            quickBoosters: Boolean(
+              roleQuick.trim() || cityQuick.trim() || homeCountryQuick.trim() || almaMaterQuick.trim() || interestsQuick.trim()
+            ),
+          }}
+          events={[
+            {
+              stage: "context",
+              message: pdfBusy
+                ? "Reading your Resume / LinkedIn PDF locally in this browser…"
+                : "Analyzing your career, cities, and interest ladder…",
+            },
+            ...(cityQuick.trim() || roleQuick.trim()
+              ? [
+                  {
+                    stage: "keywords" as const,
+                    message: "Capturing key signals & locations…",
+                    keywords: [roleQuick.trim(), cityQuick.trim(), homeCountryQuick.trim(), ...interestsQuick.split(",")].filter(Boolean).slice(0, 8),
+                  },
+                ]
+              : []),
+          ]}
+          statusMessage={
+            pdfBusy
+              ? "Parsing your PDF locally on this device (zero raw PDF uploads)…"
+              : "Extracting your beats, geocoding cities & building your L0–L2 interest ladder…"
+          }
+          readyEdition={null}
+          errorMessage={buildError}
+          onEnterPaper={() => {}}
+        />
+      )}
       <div className="mg-builder-inner">
         {/* Top Bar */}
         <div className="mg-builder-topbar">
@@ -737,54 +777,52 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
             </span>
           </div>
 
-          {richness.missingPrompts.length > 0 && (
-            <div className="mg-gamify-grid">
-              <div className="kicker" style={{ gridColumn: "1 / -1", margin: "4px 0 0" }}>
-                Quick Context Boosters — Fill Any to Sharpen Hidden-Dot Connections:
-              </div>
-              <input
-                type="text"
-                className="input-text input-compact"
-                aria-label="Role, company and years of experience"
-                placeholder="+18% Role (e.g. Owner, Nurse, Analyst)"
-                value={roleQuick}
-                onChange={(e) => setRoleQuick(e.target.value)}
-              />
-              <input
-                type="text"
-                className="input-text input-compact"
-                aria-label="Current city"
-                placeholder="+14% Current city (e.g. Columbus, OH)"
-                value={cityQuick}
-                onChange={(e) => setCityQuick(e.target.value)}
-              />
-              <input
-                type="text"
-                className="input-text input-compact"
-                aria-label="Home country or roots city"
-                placeholder="+16% Home country (e.g. Mexico, India)"
-                value={homeCountryQuick}
-                onChange={(e) => setHomeCountryQuick(e.target.value)}
-              />
-              <input
-                type="text"
-                className="input-text input-compact"
-                aria-label="Alma mater or academic roots"
-                placeholder="+10% Alma mater (e.g. Stanford, IIT)"
-                value={almaMaterQuick}
-                onChange={(e) => setAlmaMaterQuick(e.target.value)}
-              />
-              <input
-                type="text"
-                className="input-text input-compact"
-                aria-label="Interests outside work and watchlist tickers"
-                style={{ gridColumn: "1 / -1" }}
-                placeholder="+12% Interests & tickers (e.g. cricket, NVDA)"
-                value={interestsQuick}
-                onChange={(e) => setInterestsQuick(e.target.value)}
-              />
+          <div className="mg-gamify-grid">
+            <div className="kicker" style={{ gridColumn: "1 / -1", margin: "4px 0 0" }}>
+              Quick Context Boosters — Fill Any to Sharpen Hidden-Dot Connections:
             </div>
-          )}
+            <input
+              type="text"
+              className="input-text input-compact"
+              aria-label="Role, company and years of experience"
+              placeholder="+18% Role (e.g. Owner, Nurse, Analyst)"
+              value={roleQuick}
+              onChange={(e) => setRoleQuick(e.target.value)}
+            />
+            <input
+              type="text"
+              className="input-text input-compact"
+              aria-label="Current city"
+              placeholder="+14% Current city (e.g. Columbus, OH)"
+              value={cityQuick}
+              onChange={(e) => setCityQuick(e.target.value)}
+            />
+            <input
+              type="text"
+              className="input-text input-compact"
+              aria-label="Home country or roots city"
+              placeholder="+16% Home country (e.g. Mexico, India)"
+              value={homeCountryQuick}
+              onChange={(e) => setHomeCountryQuick(e.target.value)}
+            />
+            <input
+              type="text"
+              className="input-text input-compact"
+              aria-label="Alma mater or academic roots"
+              placeholder="+10% Alma mater (e.g. Stanford, IIT)"
+              value={almaMaterQuick}
+              onChange={(e) => setAlmaMaterQuick(e.target.value)}
+            />
+            <input
+              type="text"
+              className="input-text input-compact"
+              aria-label="Interests outside work and watchlist tickers"
+              style={{ gridColumn: "1 / -1" }}
+              placeholder="+12% Interests & tickers (e.g. cricket, NVDA)"
+              value={interestsQuick}
+              onChange={(e) => setInterestsQuick(e.target.value)}
+            />
+          </div>
         </section>
 
         {/* 3 Combinable Input Cards */}

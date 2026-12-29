@@ -842,19 +842,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   </div>
                 )}
 
-                {freshness?.isStale && (
-                  <div
-                    className="api-upgrade-banner api-error-banner"
-                    role="status"
-                    style={{ marginBottom: 12 }}
-                  >
-                    <div>
-                      <strong>News Wire Is Stale:</strong> News wire last updated {freshness.builtLabel} (
-                      {Math.floor(freshness.ageHours)}h ago). Stories below reflect that snapshot
-                      until the next scheduled pool refresh completes.
-                    </div>
-                  </div>
-                )}
+                {/* Stale News Wire banner removed — live /v1/fetch-news refreshes per build */}
 
                 {edition.is_demo && (() => {
                   const activeDemo = demos?.find((d) => d.id === (activeDemoId || edition.demo_id));
@@ -1058,6 +1046,27 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     </div>
                   )}
                 <div className="editorial-prose">
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: 6,
+                      alignItems: "center",
+                      marginBottom: 8,
+                      fontSize: "0.78rem",
+                      fontFamily: "var(--font-sans)",
+                      color: "var(--ink-soft)",
+                    }}
+                  >
+                    <span className="badge badge-journal">
+                      For you: {newsSectionsList.length} {newsSectionsList.length === 1 ? "beat" : "beats"} · {totalEditionStories} {totalEditionStories === 1 ? "story" : "stories"}
+                    </span>
+                    {edition.coverage_receipt && edition.coverage_receipt.quiet_interests.length > 0 && (
+                      <span className="badge">
+                        Quiet today: {edition.coverage_receipt.quiet_interests.slice(0, 2).join(", ")}
+                      </span>
+                    )}
+                  </div>
                   <h2 className="headline">{edition.editors_brief.headline}</h2>
                   {renderCitedBlock(edition.editors_brief.paragraphs || [])}
                   {edition.coverage_receipt &&
