@@ -331,7 +331,7 @@ function stripPromoBoilerplate(snippet: string): string {
 }
 
 const NON_ARTICLE_PAGE_RE =
-  /\b(?:current\s+weather|hourly\s+weather|10-day\s+forecast|extended\s+forecast|air\s+quality\s+index|aqi\s+today|exchange\s+rate\s+today|live\s+rate\s+chart|currency\s+converter|is\s+hiring|now\s+hiring|jobs?\s+in\s+[A-Z]|careers?\s+at\s+)\b|,\s*(?:LP|L\.P\.|Inc\.|Corp\.|PLC|Ltd\.?)\s*\([A-Z0-9.:-]{1,8}\)\s*$|\([A-Z]{1,5}\)\s*(?:stock|share\s+price|quote|chart)?\s*$/i;
+  /\b(?:current\s+weather|hourly\s+weather|10-day\s+forecast|extended\s+forecast|air\s+quality\s+index|aqi\s+today|exchange\s+rate\s+today|live\s+rate\s+chart|currency\s+converter|is\s+hiring|now\s+hiring|jobs?\s+in\s+[A-Z]|careers?\s+at\s+)\b|^\s*convert\s+\d+(?:\.\d+)?\s+[a-z0-9]{2,8}\b.*\bto\s+[a-z0-9]{2,8}\b|,\s*(?:LP|L\.P\.|Inc\.|Corp\.|PLC|Ltd\.?)\s*\([A-Z0-9.:-]{1,8}\)\s*$|\([A-Z]{1,5}\)\s*(?:stock|share\s+price|quote|chart)?\s*$/i;
 
 const FOREIGN_LATIN_STOPWORDS: Record<string, Set<string>> = {
   es: new Set(["el", "la", "los", "las", "del", "para", "con", "una", "por", "que", "como", "sobre", "tras", "ante"]),
