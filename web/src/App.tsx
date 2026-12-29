@@ -1379,10 +1379,7 @@ export const App: React.FC = () => {
     };
     setBlueprint(updated);
     await saveBlueprint(updated);
-    setStatusMsg("Your newspaper style has been saved to this browser.");
-    if (blueprint && edition && !edition.is_demo) {
-      await compileWithBlueprint(updated, true, true);
-    }
+    setStatusMsg("Your newspaper style has been saved to this browser (use Refresh Edition to rebuild with AI).");
   };
 
   const handleClearEditionCache = async () => {
@@ -1416,13 +1413,17 @@ export const App: React.FC = () => {
   const handleChangePoliticsBusiness = async (bias: PoliticsBusinessBias) => {
     const next = structuredClone(activeBlueprint);
     next.editorial.politics_vs_business = bias;
-    await compileWithBlueprint(next, true, Boolean(blueprint));
+    setBlueprint(next);
+    await saveBlueprint(next);
+    setStatusMsg("Saved politics/business lean locally. Click Refresh Edition when you're ready to rebuild with AI.");
   };
 
   const handleChangeMood = async (mood: EditorialMood) => {
     const next = structuredClone(activeBlueprint);
     next.editorial.mood = mood;
-    await compileWithBlueprint(next, true, false);
+    setBlueprint(next);
+    await saveBlueprint(next);
+    setStatusMsg("Saved editorial mood locally. Click Refresh Edition when you're ready to rebuild with AI.");
   };
 
   const handleSaveEditorNote = async (note: string) => {
@@ -1433,7 +1434,9 @@ export const App: React.FC = () => {
     } else {
       delete next.editorial.editor_note;
     }
-    await compileWithBlueprint(next, true, false);
+    setBlueprint(next);
+    await saveBlueprint(next);
+    setStatusMsg("Saved Editor's Note locally. Click Refresh Edition when you're ready to rebuild with AI.");
   };
 
   const handleUpdateTopicMix = async (updates: Record<string, SectionEmphasis>) => {
@@ -1447,7 +1450,9 @@ export const App: React.FC = () => {
         stories: emp === "more" ? 9 : emp === "less" ? 3 : 6,
       };
     });
-    await compileWithBlueprint(next, true, Boolean(blueprint));
+    setBlueprint(next);
+    await saveBlueprint(next);
+    setStatusMsg("Saved section mix locally. Click Refresh Edition when you're ready to rebuild with AI.");
   };
 
   const handleToggleFollowPodcast = async (showName: string) => {

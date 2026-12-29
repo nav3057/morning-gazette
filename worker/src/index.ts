@@ -105,7 +105,8 @@ async function callUpstreamGemini(
   model: string,
   prompt: string,
   temperature: number,
-  maxOutputTokens: number
+  maxOutputTokens: number,
+  timeoutMs = 25_000
 ): Promise<Response> {
   const payload = JSON.stringify({
     contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -122,14 +123,37 @@ async function callUpstreamGemini(
   const aiStudioUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent`;
-  const resp = await fetch(aiStudioUrl, { method: "POST", headers: reqHeaders, body: payload });
-  if (!resp.ok && apiKey.trim().startsWith("AQ.") && (resp.status === 401 || resp.status === 403)) {
-    const vertexUrl = `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(
-      model
-    )}:generateContent`;
-    return fetch(vertexUrl, { method: "POST", headers: reqHeaders, body: payload });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(aiStudioUrl, {
+      method: "POST",
+      headers: reqHeaders,
+      body: payload,
+      signal: controller.signal,
+    });
+    if (!resp.ok && apiKey.trim().startsWith("AQ.") && (resp.status === 401 || resp.status === 403)) {
+      const vertexUrl = `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(
+        model
+      )}:generateContent`;
+      return await fetch(vertexUrl, {
+        method: "POST",
+        headers: reqHeaders,
+        body: payload,
+        signal: controller.signal,
+      });
+    }
+    return resp;
+  } catch (err) {
+    // Convert upstream timeout/abort into HTTP 504 so model fallback loop cleanly steps to next model
+    const isAbort = err instanceof Error && err.name === "AbortError";
+    return new Response(
+      JSON.stringify({ error: isAbort ? `Upstream model ${model} timed out after ${timeoutMs}ms` : String(err) }),
+      { status: isAbort ? 504 : 502 }
+    );
+  } finally {
+    clearTimeout(timer);
   }
-  return resp;
 }
 
 function decodeHtmlNamedEntities(text: string): string {
@@ -1248,7 +1272,7 @@ export default {
           rateLimitErr = lastErr || "Upstream Gemini rate limit exceeded";
           continue;
         }
-        if (resp.status === 404 || resp.status === 503) continue;
+        if (resp.status === 404 || resp.status === 502 || resp.status === 503 || resp.status === 504) continue;
         break;
       }
       const data = (await resp.json()) as {

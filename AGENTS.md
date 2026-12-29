@@ -21,7 +21,7 @@ This repo has two cleanly separated layers sharing `registries/`:
 - **Ecosystem Lens Matching:** Always use word-boundary matching (`keywordMatchesBounded` / `kwBoundedMatch`) AND domain scoping — never substring `.includes()` on short acronyms (`EMA`, `ALD`, `CVD`, `GAA`, `FDA`, `EPA`, `IRA`).
 - **Anti-Echo-Chamber Lock:** Never remove or weaken `outside_bubble_locked` / `outside_bubble_slot` (1 locked slot per news section).
 - **CSP + AJV:** Keep `'unsafe-eval'` in `web/index.html` `script-src` so AJV Draft 2020-12 schema compilation works.
-- **LLM Budget:** `gemini-3.1-flash-lite`, `<= 4` text calls/edition (~27K tokens total). Keep key-free deterministic fallback working cleanly.
+- **LLM Budget:** `gemini-3.5-flash-lite` (with fallback chain), Build Budget reserves 1 Front Page call before Stage 4 (normal path = 5 calls: profile 1 + Stage 3 1 + Stage 4 2 + Front Page 1; `MAX_CALLS_PER_BUILD = 7`). Keep key-free deterministic fallback working cleanly.
 
 ## Standard Verification & Preview Loop
 ```bash

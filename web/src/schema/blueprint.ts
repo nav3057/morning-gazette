@@ -446,6 +446,11 @@ export interface Edition {
   sections: EditionSection[];
   llm_enhanced: boolean;
   llm_call_count?: number;
+  ai_stages?: {
+    stage3: "ai" | "fallback";
+    stage4: "ai" | "partial" | "fallback";
+    front_page: "ai" | "fallback";
+  };
   llm_provider?: string;
   llm_model?: string;
   llm_error?: string;

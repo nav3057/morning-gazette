@@ -59,7 +59,7 @@ const PROVIDER_GUIDES: Record<
   gemini: {
     name: "Google Gemini",
     badge: "Free Tier · No Card",
-    quotaNote: "Uses ~4 calls/day (<1% of Google AI Studio's free daily quota).",
+    quotaNote: "Uses ~5–6 calls/day (~1% of Google AI Studio's free daily quota).",
     url: "https://aistudio.google.com/apikey",
     urlLabel: "Open Google AI Studio ↗",
     keyPrefix: "AIza… or AQ.…",
@@ -72,7 +72,7 @@ const PROVIDER_GUIDES: Record<
   groq: {
     name: "Groq (Llama 3.3 70B)",
     badge: "Ultra-Fast · Free Tier",
-    quotaNote: "Uses ~4 calls/day (<1% of Groq's generous free daily token quota).",
+    quotaNote: "Uses ~5–6 calls/day (~1% of Groq's generous free daily token quota).",
     url: "https://console.groq.com/keys",
     urlLabel: "Open Groq Console ↗",
     keyPrefix: "gsk_…",
@@ -85,7 +85,7 @@ const PROVIDER_GUIDES: Record<
   openrouter: {
     name: "OpenRouter",
     badge: "Multi-Model · Free Routes",
-    quotaNote: "Uses ~4 calls/day on free-tier routes (Gemini Flash / Llama 3.3).",
+    quotaNote: "Uses ~5–6 calls/day on free-tier routes (Gemini Flash / Llama 3.3).",
     url: "https://openrouter.ai/keys",
     urlLabel: "Open OpenRouter Keys ↗",
     keyPrefix: "sk-or-…",
@@ -1205,7 +1205,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
             Your first <strong>3 AI-edited personal editions</strong> are complimentary so you can
             experience full hidden-dot synthesis immediately. After that, paste a free personal API
             key from Google Gemini, Groq, or OpenRouter — each daily paper uses only{" "}
-            <strong>≤4 calls (&lt;1% of free daily quotas)</strong> and calls your chosen provider
+            <strong>5–6 calls (~1% of free daily quotas)</strong> and calls your chosen provider
             directly from your browser.
           </p>
 

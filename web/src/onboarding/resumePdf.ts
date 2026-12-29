@@ -24,7 +24,7 @@ export const GEMINI_KEY_PRIVACY_NOTICE = {
   freeTierWarning:
     "Gemini API Key Notice: On Google AI Studio's Free Tier, prompts sent directly from your browser to Gemini may be logged or reviewed by Google to improve models. Do NOT send sensitive personal data on a free-tier key.",
   paygRecommendation:
-    "Recommended for daily privacy: Enable billing (Pay-As-You-Go) on your Gemini API key (~$0.25/month at <= 4 calls/day) where Google Cloud / Gemini API terms exclude prompts from model training, or run Morning Gazette completely key-free using our deterministic local engine.",
+    "Recommended for daily privacy: Enable billing (Pay-As-You-Go) on your Gemini API key (~$0.30/month at ~5–6 calls/day) where Google Cloud / Gemini API terms exclude prompts from model training, or run Morning Gazette completely key-free using our deterministic local engine.",
 };
 
 interface DomainMatchRule {

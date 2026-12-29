@@ -1437,4 +1437,70 @@ describe("Iteration 2 Surgical Fixes: N3/N5/N1/M2/M3/M4 & Strict <=72h / <=24h G
     expect(picked120.map((x) => x.id)).toEqual(["l0_90", "l1_95", "l2_100"]);
     expect(picked120.every((x) => x.freshness_window === "120h")).toBe(true);
   });
+
+  it("C4: guarantees AI Front Page even when Stage 4 fails/times out and records ai_stages", async () => {
+    const bp = inferBlueprintFromText(
+      "Semiconductor process engineer in San Jose following EUV, ASML, Lam Research, macro economics, and AI chips."
+    ).blueprint;
+    const nowIso = new Date().toISOString();
+    const pool: DailyPool = {
+      schema_version: "1.0",
+      generated_at: nowIso,
+      date: nowIso.slice(0, 10),
+      domains: {
+        semiconductors: { label: "Semiconductors", topic_keys: ["semiconductors"] },
+        tech_ai: { label: "Tech & AI", topic_keys: ["tech_ai"] },
+        economics_macro: { label: "Macro", topic_keys: ["economics_macro"] },
+      },
+      items: [
+        { id: "s1", title: "ASML ships next High-NA EUV scanner to foundry", source: "Reuters", url: "https://example.org/s1", domain: "semiconductors", topic_key: "semiconductors", tier: "tier_1_primary", full_text_allowed: true, content_type: "article", published_at: nowIso, snippet: "ASML delivered a High-NA EUV system supporting sub-2nm logic production." },
+        { id: "s2", title: "Lam Research expands etch chamber capacity for 2nm nodes", source: "EE Times", url: "https://example.org/s2", domain: "semiconductors", topic_key: "semiconductors", tier: "tier_2_trade", full_text_allowed: true, content_type: "article", published_at: nowIso, snippet: "Lam Research announced new etch tooling throughput milestones." },
+        { id: "t1", title: "AI chip packaging demand lifts HBM4 memory orders", source: "Bloomberg", url: "https://example.org/t1", domain: "tech_ai", topic_key: "tech_ai", tier: "tier_1_primary", full_text_allowed: true, content_type: "article", published_at: nowIso, snippet: "Data center AI chip demand accelerates HBM4 memory ramp." },
+        { id: "t2", title: "Foundry AI accelerators drive advanced substrate spending", source: "WSJ", url: "https://example.org/t2", domain: "tech_ai", topic_key: "tech_ai", tier: "tier_1_primary", full_text_allowed: true, content_type: "article", published_at: nowIso, snippet: "Advanced packaging investment surges across leading foundries." },
+      ],
+      podcasts: [],
+      stats: { feed_count: 4, ok_feeds: 4, failed_feeds: 0, item_count: 4, podcast_count: 0, domain_count: 3 },
+    };
+
+    const origFetch = globalThis.fetch;
+    let callNum = 0;
+    globalThis.fetch = (async (_url: string | URL, init?: RequestInit) => {
+      const bodyStr = String(init?.body || "");
+      callNum += 1;
+      // Front Page call: succeeds!
+      if (bodyStr.includes("Editor-in-Chief")) {
+        return new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: JSON.stringify({ headline: "High-NA EUV Delivery Tightens 2nm Packaging Race", paragraphs: ["ASML delivered its latest High-NA EUV scanner [[semiconductors:1]] as HBM4 orders surge.", "Lam Research etch expansion reinforces the sub-2nm bottleneck.", "Watch next quarter's wafer-start guidance closely."] }) }] } }],
+          }),
+          { status: 200 }
+        );
+      }
+      // Stage 4 call: simulate timeout/504!
+      if (bodyStr.includes("senior editorial desk")) {
+        return new Response(JSON.stringify({ error: "timeout" }), { status: 504 });
+      }
+      // Stage 3 call: succeeds!
+      return new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: JSON.stringify({ sections: {} }) }] } }],
+        }),
+        { status: 200 }
+      );
+    }) as typeof fetch;
+
+    try {
+      const ed = await compileEditionFromPool(pool, bp, {
+        apiKey: "test-mock-key",
+        fetchWeather: false,
+      });
+      expect(ed.editors_brief.headline).toBe("High-NA EUV Delivery Tightens 2nm Packaging Race");
+      expect(ed.ai_stages?.front_page).toBe("ai");
+      expect(ed.ai_stages?.stage4).toBe("fallback");
+      expect((ed.llm_call_count || 0)).toBeLessThanOrEqual(6);
+      expect(callNum).toBeGreaterThanOrEqual(2);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
 });
