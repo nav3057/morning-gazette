@@ -13,14 +13,22 @@
  */
 
 import { lookupLocalOutlets } from "./localOutlets";
+import { QuotaLedgerDO, type QuotaCheckRequest, type QuotaCheckResponse } from "./quotaLedger";
+export { QuotaLedgerDO };
 
 export interface Env {
   GEMINI_API_KEY: string;
-  MG_QUOTA: KVNamespace;
+  MG_QUOTA?: KVNamespace;
+  MG_NEWS_CACHE?: KVNamespace;
+  QUOTA_LEDGER?: DurableObjectNamespace;
   TEST_MODE?: string;
+  HOUSE_AI_ENABLED?: string;
+  OWNER_BYPASS_SECRET?: string;
   USER_FREE_BUILDS?: string;
   MAX_CALLS_PER_BUILD?: string;
   GLOBAL_DAILY_LIMIT?: string;
+  IP_DAILY_GENERATE_LIMIT?: string;
+  IP_DAILY_FETCH_LIMIT?: string;
   ALLOWED_ORIGINS?: string;
 }
 
@@ -75,6 +83,28 @@ interface CachedQuoteEntry {
   fetched_at: string;
 }
 
+function isOriginAllowed(origin: string, allowedCsv: string): boolean {
+  const allowed = allowedCsv
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (allowed.length === 0 || allowed.includes("*")) return true;
+  if (!origin) return false;
+  return allowed.includes(origin);
+}
+
+function isOwnerBypassValid(request: Request, env: Env): boolean {
+  const secret = (env.OWNER_BYPASS_SECRET || "").trim();
+  if (secret.length < 16) return false;
+  const provided = (request.headers.get("X-MG-Owner-Bypass") || "").trim();
+  if (provided.length !== secret.length) return false;
+  let diff = 0;
+  for (let i = 0; i < secret.length; i += 1) {
+    diff |= secret.charCodeAt(i) ^ provided.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 function corsHeaders(origin: string, allowedCsv: string): Record<string, string> {
   const allowed = allowedCsv
     .split(",")
@@ -87,7 +117,7 @@ function corsHeaders(origin: string, allowedCsv: string): Record<string, string>
   return {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, X-MG-Client-Id, X-MG-Build-Id",
+    "Access-Control-Allow-Headers": "Content-Type, X-MG-Client-Id, X-MG-Build-Id, X-MG-Owner-Bypass",
     Vary: "Origin",
   };
 }
@@ -656,6 +686,71 @@ async function fetchRssWithTimeout(rssUrl: string, timeoutMs = 4800): Promise<st
   }
 }
 
+// Option A Isolated Cache: fast in-isolate memory Map (0 KV writes) + optional separate MG_NEWS_CACHE KV.
+// NEVER reads or writes to env.MG_QUOTA!
+const ISOLATE_CACHE = new Map<string, { value: string; expiresAt: number }>();
+const MAX_ISOLATE_CACHE_ENTRIES = 250;
+
+async function readIsolatedCache(env: Env, key: string): Promise<string | null> {
+  const mem = ISOLATE_CACHE.get(key);
+  if (mem) {
+    if (Date.now() < mem.expiresAt) return mem.value;
+    ISOLATE_CACHE.delete(key);
+  }
+  if (!env.MG_NEWS_CACHE) return null;
+  try {
+    const val = await env.MG_NEWS_CACHE.get(key);
+    if (val) {
+      ISOLATE_CACHE.set(key, { value: val, expiresAt: Date.now() + 300_000 });
+    }
+    return val;
+  } catch {
+    return null;
+  }
+}
+
+function writeIsolatedCache(
+  env: Env,
+  key: string,
+  value: string,
+  ttlSeconds: number,
+  ctx?: ExecutionContext
+): void {
+  if (ISOLATE_CACHE.size >= MAX_ISOLATE_CACHE_ENTRIES) {
+    const firstKey = ISOLATE_CACHE.keys().next().value;
+    if (firstKey) ISOLATE_CACHE.delete(firstKey);
+  }
+  ISOLATE_CACHE.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
+  if (!env.MG_NEWS_CACHE) return;
+  const p = env.MG_NEWS_CACHE.put(key, value, { expirationTtl: ttlSeconds }).catch(() => {
+    // Gracefully skip if secondary cache KV write limit is reached — never impacts AI quotas!
+  });
+  if (ctx && typeof ctx.waitUntil === "function") {
+    ctx.waitUntil(p);
+  }
+}
+
+async function callQuotaLedger(env: Env, payload: QuotaCheckRequest): Promise<QuotaCheckResponse> {
+  if (env.QUOTA_LEDGER) {
+    const id = env.QUOTA_LEDGER.idFromName("global-ledger-v1");
+    const stub = env.QUOTA_LEDGER.get(id);
+    const resp = await stub.fetch("https://quota-ledger.internal/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return (await resp.json()) as QuotaCheckResponse;
+  }
+  // Safe fallback if DO binding is absent
+  return {
+    allowed: true,
+    remaining_free_builds: payload.userFreeBuilds || 3,
+    global_calls_today: 0,
+    global_calls_remaining: payload.globalLimit || 250,
+    metrics_today: { ok_200: 0, err_429: 0, err_5xx: 0 },
+  };
+}
+
 async function safeKvGet(kv: KVNamespace | undefined, key: string): Promise<string | null> {
   if (!kv) return null;
   try {
@@ -722,7 +817,7 @@ async function fetchLiveGeoNews(
   const cacheHash = await sha256Hex(`v4|geo|${cleanCity.toLowerCase()}|${maxItems}`);
   const cacheKey = `nc:${cacheHash}`;
 
-  const cachedRaw = await safeKvGet(env.MG_QUOTA, cacheKey);
+  const cachedRaw = await readIsolatedCache(env, cacheKey);
   if (cachedRaw) {
     try {
       const parsed = JSON.parse(cachedRaw) as LiveNewsItem[];
@@ -842,7 +937,7 @@ async function fetchLiveGeoNews(
   }
 
   if (items.length > 0) {
-    scheduleKvPut(env.MG_QUOTA, cacheKey, JSON.stringify(items), NEWS_CACHE_TTL_SECONDS, ctx);
+    writeIsolatedCache(env, cacheKey, JSON.stringify(items), NEWS_CACHE_TTL_SECONDS, ctx);
   }
   return { items, cacheHit: false };
 }
@@ -862,7 +957,7 @@ async function fetchLiveSearchNews(
   const cacheHash = await sha256Hex(`v5|search|${cleanQ.toLowerCase()}|${maxItems}`);
   const cacheKey = `nc:${cacheHash}`;
 
-  const cachedRaw = await safeKvGet(env.MG_QUOTA, cacheKey);
+  const cachedRaw = await readIsolatedCache(env, cacheKey);
   if (cachedRaw) {
     try {
       const parsed = JSON.parse(cachedRaw) as LiveNewsItem[];
@@ -918,7 +1013,7 @@ async function fetchLiveSearchNews(
 
   const items = mergeAndDedupeItems(batches, maxItems);
   if (items.length > 0) {
-    scheduleKvPut(env.MG_QUOTA, cacheKey, JSON.stringify(items), NEWS_CACHE_TTL_SECONDS, ctx);
+    writeIsolatedCache(env, cacheKey, JSON.stringify(items), NEWS_CACHE_TTL_SECONDS, ctx);
   }
   return { items, cacheHit: false };
 }
@@ -940,7 +1035,7 @@ async function fetchLiveQuote(
 
   const cacheHash = await sha256Hex(`quote:${sym}`);
   const cacheKey = `nc:${cacheHash}`;
-  const cachedRaw = await safeKvGet(env.MG_QUOTA, cacheKey);
+  const cachedRaw = await readIsolatedCache(env, cacheKey);
   if (cachedRaw) {
     try {
       const parsed = JSON.parse(cachedRaw) as Partial<CachedQuoteEntry>;
@@ -1002,7 +1097,7 @@ async function fetchLiveQuote(
       is_up: isUp,
       fetched_at: fetchedAt,
     };
-    scheduleKvPut(env.MG_QUOTA, cacheKey, JSON.stringify(cacheRecord), QUOTE_CACHE_TTL_SECONDS, ctx);
+    writeIsolatedCache(env, cacheKey, JSON.stringify(cacheRecord), QUOTE_CACHE_TTL_SECONDS, ctx);
 
     return {
       symbol: sym,
@@ -1032,27 +1127,69 @@ export default {
     }
 
     const url = new URL(request.url);
+    const today = new Date().toISOString().slice(0, 10);
+    const isTestMode = String(env.TEST_MODE || "").toLowerCase() === "true";
+    const houseAiEnabled = String(env.HOUSE_AI_ENABLED ?? "true").toLowerCase() !== "false";
+    const userFreeBuilds = Math.max(1, Number(env.USER_FREE_BUILDS || 3));
+    const maxCallsPerBuild = Math.max(1, Number(env.MAX_CALLS_PER_BUILD || 7));
+    const globalLimit = Math.max(10, Number(env.GLOBAL_DAILY_LIMIT || 250));
+    const ipDailyGenerateLimit = Math.max(10, Number(env.IP_DAILY_GENERATE_LIMIT || 40));
+    const ipDailyFetchLimit = Math.max(20, Number(env.IP_DAILY_FETCH_LIMIT || 120));
+    const ownerBypass = isOwnerBypassValid(request, env);
+
     if (request.method === "GET" && url.pathname === "/v1/health") {
-      const today = new Date().toISOString().slice(0, 10);
-      const gCount = Number((await env.MG_QUOTA.get(`g:${today}`)) || 0);
-      const globalLimit = Math.max(10, Number(env.GLOBAL_DAILY_LIMIT || 200));
-      const userFreeBuilds = Math.max(1, Number(env.USER_FREE_BUILDS || 3));
-      const isTestMode = String(env.TEST_MODE || "").toLowerCase() === "true";
+      const ledgerHealth = await callQuotaLedger(env, {
+        action: "health",
+        day: today,
+        globalLimit,
+      });
       return new Response(
         JSON.stringify({
           ok: Boolean(env.GEMINI_API_KEY),
           key_configured: Boolean(env.GEMINI_API_KEY),
           test_mode: isTestMode,
+          house_ai_enabled: houseAiEnabled,
+          quota_backend: env.QUOTA_LEDGER ? "durable_object" : "fallback",
           user_free_builds: userFreeBuilds,
+          max_calls_per_build: maxCallsPerBuild,
           global_daily_limit: globalLimit,
-          global_calls_today: gCount,
-          global_calls_remaining: isTestMode ? "unlimited_test_mode" : Math.max(0, globalLimit - gCount),
+          global_calls_today: ledgerHealth.global_calls_today,
+          global_calls_remaining: isTestMode
+            ? "unlimited_test_mode"
+            : ledgerHealth.global_calls_remaining,
+          metrics_today: ledgerHealth.metrics_today || { ok_200: 0, err_429: 0, err_5xx: 0 },
         }),
         { status: 200, headers }
       );
     }
 
+    // Enforce Origin 403 on all POST endpoints (owner bypass header exempted for CLI/eval scripts)
+    if (request.method === "POST" && !ownerBypass && !isOriginAllowed(origin, env.ALLOWED_ORIGINS || "")) {
+      return new Response(
+        JSON.stringify({ error: "Origin not allowed" }),
+        { status: 403, headers }
+      );
+    }
+
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const ipHash = await sha256Hex(`ip:${ip}`);
+
     if (request.method === "POST" && url.pathname === "/v1/fetch-news") {
+      const fetchGate = await callQuotaLedger(env, {
+        action: "consume_fetch",
+        day: today,
+        ipHash,
+        ipDailyFetchLimit,
+        globalLimit,
+        isTestMode,
+        isOwnerBypass: ownerBypass,
+      });
+      if (!fetchGate.allowed) {
+        return new Response(
+          JSON.stringify({ error: "Daily live-news rate limit reached for this network. Please retry tomorrow." }),
+          { status: 429, headers }
+        );
+      }
       let body: {
         queries?: FetchNewsQueryInput[];
         maxPerQuery?: number;
@@ -1106,6 +1243,21 @@ export default {
     }
 
     if (request.method === "POST" && url.pathname === "/v1/quotes") {
+      const quoteGate = await callQuotaLedger(env, {
+        action: "consume_fetch",
+        day: today,
+        ipHash,
+        ipDailyFetchLimit,
+        globalLimit,
+        isTestMode,
+        isOwnerBypass: ownerBypass,
+      });
+      if (!quoteGate.allowed) {
+        return new Response(
+          JSON.stringify({ error: "Daily quotes rate limit reached for this network." }),
+          { status: 429, headers }
+        );
+      }
       let body: { symbols?: string[] };
       try {
         body = (await request.json()) as typeof body;
@@ -1139,86 +1291,22 @@ export default {
       return new Response(JSON.stringify({ error: "Not found" }), { status: 404, headers });
     }
 
-    if (!env.GEMINI_API_KEY) {
+    if (!houseAiEnabled && !ownerBypass) {
       return new Response(
-        JSON.stringify({ code: "HOUSE_LIMIT_REACHED", error: "House proxy key not configured" }),
+        JSON.stringify({
+          code: "HOUSE_LIMIT_REACHED",
+          scope: "disabled",
+          message:
+            "Complimentary House AI editions are temporarily paused. Add your own free Google Gemini, Groq, or OpenRouter key in the Editor's Desk to continue.",
+        }),
         { status: 503, headers }
       );
     }
 
-    const isTestMode = String(env.TEST_MODE || "").toLowerCase() === "true";
-    const userFreeBuilds = Math.max(1, Number(env.USER_FREE_BUILDS || 3));
-    const maxCallsPerBuild = Math.max(1, Number(env.MAX_CALLS_PER_BUILD || 4));
-    const globalLimit = Math.max(10, Number(env.GLOBAL_DAILY_LIMIT || 200));
-    const today = new Date().toISOString().slice(0, 10);
-
-    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const clientId = (request.headers.get("X-MG-Client-Id") || "").slice(0, 64);
-    const buildId =
-      (request.headers.get("X-MG-Build-Id") || "").trim().slice(0, 64) ||
-      `single_${Date.now().toString(36)}`;
-
-    const userHash = await sha256Hex(`${ip}:${clientId}`);
-    const userKey = `ub:${userHash}`;
-    const globalKey = `g:${today}`;
-
-    const [uRaw, gRaw] = await Promise.all([
-      env.MG_QUOTA.get(userKey),
-      env.MG_QUOTA.get(globalKey),
-    ]);
-
-    let record: UserQuotaRecord = { builds: {} };
-    if (uRaw) {
-      try {
-        const parsed = JSON.parse(uRaw) as Partial<UserQuotaRecord>;
-        if (parsed && typeof parsed.builds === "object" && parsed.builds) {
-          record = { builds: parsed.builds };
-        }
-      } catch {
-        record = { builds: {} };
-      }
-    }
-
-    const gCount = Number(gRaw || 0);
-    const existingBuildCalls = Number(record.builds[buildId] || 0);
-    const distinctBuildsUsed = Object.keys(record.builds).length;
-    const isNewBuild = !(buildId in record.builds);
-
-    if (!isTestMode && isNewBuild && distinctBuildsUsed >= userFreeBuilds) {
+    if (!env.GEMINI_API_KEY) {
       return new Response(
-        JSON.stringify({
-          code: "HOUSE_LIMIT_REACHED",
-          scope: "user",
-          limit: userFreeBuilds,
-          remaining_free_builds: 0,
-          message: `You've used all ${userFreeBuilds} complimentary AI-edited editions. Add your own API key in the Editor's Desk to continue.`,
-        }),
-        { status: 429, headers }
-      );
-    }
-
-    if (!isTestMode && !isNewBuild && existingBuildCalls >= maxCallsPerBuild) {
-      return new Response(
-        JSON.stringify({
-          code: "HOUSE_LIMIT_REACHED",
-          scope: "user",
-          limit: maxCallsPerBuild,
-          remaining_free_builds: Math.max(0, userFreeBuilds - distinctBuildsUsed),
-          message: "Complimentary call budget reached for this edition.",
-        }),
-        { status: 429, headers }
-      );
-    }
-
-    if (!isTestMode && gCount >= globalLimit) {
-      return new Response(
-        JSON.stringify({
-          code: "HOUSE_LIMIT_REACHED",
-          scope: "global",
-          limit: globalLimit,
-          message: `Today's complimentary AI edition pool (${globalLimit} calls/day) has reached capacity. Add your own API key in the Editor's Desk to continue.`,
-        }),
-        { status: 429, headers }
+        JSON.stringify({ code: "HOUSE_LIMIT_REACHED", error: "House proxy key not configured" }),
+        { status: 503, headers }
       );
     }
 
@@ -1235,20 +1323,50 @@ export default {
         JSON.stringify({
           error: `Prompt missing or too large (${prompt.length} chars, max 180000)`,
         }),
-        {
-          status: 400,
-          headers,
-        }
+        { status: 400, headers }
       );
     }
 
-    // Record build usage (30-day TTL per user) and global daily usage (36-hour TTL)
-    record.builds[buildId] = existingBuildCalls + 1;
-    const updatedDistinctBuilds = Object.keys(record.builds).length;
-    await Promise.all([
-      env.MG_QUOTA.put(userKey, JSON.stringify(record), { expirationTtl: 2_592_000 }),
-      env.MG_QUOTA.put(globalKey, String(gCount + 1), { expirationTtl: 129_600 }),
-    ]);
+    const clientId = (request.headers.get("X-MG-Client-Id") || "").slice(0, 64);
+    const buildId =
+      (request.headers.get("X-MG-Build-Id") || "").trim().slice(0, 64) ||
+      `single_${Date.now().toString(36)}`;
+    const userHash = await sha256Hex(`${ip}:${clientId}`);
+
+    const quota = await callQuotaLedger(env, {
+      action: "consume_generate",
+      day: today,
+      userHash,
+      ipHash,
+      buildId,
+      userFreeBuilds,
+      maxCallsPerBuild,
+      globalLimit,
+      ipDailyGenerateLimit,
+      isTestMode,
+      isOwnerBypass: ownerBypass,
+    });
+
+    if (!quota.allowed) {
+      const msg =
+        quota.scope === "user"
+          ? `You've used all ${userFreeBuilds} complimentary AI-edited editions. Add your own free Gemini, Groq, or OpenRouter key in the Editor's Desk to continue.`
+          : quota.scope === "build"
+            ? "Complimentary call budget reached for this edition."
+            : quota.scope === "ip"
+              ? `Daily complimentary edition limit reached for this network (${ipDailyGenerateLimit} calls/day). Add your own free Gemini, Groq, or OpenRouter key in the Editor's Desk to continue.`
+              : `Today's complimentary AI edition pool (${globalLimit} calls/day) has reached capacity. Add your own free Gemini, Groq, or OpenRouter key in the Editor's Desk to continue.`;
+      return new Response(
+        JSON.stringify({
+          code: "HOUSE_LIMIT_REACHED",
+          scope: quota.scope || "global",
+          limit: quota.limit,
+          remaining_free_builds: quota.remaining_free_builds ?? 0,
+          message: msg,
+        }),
+        { status: 429, headers }
+      );
+    }
 
     let lastStatus = 502;
     let lastErr = "Upstream Gemini call failed";
@@ -1285,12 +1403,20 @@ export default {
           .map((p) => p.text)
           .join("") || parts.map((p) => p.text || "").join("");
 
+      const recOk = callQuotaLedger(env, {
+        action: "record_metric",
+        day: today,
+        globalLimit,
+        metricStatus: "ok_200",
+      }).catch(() => {});
+      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(recOk);
+
       return new Response(
         JSON.stringify({
           text,
           model,
-          remaining_free_builds: Math.max(0, userFreeBuilds - updatedDistinctBuilds),
-          global_calls_remaining: Math.max(0, globalLimit - (gCount + 1)),
+          remaining_free_builds: quota.remaining_free_builds ?? 0,
+          global_calls_remaining: quota.global_calls_remaining,
         }),
         { status: 200, headers }
       );
@@ -1298,6 +1424,14 @@ export default {
 
     const finalStatus = sawRateLimit ? 429 : lastStatus;
     const finalErr = sawRateLimit ? rateLimitErr : lastErr;
+    const recErr = callQuotaLedger(env, {
+      action: "record_metric",
+      day: today,
+      globalLimit,
+      metricStatus: finalStatus === 429 ? "err_429" : "err_5xx",
+    }).catch(() => {});
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(recErr);
+
     return new Response(JSON.stringify({ error: finalErr }), { status: finalStatus, headers });
   },
 };
