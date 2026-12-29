@@ -47,21 +47,25 @@ export class QuotaLedgerDO {
         ok_200 INTEGER NOT NULL DEFAULT 0,
         err_429 INTEGER NOT NULL DEFAULT 0,
         err_5xx INTEGER NOT NULL DEFAULT 0
-      );
+      )
+    `);
+    sql.exec(`
       CREATE TABLE IF NOT EXISTS user_builds (
         user_hash TEXT NOT NULL,
         build_id TEXT NOT NULL,
         calls INTEGER NOT NULL DEFAULT 0,
         updated_day TEXT NOT NULL,
         PRIMARY KEY (user_hash, build_id)
-      );
+      )
+    `);
+    sql.exec(`
       CREATE TABLE IF NOT EXISTS ip_daily (
         ip_hash TEXT NOT NULL,
         day TEXT NOT NULL,
         generate_calls INTEGER NOT NULL DEFAULT 0,
         fetch_calls INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (ip_hash, day)
-      );
+      )
     `);
     this.initialized = true;
   }
