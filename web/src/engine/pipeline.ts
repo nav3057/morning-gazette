@@ -1119,6 +1119,21 @@ export function stage2ScoreFinalists(
   const lensGlobalSignals = deriveSignalsFromEcosystemLenses(activeLenses);
   const currentEmployerLow = (blueprint.profile.current_employer || "").trim().toLowerCase();
   const currentTenureYears = blueprint.profile.current_tenure_years ?? 0;
+  const JOB_STOP = new Set([
+    "senior", "junior", "lead", "principal", "staff", "chief", "head", "director",
+    "manager", "vp", "founder", "technical", "leader", "builder", "reader", "engineer",
+    "specialist", "consultant", "analyst", "partner", "associate", "executive", "officer",
+    "the", "and", "for", "with", "from", "that", "this", "into", "over",
+  ]);
+  const currentJobTerms = Array.from(
+    new Set(
+      `${blueprint.profile.role || ""} ${blueprint.profile.current_employer || ""}`
+        .toLowerCase()
+        .split(/[^a-z0-9+.#-]+/)
+        .map((t) => t.trim())
+        .filter((t) => t.length >= 3 && !JOB_STOP.has(t))
+    )
+  ).slice(0, 8);
 
   for (const item of candidates) {
     const tierScore = tierScoreMap[item.tier] ?? 0.6;
@@ -1132,6 +1147,14 @@ export function stage2ScoreFinalists(
     for (const ent of coreEntities) {
       if (keywordMatchesBounded(hay, ent)) entityHits += 0.35;
     }
+    // Weight the reader's current job/role highest in wire news ranking
+    let currentJobBoost = 0;
+    for (const jt of currentJobTerms) {
+      if (keywordMatchesBounded(hay, jt)) {
+        currentJobBoost += 1.6;
+      }
+    }
+    entityHits += Math.min(3.2, currentJobBoost);
     for (const lk of likedKeywords) {
       if (keywordMatchesBounded(hay, lk)) entityHits += 0.2;
     }

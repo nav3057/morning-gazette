@@ -1447,7 +1447,7 @@ export function extractMentionedCityPhrases(rawText: string): ExtractedCityPhras
     const isRoots = /\b(parents\s+(?:still\s+)?live|originally\s+from|roots\s+in|grew\s+up|born\s+in|hometown|ties\s+to|family\s+(?:still\s+)?(?:in|lives))\b/i.test(before);
     const cand = m[1].trim();
     // Skip obvious non-city phrases, currencies, or phrases starting with a nationality adjective
-    if (/\b(Research|University|College|Institute|School|Bank|Group|Capital|Labs|Inc|Corp|Tech|Health|Policy|Science|Engineering|Markets|News|English|Hindi|Spanish|French|German|Kroner|Dollars|Euros|Pesos|Yen|Rupees)\b/i.test(cand)) {
+    if (/\b(Research|University|College|Institute|School|Bank|Group|Capital|Labs|Inc|Corp|Tech|Health|Policy|Science|Engineering|Markets|News|English|Hindi|Spanish|French|German|Kroner|Dollars|Euros|Pesos|Yen|Rupees|Chips|Semiconductors|Hardware|Software|Systems|Models|Data|Cloud)\b/i.test(cand)) {
       continue;
     }
     const firstWord = cand.split(/\s+/)[0].toLowerCase();
@@ -1541,6 +1541,94 @@ export async function geocodeCityViaOpenMeteo(
     };
   } catch {
     return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+export interface CityAutocompleteOption {
+  label: string;
+  city: BlueprintCity;
+}
+
+/**
+ * Live typeahead city search via Open-Meteo Geocoding API.
+ * Returns disambiguated options (City, State/Region, Country) so users never get
+ * wrong-country matches (e.g. San Jose, CA vs San Jose, Nicaragua).
+ */
+export async function searchCitiesViaOpenMeteo(
+  query: string,
+  limit = 6,
+  role: BlueprintCity["role"] = "current"
+): Promise<CityAutocompleteOption[]> {
+  if (typeof fetch !== "function") return [];
+  const raw = query.trim();
+  if (raw.length < 2) return [];
+  const parts = raw.split(",").map((p) => p.trim()).filter(Boolean);
+  const cityOnly = parts[0] || raw;
+  const regionHint = (parts[1] || "").toLowerCase();
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+    cityOnly
+  )}&count=${Math.min(10, Math.max(limit, 6))}&language=en&format=json`;
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 3_000) : null;
+  try {
+    const resp = await fetch(url, controller ? { signal: controller.signal } : undefined);
+    if (!resp.ok) return [];
+    const data = (await resp.json()) as {
+      results?: Array<{
+        name: string;
+        latitude: number;
+        longitude: number;
+        country_code?: string;
+        country?: string;
+        admin1?: string;
+      }>;
+    };
+    const results = data.results || [];
+    const filtered = regionHint
+      ? results.filter((r) => {
+          const cc = (r.country_code || "").toLowerCase();
+          const country = (r.country || "").toLowerCase();
+          const admin1 = (r.admin1 || "").toLowerCase();
+          const adminAbbr = (US_STATE_ABBR[admin1] || "").toLowerCase();
+          return (
+            cc.startsWith(regionHint) ||
+            country.includes(regionHint) ||
+            admin1.includes(regionHint) ||
+            (adminAbbr && adminAbbr === regionHint)
+          );
+        })
+      : results;
+    const pool = filtered.length > 0 ? filtered : results;
+    const seen = new Set<string>();
+    const options: CityAutocompleteOption[] = [];
+    for (const r of pool) {
+      const cc = (r.country_code || "").toUpperCase();
+      const stateAbbr = cc === "US" && r.admin1 ? US_STATE_ABBR[r.admin1.toLowerCase()] : "";
+      const suffix = cc === "US" ? stateAbbr || "US" : r.country || cc;
+      const formattedName = suffix ? `${r.name}, ${suffix}` : r.name;
+      const labelParts = [r.name, r.admin1 && r.admin1 !== r.name ? r.admin1 : "", r.country || cc].filter(Boolean);
+      const label = labelParts.join(", ");
+      const dedupKey = `${formattedName.toLowerCase()}|${cc}`;
+      if (seen.has(dedupKey)) continue;
+      seen.add(dedupKey);
+      options.push({
+        label,
+        city: {
+          name: formattedName.slice(0, 80),
+          lat: Number(r.latitude.toFixed(4)),
+          lon: Number(r.longitude.toFixed(4)),
+          expires_at: null,
+          role,
+          ...(cc && /^[A-Z]{2}$/.test(cc) ? { country_code: cc } : {}),
+        },
+      });
+      if (options.length >= limit) break;
+    }
+    return options;
+  } catch {
+    return [];
   } finally {
     if (timer) clearTimeout(timer);
   }

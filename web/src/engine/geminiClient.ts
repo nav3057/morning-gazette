@@ -292,17 +292,21 @@ export function clearHouseTrialBuild(): void {
 
 export function formatFriendlyAiError(err: unknown, apiKey?: string): string {
   const raw = err instanceof Error ? err.message : String(err || "Unknown AI error");
+  const providerId = detectAiProvider(apiKey || "");
   const provider = getProviderDisplayName(apiKey || "");
   if (/HOUSE_LIMIT_REACHED/i.test(raw)) {
     if (/global/i.test(raw)) {
       return "Today's complimentary AI editing pool has reached capacity. Add your own Gemini, Groq, or OpenRouter key in the Editor's Desk to continue.";
     }
-    return "You have used all 3 complimentary AI-edited editions. Add your own Gemini, Groq, or OpenRouter key in the Editor's Desk to continue.";
+    return "You have used your complimentary AI-edited editions. Add your own Gemini, Groq, or OpenRouter key in the Editor's Desk to continue.";
   }
   if (/ACCESS_TOKEN_TYPE_UNSUPPORTED/i.test(raw)) {
     return `${provider} could not authorize this key. Please confirm it is an active Google AI Studio or Vertex Express key with the Generative Language API enabled.`;
   }
   if (/API_KEY_INVALID|401|403|invalid api key|incorrect api key|UNAUTHENTICATED|PERMISSION_DENIED/i.test(raw)) {
+    if (providerId === "house_proxy") {
+      return "House AI Trial is temporarily unavailable due to an upstream service configuration issue. Please retry shortly or add your own free Gemini or Groq key in the Editor's Desk.";
+    }
     return `${provider} could not verify this API key. Please check that the full key was copied cleanly and try again.`;
   }
   if (/429|RESOURCE_EXHAUSTED|rate limit|quota/i.test(raw)) {

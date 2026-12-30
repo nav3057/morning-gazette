@@ -2873,7 +2873,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                   <button
                     type="button"
                     className="btn btn-sm btn-dark"
-                    disabled={inlineKeyBusy}
+                    disabled={inlineKeyBusy || (!inlineKeyInput.trim() && !apiKey)}
                     onClick={async () => {
                       setInlineKeyBusy(true);
                       try {

@@ -14,7 +14,9 @@ import {
   finalizeBlueprint,
   geocodeCityViaOpenMeteo,
   inferBlueprintFromText,
+  searchCitiesViaOpenMeteo,
   summarizePdfTextForIntake,
+  type CityAutocompleteOption,
 } from "./resumePdf";
 import { AI_CONTEXT_PROMPT, parseAiContextResponse } from "./aiContextPrompt";
 import { EditorialPressroomOverlay } from "./EditorialPressroomOverlay";
@@ -264,18 +266,62 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
   // Step 2 verification checkpoint ("Confirm What Your Editor Heard")
   const [pendingBlueprint, setPendingBlueprint] = useState<Blueprint | null>(null);
   const [nonEnglishNote, setNonEnglishNote] = useState<string | null>(null);
+  const [cityQuickOptions, setCityQuickOptions] = useState<CityAutocompleteOption[]>([]);
+  const [showCityQuickDropdown, setShowCityQuickDropdown] = useState(false);
   const [cityAddInput, setCityAddInput] = useState("");
+  const [cityAddOptions, setCityAddOptions] = useState<CityAutocompleteOption[]>([]);
+  const [showCityAddDropdown, setShowCityAddDropdown] = useState(false);
   const [cityAddBusy, setCityAddBusy] = useState(false);
   const [interestAddInput, setInterestAddInput] = useState("");
   const [exclusionAddInput, setExclusionAddInput] = useState("");
   const [acceptedVerifySuggestions, setAcceptedVerifySuggestions] = useState<string[]>([]);
+  const [suggestionOffset, setSuggestionOffset] = useState(0);
   const prefetchedInitRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Instant city autocomplete for Quick Context city input
+  useEffect(() => {
+    const q = cityQuick.trim();
+    if (!showCityQuickDropdown || q.length < 2) {
+      setCityQuickOptions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void searchCitiesViaOpenMeteo(q, 6, "current").then((opts) => {
+        if (!cancelled) setCityQuickOptions(opts);
+      });
+    }, 240);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [cityQuick, showCityQuickDropdown]);
+
+  // Instant city autocomplete for Step 2 Verify city input
+  useEffect(() => {
+    const q = cityAddInput.trim();
+    if (!showCityAddDropdown || q.length < 2) {
+      setCityAddOptions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void searchCitiesViaOpenMeteo(q, 6, "current").then((opts) => {
+        if (!cancelled) setCityAddOptions(opts);
+      });
+    }, 240);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [cityAddInput, showCityAddDropdown]);
 
   // Pre-warm live news, weather & market quotes as soon as Step 2 Verify mounts
   useEffect(() => {
     if (!pendingBlueprint) {
       prefetchedInitRef.current = false;
+      setSuggestionOffset(0);
       return;
     }
     if (!prefetchedInitRef.current) {
@@ -289,10 +335,19 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
     return () => window.clearTimeout(timer);
   }, [pendingBlueprint]);
 
-  const verifySuggestions = useMemo<InferredSuggestion[]>(() => {
+  const allVerifySuggestions = useMemo<InferredSuggestion[]>(() => {
     if (!pendingBlueprint) return [];
-    return generateInferredSuggestions(pendingBlueprint).slice(0, 3);
+    return generateInferredSuggestions(pendingBlueprint);
   }, [pendingBlueprint]);
+
+  const verifySuggestions = useMemo<InferredSuggestion[]>(() => {
+    if (allVerifySuggestions.length <= 3) return allVerifySuggestions;
+    const out: InferredSuggestion[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      out.push(allVerifySuggestions[(suggestionOffset + i) % allVerifySuggestions.length]);
+    }
+    return out;
+  }, [allVerifySuggestions, suggestionOffset]);
 
   const verifyInterests = useMemo<string[]>(() => {
     if (!pendingBlueprint) return [];
@@ -740,6 +795,23 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
     setPendingBlueprint(next);
   };
 
+  const handleSelectVerifiedCityOption = (opt: CityAutocompleteOption) => {
+    if (!pendingBlueprint) return;
+    const next = structuredClone(pendingBlueprint);
+    const baseKey = opt.city.name.split(",")[0].trim().toLowerCase();
+    next.profile.cities = [
+      opt.city,
+      ...next.profile.cities.filter(
+        (c) => c.name.split(",")[0].trim().toLowerCase() !== baseKey
+      ),
+    ].slice(0, 4);
+    setPendingBlueprint(next);
+    setCityAddInput("");
+    setCityAddOptions([]);
+    setShowCityAddDropdown(false);
+    setBuildError(null);
+  };
+
   const handleAddVerifiedCity = async () => {
     if (!pendingBlueprint || !cityAddInput.trim()) return;
     setCityAddBusy(true);
@@ -758,6 +830,8 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
       ].slice(0, 4);
       setPendingBlueprint(next);
       setCityAddInput("");
+      setCityAddOptions([]);
+      setShowCityAddDropdown(false);
       setBuildError(null);
     } finally {
       setCityAddBusy(false);
@@ -1040,14 +1114,70 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
               value={industryQuick}
               onChange={(e) => setIndustryQuick(e.target.value)}
             />
-            <input
-              type="text"
-              className="input-text input-compact"
-              aria-label="Current city"
-              placeholder="Current city (e.g. Singapore, London, Austin, TX)"
-              value={cityQuick}
-              onChange={(e) => setCityQuick(e.target.value)}
-            />
+            <div style={{ position: "relative" }}>
+              <input
+                type="text"
+                className="input-text input-compact"
+                aria-label="Current city"
+                placeholder="Current city (e.g. San Jose, CA, London, Singapore)"
+                value={cityQuick}
+                onFocus={() => setShowCityQuickDropdown(true)}
+                onBlur={() => window.setTimeout(() => setShowCityQuickDropdown(false), 180)}
+                onChange={(e) => {
+                  setCityQuick(e.target.value);
+                  setShowCityQuickDropdown(true);
+                }}
+              />
+              {showCityQuickDropdown && cityQuickOptions.length > 0 && (
+                <div
+                  role="listbox"
+                  aria-label="City suggestions"
+                  style={{
+                    position: "absolute",
+                    top: "100%",
+                    left: 0,
+                    right: 0,
+                    zIndex: 40,
+                    background: "var(--paper-bg, #fbf8f1)",
+                    border: "1px solid var(--ink-muted, #555)",
+                    boxShadow: "0 6px 18px rgba(0,0,0,0.14)",
+                    maxHeight: 220,
+                    overflowY: "auto",
+                  }}
+                >
+                  {cityQuickOptions.map((opt) => (
+                    <button
+                      key={`${opt.label}-${opt.city.lat}`}
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        textAlign: "left",
+                        padding: "7px 10px",
+                        border: "none",
+                        borderBottom: "1px solid rgba(0,0,0,0.08)",
+                        background: "transparent",
+                        cursor: "pointer",
+                        fontSize: "0.82rem",
+                      }}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setCityQuick(opt.city.name);
+                        setShowCityQuickDropdown(false);
+                        setCityQuickOptions([]);
+                      }}
+                    >
+                      <strong>{opt.city.name}</strong>{" "}
+                      <span className="muted-meta" style={{ fontSize: "0.75rem" }}>
+                        ({opt.label})
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <input
               type="text"
               className="input-text input-compact"
@@ -1196,14 +1326,19 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
                     </span>
                   )}
                 </div>
-                <div className="inline-add-row" style={{ marginTop: 8 }}>
+                <div className="inline-add-row" style={{ marginTop: 8, position: "relative" }}>
                   <input
                     type="text"
                     className="input-text input-compact"
                     aria-label="Add or replace primary city"
-                    placeholder="Add exact city (e.g. Columbus, OH or Oslo, Norway)"
+                    placeholder="Add exact city (e.g. San Jose, CA or Oslo, Norway)"
                     value={cityAddInput}
-                    onChange={(e) => setCityAddInput(e.target.value)}
+                    onFocus={() => setShowCityAddDropdown(true)}
+                    onBlur={() => window.setTimeout(() => setShowCityAddDropdown(false), 180)}
+                    onChange={(e) => {
+                      setCityAddInput(e.target.value);
+                      setShowCityAddDropdown(true);
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
@@ -1219,6 +1354,53 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
                   >
                     {cityAddBusy ? "Looking up…" : "+ Set Primary City"}
                   </button>
+                  {showCityAddDropdown && cityAddOptions.length > 0 && (
+                    <div
+                      role="listbox"
+                      aria-label="Primary city suggestions"
+                      style={{
+                        position: "absolute",
+                        top: "100%",
+                        left: 0,
+                        right: 0,
+                        zIndex: 40,
+                        background: "var(--paper-bg, #fbf8f1)",
+                        border: "1px solid var(--ink-muted, #555)",
+                        boxShadow: "0 6px 18px rgba(0,0,0,0.14)",
+                        maxHeight: 220,
+                        overflowY: "auto",
+                      }}
+                    >
+                      {cityAddOptions.map((opt) => (
+                        <button
+                          key={`${opt.label}-${opt.city.lat}`}
+                          type="button"
+                          role="option"
+                          aria-selected={false}
+                          style={{
+                            display: "block",
+                            width: "100%",
+                            textAlign: "left",
+                            padding: "7px 10px",
+                            border: "none",
+                            borderBottom: "1px solid rgba(0,0,0,0.08)",
+                            background: "transparent",
+                            cursor: "pointer",
+                            fontSize: "0.82rem",
+                          }}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            handleSelectVerifiedCityOption(opt);
+                          }}
+                        >
+                          <strong>{opt.city.name}</strong>{" "}
+                          <span className="muted-meta" style={{ fontSize: "0.75rem" }}>
+                            ({opt.label})
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1428,8 +1610,22 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
 
               {verifySuggestions.length > 0 && (
                 <div className="mg-suggestions-rail" style={{ marginTop: 10, marginBottom: 12 }}>
-                  <div className="kicker" style={{ margin: 0 }}>
-                    Editor&apos;s Suggestions · Optional Adjacent Angles (Up to 3)
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                    <div className="kicker" style={{ margin: 0 }}>
+                      Editor&apos;s Suggestions · Optional Adjacent Angles (Up to 3)
+                    </div>
+                    {allVerifySuggestions.length > 3 && (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        aria-label="Refresh editor suggestions"
+                        onClick={() =>
+                          setSuggestionOffset((prev) => (prev + 3) % allVerifySuggestions.length)
+                        }
+                      >
+                        ↻ Refresh
+                      </button>
+                    )}
                   </div>
                   <div className="mg-suggestions-grid">
                     {verifySuggestions.map((s) => {
