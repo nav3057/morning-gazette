@@ -485,11 +485,17 @@ export function validateBlueprintPatch(
   for (let i = 0; i < nextCandidate.sections.length; i++) {
     const sec = nextCandidate.sections[i];
     if (sec.outside_bubble_slot !== true) {
-      return {
-        valid: false,
-        errors: [`Safety lock: sections[${i}].outside_bubble_slot must remain true.`],
-        diffLines: [],
-      };
+      // If the patch did not touch this section's outside_bubble_slot (e.g. pre-existing blueprint),
+      // auto-enforce the lock rather than falsely rejecting unrelated Ask Editor requests.
+      if (!touchedSectionIndices.has(i) && !touchedAllSections) {
+        sec.outside_bubble_slot = true;
+      } else {
+        return {
+          valid: false,
+          errors: [`Safety lock: sections[${i}].outside_bubble_slot must remain true.`],
+          diffLines: [],
+        };
+      }
     }
   }
 

@@ -745,6 +745,29 @@ export const KindleDeliveryModal: React.FC<KindleDeliveryModalProps> = ({
               </a>
             </div>
 
+            <div className="kindle-callout" style={{ marginTop: 12 }}>
+              <strong>🤖 Automate with Your AI Agent (Muse, Groq, or Browser + Gmail Agents):</strong>{" "}
+              Already using an AI agent with browser &amp; Gmail access? Copy this daily routine prompt
+              so your agent opens your Morning Gazette, downloads today&apos;s Kindle <code>.epub</code>,
+              and emails it to your Kindle automatically every morning.
+              <div style={{ marginTop: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => {
+                    const agentPrompt = `Every morning at 7:00 AM, open https://nav3057.github.io/morning-gazette/ in the browser, wait for today's personal Morning Gazette edition to finish compiling, open Kindle Delivery, download today's Kindle .epub file, and email it as an attachment via my connected Gmail to my Send-to-Kindle address (${PLACEHOLDER_KINDLE_EMAIL}) with subject "Morning Gazette Daily Edition".`;
+                    void navigator.clipboard?.writeText(agentPrompt);
+                    setNotice({
+                      kind: "ok",
+                      text: "Copied AI Agent Daily Kindle Routine prompt! Paste it into Muse, Groq, or your scheduled browser agent.",
+                    });
+                  }}
+                >
+                  📋 Copy AI Agent Daily Kindle Prompt
+                </button>
+              </div>
+            </div>
+
             <ol className="kindle-steps-list">
               <li>
                 Click <strong>Download Kindle .epub</strong> above (includes Front Editorial,

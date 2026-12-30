@@ -639,6 +639,39 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
     );
   };
 
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const hasByokKey = Boolean((apiKey || "").trim());
+
+  const handleBroadsheetTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    if (e.touches.length !== 1) return;
+    swipeStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+
+  const handleBroadsheetTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
+    if (!swipeStartRef.current || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - swipeStartRef.current.x;
+    const dy = e.changedTouches[0].clientY - swipeStartRef.current.y;
+    swipeStartRef.current = null;
+    if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    const orderedPages: Array<{ view: "front" } | { view: "hub" } | { view: "section"; slug: string }> = [
+      { view: "front" },
+      { view: "hub" },
+      ...newsSections.map((s) => ({ view: "section" as const, slug: s.slug })),
+    ];
+    const curIdx = orderedPages.findIndex((p) =>
+      p.view === "section"
+        ? (screen.view === "section" || screen.view === "stories" || screen.view === "article") &&
+          screen.slug === p.slug
+        : screen.view === p.view
+    );
+    if (curIdx === -1) return;
+    const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+    if (nextIdx >= 0 && nextIdx < orderedPages.length) {
+      setScreen(orderedPages[nextIdx]);
+      if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
   return (
     <div data-theme={theme} data-large-print={largePrint ? "true" : undefined}>
       <div className="no-print">
@@ -724,7 +757,11 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
           </div>
         </header>
 
-        <main className="main-container">
+        <main
+          className="main-container"
+          onTouchStart={handleBroadsheetTouchStart}
+          onTouchEnd={handleBroadsheetTouchEnd}
+        >
           {/* Multi-Page Newspaper Navigation Strip: Page 1 (Front) → Page 2 (Section Hub) → Page 3+ (Section Editorials) */}
           <nav
             aria-label="Broadsheet pages"
@@ -1430,6 +1467,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     <div className="mood-strip-top">
                       <span className="kicker" style={{ margin: 0 }}>
                         Editor Mood · {edition.mood_label || "Auto"}
+                        {!hasByokKey && " · 🔒 BYOK"}
                       </span>
                       {edition.mood_note && (
                         <span className="mood-note-text">{edition.mood_note}</span>
@@ -1443,8 +1481,8 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                             key={m.id}
                             type="button"
                             className={`mood-pill ${active ? "is-active" : ""}`}
-                            title={m.shortDesc}
-                            disabled={isRefreshing}
+                            title={hasByokKey ? m.shortDesc : "Add your own free Gemini or Groq key in Desk to switch Editor Mood"}
+                            disabled={isRefreshing || !hasByokKey}
                             onClick={() => void onChangeMood(m.id)}
                           >
                             <span>{m.icon}</span> {m.label}
@@ -2790,13 +2828,14 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     <button
                       type="button"
                       className="btn btn-sm"
-                      disabled={isRefreshing}
+                      disabled={isRefreshing || !hasByokKey}
+                      title={hasByokKey ? "Clear cache and rebuild a fresh AI edition" : "Add your own free Gemini or Groq key below to unlock on-demand rebuilds"}
                       onClick={async () => {
                         setShowDeskDrawer(false);
                         await onClearEditionCache();
                       }}
                     >
-                      Rebuild Fresh Edition
+                      {hasByokKey ? "Rebuild Fresh Edition" : "🔒 Rebuild Fresh Edition (BYOK)"}
                     </button>
                   )}
                   {onHardResetCache && (
@@ -2964,19 +3003,23 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
             {onBackToSetup && (
               <div className="desk-lock-box">
                 <div className="kicker" style={{ marginBottom: 4 }}>
-                  Deep Customization (Intentionally Recessed)
+                  Deep Customization (Intentionally Recessed){!hasByokKey ? " · 🔒 BYOK" : ""}
                 </div>
                 <p className="landing-muted" style={{ margin: "0 0 8px 0", fontSize: "0.82rem" }}>
-                  Morning Gazette is designed to be read calmly, not endlessly tweaked. Silent
-                  21-day Auto-Learning already adapts to what you read and skip.
+                  {hasByokKey
+                    ? "Morning Gazette is designed to be read calmly, not endlessly tweaked. Silent 21-day Auto-Learning already adapts to what you read and skip."
+                    : "Add your own free Gemini or Groq API key above to unlock full Deep Customization."}
                 </p>
                 {!studioUnlockConfirm ? (
                   <button
                     type="button"
                     className="link-quiet"
+                    disabled={!hasByokKey}
                     onClick={() => setStudioUnlockConfirm(true)}
                   >
-                    My role or interests changed — unlock full Setup Studio…
+                    {hasByokKey
+                      ? "My role or interests changed — unlock full Setup Studio…"
+                      : "🔒 Unlock full Setup Studio (BYOK key required)"}
                   </button>
                 ) : (
                   <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>

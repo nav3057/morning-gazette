@@ -319,9 +319,9 @@ const BREAKING_EVENT_ACTION_WORDS = new Set([
 ]);
 
 const COUNTRY_GEO_RULES: Array<{ code: string; badge: string; re: RegExp; outletRe?: RegExp }> = [
-  { code: "US", badge: "US", re: /\b(?:u\.?s\.?|united\s+states|american|washington|white\s+house|congress|senate|pentagon|federal\s+reserve|fed\b|wall\s+street|california|texas|new\s+york)\b/i },
+  { code: "IN", badge: "INDIA", re: /\b(?:india|indian|new\s+delhi|delhi|mumbai|bengaluru|modi|yogi|bjp|samajwadi|uttar\s+pradesh|up\s+seats|rbi|rupee|sebi|sensex|nifty|lok\s+sabha)\b/i, outletRe: /\b(?:hindu|times\s+of\s+india|economic\s+times|mint|ndtv|indian\s+express)\b/i },
+  { code: "US", badge: "US", re: /\b(?:u\.?s\.?|united\s+states|american|washington|white\s+house|u\.?s\.?\s+congress|capitol\s+hill|senate|pentagon|federal\s+reserve|fed\b|wall\s+street|california|texas|new\s+york)\b/i },
   { code: "GB", badge: "UK", re: /\b(?:u\.?k\.?|britain|british|london|westminster|downing\s+street|starmer|bank\s+of\s+england|nhs|scotland|england)\b/i, outletRe: /\b(?:bbc|guardian|ft|financial\s+times|telegraph|sky\s+news)\b/i },
-  { code: "IN", badge: "INDIA", re: /\b(?:india|indian|new\s+delhi|delhi|mumbai|bengaluru|modi|rbi|rupee|sebi|sensex|nifty|lok\s+sabha)\b/i, outletRe: /\b(?:hindu|times\s+of\s+india|economic\s+times|mint|ndtv|indian\s+express)\b/i },
   { code: "SG", badge: "SG / APAC", re: /\b(?:singapore|asean|mas\b|strait\s+of\s+malacca|south\s+china\s+sea|asia[- ]pacific|jakarta|malaysia)\b/i, outletRe: /\b(?:straits\s+times|channel\s+newsasia|business\s+times|nikkei)\b/i },
   { code: "CA", badge: "CANADA", re: /\b(?:canada|canadian|ottawa|toronto|vancouver|bank\s+of\s+canada|alberta|ontario|quebec)\b/i, outletRe: /\b(?:cbc|globe\s+and\s+mail|toronto\s+star)\b/i },
   { code: "AU", badge: "AUSTRALIA", re: /\b(?:australia|australian|sydney|melbourne|canberra|rba|nsw|queensland)\b/i, outletRe: /\b(?:abc\s+news\s+au|smh|afr|sydney\s+morning)\b/i },
@@ -329,6 +329,61 @@ const COUNTRY_GEO_RULES: Array<{ code: string; badge: string; re: RegExp; outlet
   { code: "AE", badge: "UAE / GULF", re: /\b(?:dubai|uae|abu\s+dhabi|gulf|saudi|riyadh|qatar|doha|hormuz|opec)\b/i },
   { code: "EU", badge: "EU", re: /\b(?:european\s+union|eu\b|brussels|eurozone|ecb|germany|german|france|french|spain|spanish|madrid|italy|netherlands|europe)\b/i, outletRe: /\b(?:dw|deutsche\s+welle|euronews|politico\s+eu|el\s+pa[ií]s|le\s+monde)\b/i },
 ];
+
+const REGIONAL_PUBLISHER_PRIORITY: Record<string, RegExp[]> = {
+  US: [
+    /\b(?:wall\s+street\s+journal|wsj)\b/i,
+    /\b(?:new\s+york\s+times|nytimes|nyt)\b/i,
+    /\b(?:associated\s+press|ap\s+news|\bap\b)\b/i,
+    /\breuters\b/i,
+    /\b(?:washington\s+post|bloomberg|npr|cnbc|pbs|politico)\b/i,
+    /\b(?:bbc|financial\s+times|\bft\b)\b/i,
+  ],
+  GB: [
+    /\bbbc\b/i,
+    /\b(?:financial\s+times|\bft\b)\b/i,
+    /\bguardian\b/i,
+    /\breuters\b/i,
+    /\b(?:telegraph|sky\s+news|economist)\b/i,
+  ],
+  IN: [
+    /\b(?:the\s+hindu|indian\s+express|mint|economic\s+times|ndtv|times\s+of\s+india)\b/i,
+    /\breuters\b/i,
+    /\bbbc\b/i,
+  ],
+  EU: [
+    /\b(?:deutsche\s+welle|\bdw\b|politico\s+eu|financial\s+times|euronews|le\s+monde|el\s+pa[ií]s)\b/i,
+    /\breuters\b/i,
+  ],
+  SG: [
+    /\b(?:straits\s+times|channel\s+newsasia|business\s+times|nikkei)\b/i,
+    /\b(?:reuters|bloomberg|financial\s+times)\b/i,
+  ],
+  CA: [
+    /\b(?:cbc|globe\s+and\s+mail|toronto\s+star)\b/i,
+    /\b(?:reuters|associated\s+press|bloomberg)\b/i,
+  ],
+  AU: [
+    /\b(?:abc\s+news|sydney\s+morning|afr|australian\s+financial)\b/i,
+    /\b(?:reuters|bbc)\b/i,
+  ],
+};
+
+function pickGeoPreferredRep(items: PoolItem[], countryCode?: string): PoolItem {
+  const priorities = (countryCode && REGIONAL_PUBLISHER_PRIORITY[countryCode]) || REGIONAL_PUBLISHER_PRIORITY.US;
+  let best = items[0];
+  let bestRank = Number.POSITIVE_INFINITY;
+  for (const it of items) {
+    const src = (it.source || "").trim();
+    const idx = priorities.findIndex((re) => re.test(src));
+    const rank = idx === -1 ? (it.tier === "tier_1_primary" ? 50 : 100) : idx;
+    if (rank < bestRank) {
+      bestRank = rank;
+      best = it;
+    }
+  }
+  return best;
+}
 
 const EU_COUNTRY_CODES = new Set(["DE", "FR", "ES", "IT", "NL", "BE", "AT", "SE", "DK", "IE", "FI", "PT", "PL", "GR"]);
 
@@ -414,6 +469,7 @@ export function detectMajorWorldEvents(
 
   const clusters: Array<{
     rep: PoolItem;
+    items: PoolItem[];
     tokens: Set<string>;
     entities: { entities: Set<string>; actions: Set<string> };
     publishers: Set<string>;
@@ -428,6 +484,7 @@ export function detectMajorWorldEvents(
     const pubKey = (it.source || "").trim().toLowerCase();
     const existing = clusters.find((c) => isSameBreakingWorldEvent(toks, ents, c.tokens, c.entities));
     if (existing) {
+      existing.items.push(it);
       for (const e of ents.entities) existing.entities.entities.add(e);
       for (const a of ents.actions) existing.entities.actions.add(a);
       existing.allText += ` ${it.title}`;
@@ -455,6 +512,7 @@ export function detectMajorWorldEvents(
       }
       clusters.push({
         rep: it,
+        items: [it],
         tokens: toks,
         entities: ents,
         publishers: pubs,
@@ -479,15 +537,16 @@ export function detectMajorWorldEvents(
   };
 
   const toEvent = (c: (typeof clusters)[number], geoScope: string): MajorWorldEvent => {
+    const preferredRep = pickGeoPreferredRep(c.items, primaryGeo?.code);
     const hiddenByExcl =
-      exclusionGuard.excludedDomains.has("geopolitics") || exclusionGuard.isExcluded(c.rep);
+      exclusionGuard.excludedDomains.has("geopolitics") || exclusionGuard.isExcluded(preferredRep);
     return {
-      title: cleanBriefText(c.rep.title),
-      source: c.rep.source,
-      url: safeHttpUrl(c.rep.url),
-      published_at: c.rep.published_at,
+      title: cleanBriefText(preferredRep.title),
+      source: preferredRep.source,
+      url: safeHttpUrl(preferredRep.url),
+      published_at: preferredRep.published_at,
       outlet_count: c.publishers.size,
-      summary: cleanBriefText(clipWords(c.rep.snippet || c.rep.title, 28)),
+      summary: cleanBriefText(clipWords(preferredRep.snippet || preferredRep.title, 28)),
       geo_scope: geoScope,
       ...(hiddenByExcl ? { hidden_by_exclusion: true } : {}),
     };
@@ -1531,11 +1590,12 @@ export async function stage3ManagingEditor(
           ? "Heavy on Business, Markets & Industry (prioritize earnings, deals, capex, startups, macro markets over political horse-race)"
           : "Balanced between Politics/Policy and Business/Markets";
 
+    const editorNoteLine = (blueprint.editorial.editor_note || "").trim();
     const prompt = `You are the Managing Editor of The Morning Gazette for ${blueprint.profile.name} (${blueprint.profile.role}, ${blueprint.profile.field}).
 ${bgLine ? `Reader background & context: ${bgLine}\n` : ""}Growth goals: ${blueprint.profile.growth_goals.join("; ")}
 Editorial ratio (news vs growth): ${blueprint.editorial.news_vs_growth_ratio}
 Politics vs Business lean: ${pbLeanLabel}
-${moodDirective ? `${moodDirective}\n` : ""}${blueprint.editorial.tracked_voices?.length ? `Tracked industry voices (prioritize on podcasts): ${blueprint.editorial.tracked_voices.join(", ")}\n` : ""}
+${editorNoteLine ? `Reader's personal editorial note (PRIORITIZE THIS): ${editorNoteLine}\n` : ""}${moodDirective ? `${moodDirective}\n` : ""}${blueprint.editorial.tracked_voices?.length ? `Tracked industry voices (prioritize on podcasts): ${blueprint.editorial.tracked_voices.join(", ")}\n` : ""}
 For EACH section below, pick up to \`limit\` distinct, non-redundant developments from its \`finalists\`:
 1. Prioritize directly covering the reader's stated checklist interests & locations; NEVER pad with off-topic filler just to reach \`limit\`.
 2. Enforce max 2 stories per publisher (\`source\`) per section (for \`podcast_pulse\`, pick distinct shows).

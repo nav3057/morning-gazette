@@ -893,6 +893,8 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
         </div>
 
         {/* Masthead */}
+        {!pendingBlueprint && (
+        <>
         <header className="mg-sl-masthead" style={{ marginBottom: 16 }}>
           <div className="mg-sl-kicker">Build &amp; Save Your Personal Morning Gazette</div>
           <h1 className="mg-sl-title" style={{ fontSize: "clamp(1.6rem, 4vw, 2.3rem)" }}>
@@ -903,6 +905,63 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
             dots across today&apos;s news, your industry, and your home country.
           </p>
         </header>
+
+        {/* One-Tap Starter Templates for First-Time Users */}
+        <section className="paper-box" style={{ marginBottom: 12, padding: "10px 14px" }} aria-label="One-tap starter templates">
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+            <span className="kicker" style={{ margin: 0 }}>Quick Start · One-Tap Templates:</span>
+            {[
+              {
+                label: "Founders & Markets",
+                bio: "I am a startup founder and operator in San Francisco, CA following venture capital, AI infrastructure, SaaS economics, and US macro markets.",
+                role: "Startup Founder",
+                industry: "Venture & Tech",
+                city: "San Francisco, CA",
+                interests: "Venture capital, AI infrastructure, SaaS, US macro, NVDA, MSFT",
+              },
+              {
+                label: "Semiconductors & AI",
+                bio: "I am a semiconductor process engineer in San Jose, CA following ASML, TSMC, advanced packaging, AI chips, and US-Asia supply chains.",
+                role: "Semiconductor Engineer",
+                industry: "Semiconductors",
+                city: "San Jose, CA",
+                interests: "ASML, TSMC, advanced packaging, AI chips, NVDA, supply chain",
+              },
+              {
+                label: "Global Macro & Geopolitics",
+                bio: "I am a macro strategist in New York, NY following central banks, sovereign bonds, energy geopolitics, trade policy, and global elections.",
+                role: "Macro Strategist",
+                industry: "Global Markets",
+                city: "New York, NY",
+                interests: "Federal Reserve, geopolitics, trade policy, oil & energy, sovereign bonds",
+              },
+              {
+                label: "Biotech & Medicine",
+                bio: "I am a biotech scientist in Boston, MA following FDA approvals, clinical trials, oncology therapeutics, genomics, and healthcare policy.",
+                role: "Biotech Scientist",
+                industry: "Biotech & Healthcare",
+                city: "Boston, MA",
+                interests: "FDA approvals, clinical trials, oncology, genomics, healthcare policy",
+              },
+            ].map((tpl) => (
+              <button
+                key={tpl.label}
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  setBioText(tpl.bio);
+                  setRoleQuick(tpl.role);
+                  setIndustryQuick(tpl.industry);
+                  setCityQuick(tpl.city);
+                  setInterestsQuick(tpl.interests);
+                  setBuildError(null);
+                }}
+              >
+                + {tpl.label}
+              </button>
+            ))}
+          </div>
+        </section>
 
         {/* Honest Local-First & AI Data Flow Disclosure Strip */}
         <section className="mg-privacy-ribbon" aria-label="Privacy and data flow disclosure">
@@ -1226,8 +1285,12 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
           )}
         </section>
 
+        </>
+        )}
+
         {/* Save Your Style + Build CTA */}
         <section className="paper-box" style={{ marginTop: 14 }}>
+          {!pendingBlueprint && (
           <div className="mg-builder-style-row">
             <label>
               <strong>Voice:</strong>
@@ -1271,6 +1334,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
               </select>
             </label>
           </div>
+          )}
 
           {nonEnglishNote && (
             <div className="api-upgrade-banner" role="status" style={{ marginTop: 10 }}>
@@ -1290,8 +1354,17 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
               style={{ marginTop: 12, border: "2px solid var(--ink)", padding: 14 }}
               aria-label="Confirm your editor profile"
             >
-              <div className="kicker" style={{ margin: "0 0 4px 0" }}>
-                Step 2 · Verify What Your Editor Understood
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                <div className="kicker" style={{ margin: 0 }}>
+                  Step 2 · Verify What Your Editor Understood
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setPendingBlueprint(null)}
+                >
+                  ← Edit Inputs
+                </button>
               </div>
               <h3 style={{ margin: "0 0 8px 0", fontSize: "1.05rem" }}>
                 {pendingBlueprint.profile.role} · {pendingBlueprint.profile.field}
