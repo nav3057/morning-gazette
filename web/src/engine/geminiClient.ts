@@ -8,8 +8,10 @@ export const TEXT_FALLBACK_MODELS = [
 ] as const;
 
 export const GROQ_FALLBACK_MODELS = [
+  "openai/gpt-oss-120b",
+  "qwen/qwen3.8-27b",
+  "openai/gpt-oss-20b",
   "llama-3.3-70b-versatile",
-  "llama-3.1-8b-instant",
 ] as const;
 
 export const OPENROUTER_FALLBACK_MODELS = [
