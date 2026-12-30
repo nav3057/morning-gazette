@@ -3032,12 +3032,15 @@ export function extractExplicitWatchlistTickers(rawText: string): string[] {
   };
 
   for (const m of (rawText || "").matchAll(
-    /\b(?:watchlist|tickers?|stocks?|symbols?|tracked\s+tickers?)\s*[:=-]\s*([^\n.;!?]{1,140})/gi
+    /\b(?:watchlist|tickers?|stocks?|symbols?|tracked\s+tickers?)\s*[:=-]\s*([^\n;!?]{1,140})/gi
   )) {
-    const tokens = (m[1] || "").split(/[,;/|\s]+/);
+    // Stop at sentence-ending period (". " or trailing ".") without truncating exchange suffixes like HSBA.L, LT.NS, PGHN.SW
+    const rawClause = (m[1] || "").split(/\.\s+/)[0] || "";
+    const tokens = rawClause.split(/[,;/|\s]+/);
     for (const tok of tokens) {
-      if (/^[A-Z^][A-Z0-9.=_-]{0,11}$/.test(tok.trim())) {
-        push(tok);
+      const cleanedTok = tok.trim().replace(/\.+$/, "");
+      if (/^[A-Z^][A-Z0-9.=_-]{0,11}$/.test(cleanedTok)) {
+        push(cleanedTok);
       }
     }
   }

@@ -64,10 +64,13 @@ describe("Dec 30 Consolidated Fixes (Groq + Muse Audits + Geo World's Front Page
 
   it("D2: preserves explicit Watchlist tickers like LNG & SHEL and never invents San Jose for Dubai AI-prompt personas", async () => {
     const lngBio =
-      "Head of LNG Trading in Singapore tracking JKM, TTF, and Gulf maritime chokepoints. Watchlist: LNG, SHEL, TTE, WDS.";
+      "Head of LNG Trading in Singapore tracking JKM, TTF, and Gulf maritime chokepoints. Watchlist: LNG, SHEL, TTE, WDS, HSBA.L, LT.NS, PGHN.SW.";
     const explicit = extractExplicitWatchlistTickers(lngBio);
     expect(explicit).toContain("LNG");
     expect(explicit).toContain("SHEL");
+    expect(explicit).toContain("HSBA.L");
+    expect(explicit).toContain("LT.NS");
+    expect(explicit).toContain("PGHN.SW");
     const { blueprint: lngBp } = inferBlueprintFromText(lngBio);
     expect(lngBp.profile.watchlist).toContain("LNG");
     expect(lngBp.profile.watchlist).toContain("SHEL");
