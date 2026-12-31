@@ -1551,6 +1551,77 @@ export interface CityAutocompleteOption {
   city: BlueprintCity;
 }
 
+const MAJOR_CITY_INDEX: Array<{ name: string; label: string; lat: number; lon: number; country_code: string }> = [
+  { name: "San Jose, CA", label: "San Jose, California, United States", lat: 37.3382, lon: -121.8863, country_code: "US" },
+  { name: "San Francisco, CA", label: "San Francisco, California, United States", lat: 37.7749, lon: -122.4194, country_code: "US" },
+  { name: "New York, NY", label: "New York, New York, United States", lat: 40.7128, lon: -74.006, country_code: "US" },
+  { name: "Seattle, WA", label: "Seattle, Washington, United States", lat: 47.6062, lon: -122.3321, country_code: "US" },
+  { name: "Austin, TX", label: "Austin, Texas, United States", lat: 30.2672, lon: -97.7431, country_code: "US" },
+  { name: "Boston, MA", label: "Boston, Massachusetts, United States", lat: 42.3601, lon: -71.0589, country_code: "US" },
+  { name: "Chicago, IL", label: "Chicago, Illinois, United States", lat: 41.8781, lon: -87.6298, country_code: "US" },
+  { name: "Los Angeles, CA", label: "Los Angeles, California, United States", lat: 34.0522, lon: -118.2437, country_code: "US" },
+  { name: "Washington, DC", label: "Washington, District of Columbia, United States", lat: 38.9072, lon: -77.0369, country_code: "US" },
+  { name: "San Diego, CA", label: "San Diego, California, United States", lat: 32.7157, lon: -117.1611, country_code: "US" },
+  { name: "Phoenix, AZ", label: "Phoenix, Arizona, United States", lat: 33.4484, lon: -112.074, country_code: "US" },
+  { name: "Dallas, TX", label: "Dallas, Texas, United States", lat: 32.7767, lon: -96.797, country_code: "US" },
+  { name: "Houston, TX", label: "Houston, Texas, United States", lat: 29.7604, lon: -95.3698, country_code: "US" },
+  { name: "College Station, TX", label: "College Station, Texas, United States", lat: 30.628, lon: -96.3344, country_code: "US" },
+  { name: "Santa Clara, CA", label: "Santa Clara, California, United States", lat: 37.3541, lon: -121.9552, country_code: "US" },
+  { name: "Sunnyvale, CA", label: "Sunnyvale, California, United States", lat: 37.3688, lon: -122.0363, country_code: "US" },
+  { name: "Fremont, CA", label: "Fremont, California, United States", lat: 37.5485, lon: -121.9886, country_code: "US" },
+  { name: "Palo Alto, CA", label: "Palo Alto, California, United States", lat: 37.4419, lon: -122.143, country_code: "US" },
+  { name: "Mountain View, CA", label: "Mountain View, California, United States", lat: 37.3861, lon: -122.0839, country_code: "US" },
+  { name: "Atlanta, GA", label: "Atlanta, Georgia, United States", lat: 33.749, lon: -84.388, country_code: "US" },
+  { name: "Denver, CO", label: "Denver, Colorado, United States", lat: 39.7392, lon: -104.9903, country_code: "US" },
+  { name: "Miami, FL", label: "Miami, Florida, United States", lat: 25.7617, lon: -80.1918, country_code: "US" },
+  { name: "London, United Kingdom", label: "London, England, United Kingdom", lat: 51.5074, lon: -0.1278, country_code: "GB" },
+  { name: "Mumbai, India", label: "Mumbai, Maharashtra, India", lat: 19.076, lon: 72.8777, country_code: "IN" },
+  { name: "Bengaluru, India", label: "Bengaluru, Karnataka, India", lat: 12.9716, lon: 77.5946, country_code: "IN" },
+  { name: "New Delhi, India", label: "New Delhi, Delhi, India", lat: 28.6139, lon: 77.209, country_code: "IN" },
+  { name: "Hyderabad, India", label: "Hyderabad, Telangana, India", lat: 17.385, lon: 78.4867, country_code: "IN" },
+  { name: "Pune, India", label: "Pune, Maharashtra, India", lat: 18.5204, lon: 73.8567, country_code: "IN" },
+  { name: "Chennai, India", label: "Chennai, Tamil Nadu, India", lat: 13.0827, lon: 80.2707, country_code: "IN" },
+  { name: "Gorakhpur, India", label: "Gorakhpur, Uttar Pradesh, India", lat: 26.7606, lon: 83.3732, country_code: "IN" },
+  { name: "Munich, Germany", label: "Munich, Bavaria, Germany", lat: 48.1351, lon: 11.582, country_code: "DE" },
+  { name: "Berlin, Germany", label: "Berlin, Germany", lat: 52.52, lon: 13.405, country_code: "DE" },
+  { name: "Paris, France", label: "Paris, Île-de-France, France", lat: 48.8566, lon: 2.3522, country_code: "FR" },
+  { name: "Zurich, Switzerland", label: "Zurich, Switzerland", lat: 47.3769, lon: 8.5417, country_code: "CH" },
+  { name: "Singapore, Singapore", label: "Singapore", lat: 1.3521, lon: 103.8198, country_code: "SG" },
+  { name: "Tokyo, Japan", label: "Tokyo, Japan", lat: 35.6762, lon: 139.6503, country_code: "JP" },
+  { name: "Seoul, South Korea", label: "Seoul, South Korea", lat: 37.5665, lon: 126.978, country_code: "KR" },
+  { name: "Toronto, Canada", label: "Toronto, Ontario, Canada", lat: 43.6532, lon: -79.3832, country_code: "CA" },
+  { name: "Sydney, Australia", label: "Sydney, New South Wales, Australia", lat: -33.8688, lon: 151.2093, country_code: "AU" },
+  { name: "Dubai, United Arab Emirates", label: "Dubai, United Arab Emirates", lat: 25.2048, lon: 55.2708, country_code: "AE" },
+];
+
+export function instantLocalCitySuggestions(
+  query: string,
+  limit = 6,
+  role: BlueprintCity["role"] = "current"
+): CityAutocompleteOption[] {
+  const q = query.trim().toLowerCase();
+  if (q.length < 2) return [];
+  const matches = MAJOR_CITY_INDEX.filter(
+    (c) => c.name.toLowerCase().includes(q) || c.label.toLowerCase().includes(q)
+  );
+  // Prioritize prefix matches on city name
+  matches.sort((a, b) => {
+    const aStarts = a.name.toLowerCase().startsWith(q) ? 0 : 1;
+    const bStarts = b.name.toLowerCase().startsWith(q) ? 0 : 1;
+    return aStarts - bStarts;
+  });
+  return matches.slice(0, limit).map((c) => ({
+    label: c.label,
+    city: {
+      name: c.name,
+      role,
+      lat: c.lat,
+      lon: c.lon,
+      country_code: c.country_code,
+    },
+  }));
+}
+
 /**
  * Live typeahead city search via Open-Meteo Geocoding API.
  * Returns disambiguated options (City, State/Region, Country) so users never get

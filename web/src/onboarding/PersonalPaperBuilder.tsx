@@ -14,6 +14,7 @@ import {
   finalizeBlueprint,
   geocodeCityViaOpenMeteo,
   inferBlueprintFromText,
+  instantLocalCitySuggestions,
   searchCitiesViaOpenMeteo,
   summarizePdfTextForIntake,
   type CityAutocompleteOption,
@@ -286,12 +287,21 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
       setCityQuickOptions([]);
       return;
     }
+    const localHits = instantLocalCitySuggestions(q, 6, "current");
+    if (localHits.length > 0) setCityQuickOptions(localHits);
     let cancelled = false;
     const timer = window.setTimeout(() => {
       void searchCitiesViaOpenMeteo(q, 6, "current").then((opts) => {
-        if (!cancelled) setCityQuickOptions(opts);
+        if (cancelled) return;
+        const merged = [...localHits];
+        for (const o of opts) {
+          if (!merged.some((m) => m.city.name.toLowerCase() === o.city.name.toLowerCase())) {
+            merged.push(o);
+          }
+        }
+        setCityQuickOptions(merged.slice(0, 6));
       });
-    }, 240);
+    }, 150);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
@@ -305,12 +315,21 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
       setCityAddOptions([]);
       return;
     }
+    const localHits = instantLocalCitySuggestions(q, 6, "current");
+    if (localHits.length > 0) setCityAddOptions(localHits);
     let cancelled = false;
     const timer = window.setTimeout(() => {
       void searchCitiesViaOpenMeteo(q, 6, "current").then((opts) => {
-        if (!cancelled) setCityAddOptions(opts);
+        if (cancelled) return;
+        const merged = [...localHits];
+        for (const o of opts) {
+          if (!merged.some((m) => m.city.name.toLowerCase() === o.city.name.toLowerCase())) {
+            merged.push(o);
+          }
+        }
+        setCityAddOptions(merged.slice(0, 6));
       });
-    }, 240);
+    }, 150);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
@@ -814,6 +833,16 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
 
   const handleAddVerifiedCity = async () => {
     if (!pendingBlueprint || !cityAddInput.trim()) return;
+    // Instant path: if autocomplete already has a top disambiguated match, apply it immediately (0ms, zero wrong-country lag)
+    if (cityAddOptions.length > 0) {
+      handleSelectVerifiedCityOption(cityAddOptions[0]);
+      return;
+    }
+    const localFirst = instantLocalCitySuggestions(cityAddInput.trim(), 1, "current")[0];
+    if (localFirst) {
+      handleSelectVerifiedCityOption(localFirst);
+      return;
+    }
     setCityAddBusy(true);
     try {
       const geo = await geocodeCityViaOpenMeteo(cityAddInput.trim(), "current");

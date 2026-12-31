@@ -6,6 +6,11 @@ web/public/*.zip
 web/dist/
 web/node_modules/
 web/package-lock.json
+worker/.wrangler/
+worker/node_modules/
+worker/package-lock.json
+kindle-relay/node_modules/
+kindle-relay/package-lock.json
 .venv/
 uv.lock
 __pycache__/

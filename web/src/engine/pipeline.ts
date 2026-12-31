@@ -337,46 +337,61 @@ const REGIONAL_PUBLISHER_PRIORITY: Record<string, RegExp[]> = {
     /\b(?:associated\s+press|ap\s+news|\bap\b)\b/i,
     /\breuters\b/i,
     /\b(?:washington\s+post|bloomberg|npr|cnbc|pbs|politico)\b/i,
-    /\b(?:bbc|financial\s+times|\bft\b)\b/i,
+    /\b(?:cnn|nbc\s+news|cbs\s+news|abc\s+news|axios|the\s+hill|usa\s+today|forbes|marketwatch|los\s+angeles\s+times)\b/i,
+    /\b(?:bbc|financial\s+times|\bft\b|guardian|economist|al\s+jazeera)\b/i,
   ],
   GB: [
     /\bbbc\b/i,
     /\b(?:financial\s+times|\bft\b)\b/i,
     /\bguardian\b/i,
     /\breuters\b/i,
-    /\b(?:telegraph|sky\s+news|economist)\b/i,
+    /\b(?:telegraph|sky\s+news|economist|associated\s+press)\b/i,
   ],
   IN: [
-    /\b(?:the\s+hindu|indian\s+express|mint|economic\s+times|ndtv|times\s+of\s+india)\b/i,
+    /\b(?:the\s+hindu|indian\s+express|mint|economic\s+times|ndtv|times\s+of\s+india|hindustan\s+times)\b/i,
     /\breuters\b/i,
     /\bbbc\b/i,
+    /\b(?:associated\s+press|bloomberg|financial\s+times)\b/i,
   ],
   EU: [
     /\b(?:deutsche\s+welle|\bdw\b|politico\s+eu|financial\s+times|euronews|le\s+monde|el\s+pa[ií]s)\b/i,
     /\breuters\b/i,
+    /\bbbc\b/i,
   ],
   SG: [
     /\b(?:straits\s+times|channel\s+newsasia|business\s+times|nikkei)\b/i,
-    /\b(?:reuters|bloomberg|financial\s+times)\b/i,
+    /\b(?:reuters|bloomberg|financial\s+times|bbc)\b/i,
   ],
   CA: [
     /\b(?:cbc|globe\s+and\s+mail|toronto\s+star)\b/i,
-    /\b(?:reuters|associated\s+press|bloomberg)\b/i,
+    /\b(?:reuters|associated\s+press|bloomberg|bbc)\b/i,
   ],
   AU: [
     /\b(?:abc\s+news|sydney\s+morning|afr|australian\s+financial)\b/i,
-    /\b(?:reuters|bbc)\b/i,
+    /\b(?:reuters|bbc|guardian)\b/i,
   ],
 };
 
+const FOREIGN_REGIONAL_OUTLET_RE =
+  /\b(?:deutsche\s+welle|\bdw\b|euronews|el\s+pa[ií]s|le\s+monde|times\s+of\s+india|ndtv|the\s+hindu|indian\s+express|straits\s+times|channel\s+newsasia)\b/i;
+
 function pickGeoPreferredRep(items: PoolItem[], countryCode?: string): PoolItem {
-  const priorities = (countryCode && REGIONAL_PUBLISHER_PRIORITY[countryCode]) || REGIONAL_PUBLISHER_PRIORITY.US;
+  const effectiveCode = (countryCode && REGIONAL_PUBLISHER_PRIORITY[countryCode]) ? countryCode : "US";
+  const priorities = REGIONAL_PUBLISHER_PRIORITY[effectiveCode];
   let best = items[0];
   let bestRank = Number.POSITIVE_INFINITY;
   for (const it of items) {
     const src = (it.source || "").trim();
     const idx = priorities.findIndex((re) => re.test(src));
-    const rank = idx === -1 ? (it.tier === "tier_1_primary" ? 50 : 100) : idx;
+    let rank: number;
+    if (idx !== -1) {
+      rank = idx;
+    } else if (FOREIGN_REGIONAL_OUTLET_RE.test(src)) {
+      // Explicitly demote foreign regional broadcasters (e.g. DW for US readers) below any local/global outlet
+      rank = 200;
+    } else {
+      rank = it.tier === "tier_1_primary" ? 50 : 100;
+    }
     if (rank < bestRank) {
       bestRank = rank;
       best = it;
@@ -4077,11 +4092,25 @@ Return ONLY valid JSON:
           .filter((s) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section)
           .map((s) => s.title);
 
+  const INTEREST_TO_DOMAIN_RE: Array<{ re: RegExp; domains: string[] }> = [
+    { re: /\b(?:geopolitics|foreign\s+policy|diplomacy|world\s+affairs|international)\b/i, domains: ["geopolitics", "law_policy"] },
+    { re: /\b(?:markets|finance|investing|macro|economy|equities|stocks|wall\s+street)\b/i, domains: ["markets_finance"] },
+    { re: /\b(?:semiconductors?|chips?|fab|foundry|eda|lithography)\b/i, domains: ["semiconductors"] },
+    { re: /\b(?:ai|artificial\s+intelligence|machine\s+learning|tech|software)\b/i, domains: ["tech_ai"] },
+    { re: /\b(?:biotech|pharma|medicine|health|healthcare|clinical)\b/i, domains: ["biotech_health"] },
+    { re: /\b(?:energy|climate|clean\s+tech|oil|solar|grid)\b/i, domains: ["energy_climate"] },
+    { re: /\b(?:law|policy|regulation|antitrust|politics)\b/i, domains: ["law_policy", "geopolitics"] },
+    { re: /\b(?:science|physics|chemistry|space|research)\b/i, domains: ["science_research"] },
+    { re: /\b(?:sports|cricket|football|soccer|tennis|nba|nfl|f1)\b/i, domains: ["sports"] },
+    { re: /\b(?:crypto|web3|bitcoin|blockchain)\b/i, domains: ["crypto_web3"] },
+  ];
+
   const coveredInterests: string[] = [];
   const quietInterests: string[] = [];
   for (const interest of interestsToAudit) {
     const intLow = interest.trim().toLowerCase();
     const isLocalInterest = /\blocal\b/i.test(intLow);
+    const mappedDomains = INTEREST_TO_DOMAIN_RE.find((m) => m.re.test(intLow))?.domains || [];
     const hasMatch = allSelectedArticles.some(({ sec, art, orig }) => {
       if (isLocalInterest && (sec.slug === "local_news" || sec.slug.startsWith("local_"))) {
         return true;
@@ -4089,6 +4118,12 @@ Return ONLY valid JSON:
       if (isLocalInterest && orig?.geo_tag) {
         const cityShort = intLow.replace(/\blocal\b/i, "").trim();
         if (cityShort && orig.geo_tag.toLowerCase().includes(cityShort)) return true;
+      }
+      if (
+        mappedDomains.length > 0 &&
+        (mappedDomains.includes(sec.slug) || (orig?.domain && mappedDomains.includes(orig.domain)))
+      ) {
+        return true;
       }
       // Honest coverage receipt: judge strictly from printed title + headline + snippet (NEVER why_selected!)
       const hay = `${art.title} ${art.box_headline} ${art.rss_summary}`.toLowerCase();

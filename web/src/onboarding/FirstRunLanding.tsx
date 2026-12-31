@@ -702,7 +702,25 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                   Or Open Any of Today&apos;s {demos.length} Sample Reader Editions
                 </div>
                 <div className="sample-row">
-                  {demos.map((d) => (
+                  {[...demos]
+                    .sort((a, b) => {
+                      let tz = "";
+                      try {
+                        tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+                      } catch {
+                        tz = "";
+                      }
+                      const score = (d: (typeof demos)[number]): number => {
+                        const loc = `${d.locationTag || ""} ${d.subtitle || ""}`.toLowerCase();
+                        if (/^Asia\/(?:Kolkata|Calcutta|Mumbai)/i.test(tz) && /india|mumbai|bengaluru|delhi/i.test(loc)) return 0;
+                        if (/^Europe\//i.test(tz) && /london|uk|berlin|munich|paris|europe|zurich/i.test(loc)) return 0;
+                        if (/^Asia\/(?:Singapore|Tokyo|Seoul|Hong_Kong)/i.test(tz) && /singapore|tokyo|apac|asia/i.test(loc)) return 0;
+                        if (/^America\//i.test(tz) && /\b(?:us|usa|ca|ny|tx|wa|ma|san|new york|austin|seattle|boston|chicago)\b/i.test(loc)) return 0;
+                        return 1;
+                      };
+                      return score(a) - score(b);
+                    })
+                    .map((d) => (
                     <button
                       key={d.id}
                       type="button"
@@ -1153,7 +1171,25 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                   Instant Zero-Setup Sample Editions
                 </div>
                 <div className="sample-row">
-                  {demos.map((d) => (
+                  {[...demos]
+                    .sort((a, b) => {
+                      let tz = "";
+                      try {
+                        tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+                      } catch {
+                        tz = "";
+                      }
+                      const score = (d: (typeof demos)[number]): number => {
+                        const loc = `${d.locationTag || ""} ${d.subtitle || ""}`.toLowerCase();
+                        if (/^Asia\/(?:Kolkata|Calcutta|Mumbai)/i.test(tz) && /india|mumbai|bengaluru|delhi/i.test(loc)) return 0;
+                        if (/^Europe\//i.test(tz) && /london|uk|berlin|munich|paris|europe|zurich/i.test(loc)) return 0;
+                        if (/^Asia\/(?:Singapore|Tokyo|Seoul|Hong_Kong)/i.test(tz) && /singapore|tokyo|apac|asia/i.test(loc)) return 0;
+                        if (/^America\//i.test(tz) && /\b(?:us|usa|ca|ny|tx|wa|ma|san|new york|austin|seattle|boston|chicago)\b/i.test(loc)) return 0;
+                        return 1;
+                      };
+                      return score(a) - score(b);
+                    })
+                    .map((d) => (
                     <button
                       key={d.id}
                       type="button"
