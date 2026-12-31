@@ -1,30 +1,29 @@
 # Morning Gazette — Layer 2 & Worker Code Map
 
 > **Scope:** Local-first Vite + React + TypeScript PWA (`web/`), Cloudflare Worker AI/news proxy (`worker/`), daily static pool builder (`scripts/build_public_pool.py`), shared registries (`registries/`), and Chrome extension (`extension/`). Local preview: `http://localhost:4173/`.
-> **Status (Dec 29, 2026):** Commits `C1`–`C8c` deployed (`11c5b44`), rollback tag `pre-jan4-launch` at `1e3466c`. Next update plan: [`docs/PLAN_DEC30.md`](PLAN_DEC30.md).
+> **Status (Dec 31, 2026):** Deployed `d03d103` (Thu ranker wave, `RANKER=off`, city-never-defaults, WFP hard-drop, 14-day pool snapshots). Rollback tag `pre-jan4-launch` at `1e3466c`.
 
 ## Directory Layout & Exact Line Maps (Use `StartLine`/`EndLine`!)
 
-### 1. Shared Registries & Pool Builder
-- **`registries/`**: `sources.json` (~72 KB) & `podcasts.json` — **Do NOT read in full**; query with `python3`/`jq`.
+### 1. Shared Registries, Pool Builder & Offline Ranker Scripts
+- **`registries/`**: `sources.json` (~72 KB) & `podcasts.json` — excluded from indexing; query with `python3`/`jq`.
 - **`registries/schema/blueprint.schema.json`**: Draft 2020-12 JSON Schema. **Must stay 1-to-1 synced with `web/src/schema/blueprint.ts`.**
-- **`scripts/build_public_pool.py`** + **`.github/workflows/daily-pool.yml`**: Builds PII-scrubbed `web/public/daily_pool.json` (`< 500 KB` gzipped) & `web/public/sources_catalog.json`. CI runs clock-safe tests first; demo refresh failures fall back gracefully.
+- **`scripts/build_public_pool.py`** + **`.github/workflows/daily-pool.yml`**: Builds PII-scrubbed `web/public/daily_pool.json` (`< 500 KB` gzipped), uploads 14-day `daily_pool.json.gz` CI artifact, supports `--snapshot-dir logs/ranker/snapshots`.
+- **`scripts/ranker/`**: Offline training/eval harness (`build_candidates.ts`, `label_batch.py`, `train_and_eval.py`); all datasets/labels/weights/snapshots live in gitignored `logs/ranker/`.
 
 ### 2. Core Engine (`web/src/engine/`)
-- **`pipeline.ts` (4,255L)** — 4-stage curation, 2D Relevance Ladder (`L0→L1→L2 × 72h→120h`), World's Front Page breaking strip, Build Budget (reserves 1 Front Page call), weather & citations.
+- **`pipeline.ts` (5,039L)** — 4-stage curation, 2D Relevance Ladder, geo-tagged World's Front Page (hard-drop exclusions), Build Budget, ranker seam (`RANKER=off|v0|shadow|live`, default `off`), `BuildTelemetry`.
   - *Line map:*
-    - `L173-298`: helpers (`clipWords`, `cleanPaperTeX`, `keywordMatchesBounded`, `isSamePublisherFamily`, `stripStrayNonLatin` L271, `cleanBriefText` L276)
-    - `L299-368`: `detectMajorWorldEvents()` (`<=24h`, `>=4` outlets, max 2 events, politics-exclusion flag)
-    - `L369-687`: event dedup (`isSameEvent` L369), `ageHoursFromIso` L380, candidate mappers (`podcastToCandidate` L415, `poolItemToCandidate` L485), local regex filters L545-554, `buildExclusionGuard` L620
-    - `L688-894`: `stage1HygieneAndCluster` L688 (72h/120h clock-safe `nowMs`), `enforcePublisherCap` L826
-    - `L895-1264`: `stage2ScoreFinalists` L895, `buildDeterministicWhySelected` L1231
-    - `L1265-1823`: `stage3ManagingEditor` L1265 (anti-padding), `candidateToEditionArticle` L1699
-    - `L1824-1973`: `selectWithRelevanceLadder` L1824 (L0→L1→L2 × 72h→120h), `isUsCityForUnits` L1900 (`country_code === 'US'` for °F), `fetchWeatherForCity` L1908
-    - `L2179-2392`: geo scoring (`buildCityGeoProfiles` L2179, `scoreItemForCityProfile` L2224), live prefetch (`startLiveSignalsFetch` L2277), `buildHiddenDotLinks` L2329, `matchesInterestText` L2372
-    - `L2393-4006`: `compileEditionFromPool` (takes optional `nowMs`, Build Budget reserving Front Page, Stage 4 batches, `ai_stages`, `major_world_events`, `<2`-story section merge)
-    - `L4007-4255`: `computeBlueprintHash` L4007, `runFreshOnOpen` L4017, `resolveCitations` L4144
-- **`geminiClient.ts` (1,032L)** — House AI proxy + BYOK Gemini client, build ID tracking, live news & quote fetches.
-  - *Line map:* `resolveEffectiveApiKey` L128, `beginHouseTrialBuild` L274, `formatFriendlyAiError` L293, `generateAiJsonWithMeta` L487, `fetchLivePersonaNews` L671, `fetchLiveQuotes` L716.
+    - `L502`: `detectMajorWorldEvents()` (`<=24h`, global + geo-regional, hard-drops excluded clusters)
+    - `L881`: `buildExclusionGuard()`
+    - `L990`: `stage1HygieneAndCluster()` (72h/120h clock-safe `nowMs`)
+    - `L1197`: `stage2ScoreFinalists()`
+    - `L1590`: `stage3ManagingEditor()` (OYB rotation, anti-padding)
+    - `L2186`: `selectWithRelevanceLadder()` (`L0→L1→L2 × 72h→120h`)
+    - `L2787-4779`: `compileEditionFromPool()` (ranker seam `L3650`, Stage 3 `L3705`, Stage 4, Front Page, `BuildTelemetry` `L4680`)
+    - `L4780`: `computeBlueprintHash()`, `L4793`: `runFreshOnOpen()`, `L4920`: `resolveCitations()`
+- **`ranker/`** — Zero-DOM shared Node/browser ranker: `types.ts` (`RANKER` flag, `BuildTelemetry` types), `features.ts` (derived features + metro/roots/field alias maps + genuine ≥2-pole corridor), `v0Ranker.ts` (`per_pole_topk` floor `38`, event-cluster dedupe, global cap `24`, legacy `threshold=45` A/B flag), `telemetry.ts`.
+- **`geminiClient.ts` (1,095L)** — House AI proxy + BYOK Gemini client, build ID tracking, telemetry hooks, live news & quote fetches.
 - **`deepDive.ts`** — On-demand Page 5 Deep Dive synthesis.
 
 ### 3. Schema & Storage (`web/src/schema/`, `web/src/storage/`)
@@ -33,13 +32,8 @@
 - **`storage/db.ts`** — `IndexedDB` persistence (blueprint, cached editions, `seen_articles`, `taste_profile`, BYOK key).
 
 ### 4. Onboarding & Intake (`web/src/onboarding/`)
-- **`resumePdf.ts` (3,357L)** — Unified intake for Bio, Resume/LinkedIn PDF, and AI Prompt JSON; geocoding; live query generation.
-  - *Line map:*
-    - `L450-1327`: PDF extraction (`extractTextFromPdfBuffer` L450), LinkedIn header L508, `extractAlmaMaterAndInstitutions` L757, `inferCareerTimeline` L868, `inferEducationLevel` L1074
-    - `L1328-1490`: `stripPiiBeforeAiPrompt` L1328, `summarizePdfTextForIntake` L1336, `extractMentionedCityPhrases` L1355 (rejects stock tickers), `geocodeCityViaOpenMeteo` L1422
-    - `L2054-2487`: `inferBlueprintFromText` (deterministic fallback)
-    - `L2488-2976`: `sanitizeAndMergeAiPatch` L2488 (clamps `alma_mater <= 5`, AI-first interest merge), `buildBlueprintFromResumeOrBio` L2732 (returns 2D ladder queries), `finalizeBlueprint` L2898 (single unified intake/geocoding path)
-    - `L2977-3357`: `inferDomainForInterest` L2977, `buildSearchQueryForInterest` L3060, `buildLiveQueriesForBlueprint` L3175
+- **`resumePdf.ts` (4,040L)** — Unified intake for Bio, Resume/LinkedIn PDF, and AI Prompt JSON; city-never-defaults hard gate; geocoding; live query generation.
+  - *Line map:* `extractTextFromPdfBuffer` L481, `stripPiiBeforeAiPrompt` L1412, `extractMentionedCityPhrases` L1439, `inferBlueprintFromText` L2332, `buildBlueprintFromResumeOrBio` L3074, `finalizeBlueprint` L3320, `buildLiveQueriesForBlueprint` L3773.
 - **`aiContextPrompt.ts`** — AI Prompt JSON parser (fed through unified `finalizeBlueprint`).
 - **`PersonalPaperBuilder.tsx` (1,351L)** — Unified setup wizard, always-visible Context Meter, honest privacy ribbon + links to `privacy.html`/`terms.html`, Step 2 review & Edit.
 - **`FirstRunLanding.tsx` (2,045L)** — Landing page, 10 sample editions showcase, Pressroom animation reveal.

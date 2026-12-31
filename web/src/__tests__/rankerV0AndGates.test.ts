@@ -19,6 +19,11 @@ import {
   V0_PER_POLE_FLOOR,
   V0_SELECTION_THRESHOLD,
 } from "../engine/ranker/v0Ranker";
+import {
+  buildPerBeatRetrievalQueries,
+  lookupLocalOutletEntry,
+  resolveRetrievalProtoFlag,
+} from "../engine/ranker/retrievalPrototype";
 import { inferBlueprintFromText } from "../onboarding/resumePdf";
 import { createDefaultBlueprint } from "../schema/blueprint";
 
@@ -626,5 +631,48 @@ describe("Thu Sprint Hard Gates + V0 Ranker + BuildTelemetry", () => {
       globalThis.fetch = origFetch;
       vi.unstubAllEnvs();
     }
+  });
+
+  it("Step 1 (Fair V0): hard-rejects stale (>120h, freshness_bucket===0) stories even when entity+city match", () => {
+    const bp = createDefaultBlueprint();
+    bp.profile.current_employer = "ASML";
+    bp.profile.cities = [
+      { name: "San Jose, CA", lat: 37.3382, lon: -121.8863, expires_at: null, role: "current", country_code: "US" },
+    ];
+    bp.editorial.boost_entities = ["ASML", "EUV"];
+    const sec = { slug: "tech_ai", title: "Semiconductors", source_domains: ["tech_ai"] };
+
+    const staleEntityRich = {
+      id: "stale-1",
+      title: "ASML expands San Jose EUV lithography R&D with $400 million investment",
+      source: "Reuters",
+      url: "https://reuters.com/stale-1",
+      domain: "tech_ai",
+      tier: "tier_1_primary",
+      published_at: new Date(NOW_MS - 140 * 3_600_000).toISOString(),
+      snippet: "ASML announced new San Jose lithography labs.",
+    };
+    const res = rankSectionWithV0(bp, [staleEntityRich], sec, { nowMs: NOW_MS, policy: "per_pole_topk" });
+    expect(res.scored[0].score).toBe(0);
+    expect(res.scored[0].passes_threshold).toBe(false);
+    expect(res.scored[0].reasons).toContain("STALE");
+    expect(res.selected_ids).toHaveLength(0);
+    expect(res.quiet).toBe(true);
+  });
+
+  it("Step 2 (Retrieval Prototype): default-off flag, local-outlet registry lookup, and per-beat query generation", () => {
+    expect(resolveRetrievalProtoFlag()).toBe("off");
+    const pgh = lookupLocalOutletEntry("Pittsburgh, PA");
+    expect(pgh?.outlets).toContain("WESA");
+    expect(lookupLocalOutletEntry("Wellington, NZ")?.outlets).toContain("RNZ");
+    expect(lookupLocalOutletEntry("Montréal, CA")?.outlets).toContain("Montreal Gazette");
+
+    const bp = inferBlueprintFromText(
+      "Robotics systems engineer in Pittsburgh, PA originally from India tracking industrial automation and macro economics."
+    ).blueprint;
+    const queries = buildPerBeatRetrievalQueries(bp);
+    expect(queries.some((q) => q.pole === "local_live" && q.preferred_outlets.includes("WESA"))).toBe(true);
+    expect(queries.some((q) => q.pole === "roots" && q.match_terms.includes("indian"))).toBe(true);
+    expect(queries.some((q) => q.pole === "field_focus")).toBe(true);
   });
 });

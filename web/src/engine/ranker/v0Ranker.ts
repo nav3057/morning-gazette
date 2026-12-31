@@ -97,6 +97,11 @@ export function scoreFeaturesV0(
   score: number;
   reasons: RankerReasonCode[];
 } {
+  // Hard stale reject: stories > 120h (freshness_bucket === 0) are never eligible regardless of entity/place score
+  if (features.freshness_bucket === 0) {
+    return { score: 0, reasons: ["STALE", "BELOW_THRESHOLD"] };
+  }
+
   let score = 0;
   const reasons: RankerReasonCode[] = [];
 
@@ -215,7 +220,7 @@ export function rankSectionWithV0(
       score,
       reasons,
       features,
-      passes_threshold: score >= floorUsed,
+      passes_threshold: features.freshness_bucket > 0 && score >= floorUsed,
     };
   });
 

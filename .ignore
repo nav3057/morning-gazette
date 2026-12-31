@@ -4,9 +4,12 @@
 # Generated public pool & static bundles (query with python3/jq, never grep)
 web/public/daily_pool.json
 web/public/sources_catalog.json
-web/public/demos/*.json
+web/public/demos/
 web/public/*.zip
 web/dist/
+registries/sources.json
+registries/podcasts.json
+*.map
 
 # Dependencies, build caches & lockfiles
 web/node_modules/
@@ -16,6 +19,7 @@ worker/node_modules/
 worker/package-lock.json
 kindle-relay/node_modules/
 kindle-relay/package-lock.json
+kindle-relay/dist/
 .venv/
 uv.lock
 __pycache__/
