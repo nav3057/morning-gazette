@@ -1908,29 +1908,22 @@ export function inferSmartCitiesAndRoots(
     }
   }
 
-  // 5. Silent timezone current city ONLY if no explicit non-roots city was matched
+  // 5. Preserve literal typed cities (e.g. Pittsburgh, Nashville, Montréal, Wellington) that missed CITY_LOOKUP
+  // Never promote employer-HQ (role="work") to current, never infer San Jose from timezone, and never hardcode San Francisco.
   if (!cities.some((c) => c.role === "current")) {
-    const nonRootsIdx = cities.findIndex((c) => c.role !== "roots");
-    if (nonRootsIdx >= 0) {
-      cities[nonRootsIdx] = { ...cities[nonRootsIdx], role: "current" };
-    } else {
-      const tzCity = detectCurrentCityFromTimezone();
-      if (tzCity) {
-        pushUnique(tzCity);
-        usedTimezoneFallback = true;
+    const mentioned = extractMentionedCityPhrases(rawText);
+    for (const phrase of mentioned) {
+      if (phrase.role === "current" || (!cities.some((c) => c.role === "current") && phrase.role !== "roots")) {
+        pushUnique({
+          name: phrase.query,
+          lat: 0,
+          lon: 0,
+          expires_at: null,
+          role: "current",
+        });
+        break;
       }
     }
-  }
-
-  if (cities.length === 0) {
-    cities.push({
-      name: "San Francisco, CA",
-      lat: 37.7749,
-      lon: -122.4194,
-      expires_at: null,
-      role: "current",
-    });
-    usedTimezoneFallback = true;
   }
 
   // Sort so current city always leads ahead of work and roots cities
@@ -3345,10 +3338,12 @@ export async function finalizeBlueprint(
           const role: BlueprintCity["role"] = idx === 0 ? "current" : "roots";
           const geo = await geocodeCityViaOpenMeteo(q, role);
           if (geo) return geo;
-          // Offline/timeout fallback to CITY_LOOKUP (preserves country_code and avoids falling back to San Jose)
+          // Offline/timeout fallback to CITY_LOOKUP, or keep literal typed city string (never fall back to San Jose)
           const qLow = q.toLowerCase();
           const known = CITY_LOOKUP.find((e) => e.patterns.some((p) => keywordMatches(qLow, p)));
-          return known ? { ...known.city, role } : null;
+          return known
+            ? { ...known.city, role }
+            : { name: q, lat: 0, lon: 0, expires_at: null, role };
         })
       )
     ).filter((c): c is BlueprintCity => c !== null);
@@ -3365,14 +3360,20 @@ export async function finalizeBlueprint(
       next.profile.cities = ordered.slice(0, 5);
     }
   } else if (next.profile.cities.length > 0) {
-    // Re-verify cities lacking country_code via CITY_LOOKUP then Open-Meteo when fetch is available
+    // Re-verify cities lacking coords or country_code via CITY_LOOKUP then Open-Meteo when fetch is available
     const verified = await Promise.all(
       next.profile.cities.slice(0, 5).map(async (c) => {
-        if (c.country_code) return c;
+        const needsCoords = c.lat === 0 && c.lon === 0;
+        if (!needsCoords && c.country_code) return c;
         const cLow = c.name.toLowerCase();
         const known = CITY_LOOKUP.find((e) => e.patterns.some((p) => keywordMatches(cLow, p)));
-        if (known?.city.country_code) {
-          return { ...c, country_code: known.city.country_code };
+        if (known) {
+          return {
+            ...c,
+            lat: needsCoords ? known.city.lat : c.lat,
+            lon: needsCoords ? known.city.lon : c.lon,
+            country_code: c.country_code || known.city.country_code,
+          };
         }
         const geo = await geocodeCityViaOpenMeteo(c.name, c.role || "current");
         return geo || c;

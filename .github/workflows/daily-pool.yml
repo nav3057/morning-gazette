@@ -105,6 +105,18 @@ jobs:
           print(f"Pool sanity check OK: generated_at={gen} age={age_min:.1f}m stats={stats}")
           PY
 
+      - name: Compress daily_pool.json snapshot for 14-day retention
+        run: |
+          gzip -9 -c web/public/daily_pool.json > /tmp/daily_pool.json.gz
+          ls -lh /tmp/daily_pool.json.gz
+
+      - name: Upload daily_pool.json.gz snapshot (14-day retention, zero KV)
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-pool-snapshot-${{ github.run_id }}
+          path: /tmp/daily_pool.json.gz
+          retention-days: 14
+
       - name: Refresh 10 worldwide published persona editions (non-blocking fallback)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

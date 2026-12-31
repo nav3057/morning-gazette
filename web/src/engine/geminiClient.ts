@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { recordTelemetryApiCall, recordTelemetryWorkerRpc } from "./ranker/telemetry";
 
 export const TEXT_FALLBACK_MODELS = [
   "gemini-3.5-flash-lite",
@@ -499,6 +500,7 @@ export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
     maxOutputTokens?: number;
     timeoutMs?: number;
     retryDelayMs?: number;
+    stage?: string;
   }
 ): Promise<AiJsonResult<T>> {
   const trimmedKey = sanitizeApiKey(apiKey);
@@ -508,6 +510,8 @@ export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
   const provider = detectAiProvider(trimmedKey);
   const providerLabel = getProviderDisplayName(trimmedKey);
   const timeoutMs = options?.timeoutMs ?? 45_000;
+  const stage = options?.stage || "unknown";
+  const startedAt = Date.now();
   const retryDelay429 = () =>
     typeof options?.retryDelayMs === "number"
       ? options.retryDelayMs
@@ -556,11 +560,22 @@ export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
           data.json && typeof data.json === "object"
             ? data.json
             : extractJsonObject<T>(data.text || "");
+        const respChars = typeof data.text === "string" ? data.text.length : JSON.stringify(parsed).length;
+        const resolvedModel = data.model || "house-proxy";
+        recordTelemetryApiCall({
+          stage,
+          provider,
+          model: resolvedModel,
+          promptChars: prompt.length,
+          responseChars: respChars,
+          latencyMs: Date.now() - startedAt,
+          ok: true,
+        });
         return {
           data: parsed,
           provider,
           providerLabel,
-          model: data.model || "house-proxy",
+          model: resolvedModel,
         };
       } catch (err) {
         lastProxyErr = err;
@@ -574,6 +589,15 @@ export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
           }
           continue;
         }
+        recordTelemetryApiCall({
+          stage,
+          provider,
+          model: "house-proxy",
+          promptChars: prompt.length,
+          responseChars: 0,
+          latencyMs: Date.now() - startedAt,
+          ok: false,
+        });
         throw err;
       }
     }
@@ -587,6 +611,15 @@ export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
       options?.temperature ?? 0.4,
       timeoutMs
     );
+    recordTelemetryApiCall({
+      stage,
+      provider,
+      model: res.model,
+      promptChars: prompt.length,
+      responseChars: JSON.stringify(res.data).length,
+      latencyMs: Date.now() - startedAt,
+      ok: true,
+    });
     return {
       data: res.data,
       provider,
@@ -609,6 +642,15 @@ export async function generateAiJsonWithMeta<T = Record<string, unknown>>(
           options?.maxOutputTokens ?? 8192,
           timeoutMs
         );
+        recordTelemetryApiCall({
+          stage,
+          provider,
+          model,
+          promptChars: prompt.length,
+          responseChars: rawText.length,
+          latencyMs: Date.now() - startedAt,
+          ok: true,
+        });
         return {
           data: extractJsonObject<T>(rawText),
           provider,
@@ -695,6 +737,7 @@ export async function fetchLivePersonaNews(
     ...(q.ladder_level ? { ladder_level: q.ladder_level } : {}),
   }));
   try {
+    recordTelemetryWorkerRpc(1);
     const resp = await fetchWithTimeout(
       `${proxyUrl}/v1/fetch-news`,
       {
@@ -739,6 +782,7 @@ export async function fetchLiveQuotes(
     return { quotes: {}, source: "Yahoo Finance", fetched_at: "" };
   }
   try {
+    recordTelemetryWorkerRpc(1);
     const resp = await fetchWithTimeout(
       `${proxyUrl}/v1/quotes`,
       {

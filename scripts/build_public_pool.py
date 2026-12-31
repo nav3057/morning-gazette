@@ -1652,6 +1652,7 @@ def build_public_pool(
     max_ai_items: int = DEFAULT_MAX_AI_ITEMS,
     max_ai_podcasts: int = DEFAULT_MAX_AI_PODCASTS,
     gemini_api_key: str | None = None,
+    snapshot_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Fetch public topics + podcasts, sanitize, cluster, validate, and write daily_pool.json."""
     reg_summary = validate_registries(SOURCES_PATH, PODCASTS_PATH)
@@ -1823,6 +1824,13 @@ def build_public_pool(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(serialized, encoding="utf-8")
 
+    snapshot_output: str | None = None
+    if snapshot_dir is not None:
+        snapshot_dir.mkdir(parents=True, exist_ok=True)
+        snap_path = snapshot_dir / f"daily_pool-{today.isoformat()}.json.gz"
+        snap_path.write_bytes(gzip.compress(serialized.encode("utf-8"), compresslevel=9))
+        snapshot_output = str(snap_path)
+
     cat_path = catalog_output_path or (output_path.parent / "sources_catalog.json")
     catalog = build_sources_catalog(SOURCES_PATH, PODCASTS_PATH)
     cat_serialized = json.dumps(catalog, ensure_ascii=False, indent=2)
@@ -1836,6 +1844,7 @@ def build_public_pool(
         "registries": reg_summary,
         "output": str(output_path),
         "catalog_output": str(cat_path),
+        "snapshot_output": snapshot_output,
         "raw_bytes": len(serialized.encode("utf-8")),
         "gzip_bytes": gzip_bytes,
         "stats": pool_data["stats"],
@@ -1884,6 +1893,11 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_MAX_AI_PODCASTS,
         help=f"Maximum top podcasts to pre-enrich with ai_takeaways (default: {DEFAULT_MAX_AI_PODCASTS})",
     )
+    parser.add_argument(
+        "--snapshot-dir",
+        default=None,
+        help="Optional directory to save a dated gzipped snapshot (e.g. logs/ranker/snapshots)",
+    )
     args = parser.parse_args(argv)
 
     out_path = Path(args.output)
@@ -1892,6 +1906,9 @@ def main(argv: list[str] | None = None) -> int:
     cat_path = Path(args.catalog_output) if args.catalog_output else None
     if cat_path and not cat_path.is_absolute():
         cat_path = PROJECT_ROOT / cat_path
+    snap_dir = Path(args.snapshot_dir) if args.snapshot_dir else None
+    if snap_dir and not snap_dir.is_absolute():
+        snap_dir = PROJECT_ROOT / snap_dir
 
     summary = build_public_pool(
         output_path=out_path,
@@ -1901,6 +1918,7 @@ def main(argv: list[str] | None = None) -> int:
         enrich_ai=args.enrich_ai,
         max_ai_items=args.max_ai_items,
         max_ai_podcasts=args.max_ai_podcasts,
+        snapshot_dir=snap_dir,
     )
     print(
         f"Built {summary['output']} ({summary['gzip_bytes']:,} B gzipped / {summary['raw_bytes']:,} B raw) | "

@@ -1529,8 +1529,7 @@ describe("Iteration 2 Surgical Fixes: N3/N5/N1/M2/M3/M4 & Strict <=72h / <=24h G
     expect(eventsVisible[0].hidden_by_exclusion).toBeUndefined();
 
     const eventsHidden = detectMajorWorldEvents(worldPool, nowMs, ["politics"]);
-    expect(eventsHidden).toHaveLength(1);
-    expect(eventsHidden[0].hidden_by_exclusion).toBe(true);
+    expect(eventsHidden).toHaveLength(0);
   });
 
   it("C7: strips email addresses and phone numbers from résumé text before sending to AI", () => {

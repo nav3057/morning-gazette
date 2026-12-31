@@ -25,6 +25,30 @@ import {
   formatFriendlyAiError,
   generateAiJsonWithMeta,
 } from "./geminiClient";
+import {
+  beginBuildTelemetrySession,
+  finishBuildTelemetry,
+  snapshotActiveTelemetrySession,
+} from "./ranker/telemetry";
+import {
+  extractProfileGraphSummary,
+  resolveRankerFlag,
+  resolveV0SelectionPolicy,
+  type BeatCoverageEntry,
+  type BuildTelemetry,
+  type RankerFlag,
+  type V0SectionSelection,
+  type V0SelectionPolicy,
+} from "./ranker/types";
+import {
+  applyGlobalCapToV0Selections,
+  rankSectionWithV0,
+  V0_GLOBAL_CAP,
+  V0_PER_POLE_FLOOR,
+  V0_SELECTION_THRESHOLD,
+} from "./ranker/v0Ranker";
+
+export { getLastBuildTelemetry } from "./ranker/telemetry";
 import { computeEffectiveTasteWeights } from "../editor/tasteProfile";
 import { resolveEditorialMood } from "../editor/moodEngine";
 import {
@@ -479,7 +503,9 @@ export function detectMajorWorldEvents(
   poolItems: PoolItem[],
   nowMs: number,
   muteEntities: string[] = [],
-  geoContext?: { primaryCountryCode?: string; rootsCountry?: string }
+  geoContext?: { primaryCountryCode?: string; rootsCountry?: string },
+  muteSources: string[] = [],
+  extraAntiRegexes: RegExp[] = []
 ): MajorWorldEvent[] {
   const recent = poolItems.filter((it) => {
     if (it.content_type !== "article") return false;
@@ -546,13 +572,28 @@ export function detectMajorWorldEvents(
     }
   }
 
-  const exclusionGuard = buildExclusionGuard(muteEntities, [], []);
+  const exclusionGuard = buildExclusionGuard(muteEntities, muteSources, extraAntiRegexes);
   const primaryGeo = normalizeCountryToGeoBadge(geoContext?.primaryCountryCode);
   const rootsGeo = normalizeCountryToGeoBadge(geoContext?.rootsCountry);
   const targetGeos = [primaryGeo, rootsGeo].filter(
     (g, idx, arr): g is { code: string; badge: string } =>
       Boolean(g) && arr.findIndex((x) => x?.code === g!.code) === idx
   );
+
+  const isClusterExcluded = (c: (typeof clusters)[number]): boolean => {
+    if (exclusionGuard.excludedDomains.has("geopolitics")) return true;
+    if (
+      exclusionGuard.isExcluded({
+        source: c.allSources,
+        domain: c.rep.domain,
+        title: c.allText,
+        snippet: "",
+      })
+    ) {
+      return true;
+    }
+    return c.items.some((it) => exclusionGuard.isExcluded(it));
+  };
 
   const matchesGeoRule = (cluster: (typeof clusters)[number], code: string): boolean => {
     const rule = COUNTRY_GEO_RULES.find((r) => r.code === code);
@@ -562,8 +603,6 @@ export function detectMajorWorldEvents(
 
   const toEvent = (c: (typeof clusters)[number], geoScope: string): MajorWorldEvent => {
     const preferredRep = pickGeoPreferredRep(c.items, primaryGeo?.code);
-    const hiddenByExcl =
-      exclusionGuard.excludedDomains.has("geopolitics") || exclusionGuard.isExcluded(preferredRep);
     return {
       title: cleanBriefText(preferredRep.title),
       source: preferredRep.source,
@@ -572,11 +611,13 @@ export function detectMajorWorldEvents(
       outlet_count: c.publishers.size,
       summary: cleanBriefText(clipWords(preferredRep.snippet || preferredRep.title, 28)),
       geo_scope: geoScope,
-      ...(hiddenByExcl ? { hidden_by_exclusion: true } : {}),
     };
   };
 
-  const sortedClusters = [...clusters].sort((a, b) => b.publishers.size - a.publishers.size);
+  // Hard-drop excluded clusters across the full guard (muteEntities, muteSources, extraAntiRegexes) & cluster text
+  const sortedClusters = clusters
+    .filter((c) => !isClusterExcluded(c))
+    .sort((a, b) => b.publishers.size - a.publishers.size);
   const selected: MajorWorldEvent[] = [];
   const usedClusters = new Set<(typeof clusters)[number]>();
 
@@ -1684,7 +1725,7 @@ Return ONLY valid JSON:
           string,
           Array<{ cand_id: string; why_selected?: string; is_outside_bubble?: boolean }>
         >;
-      }>(apiKey, prompt, { temperature: 0.3 });
+      }>(apiKey, prompt, { temperature: 0.3, stage: "stage3_selection" });
       const resp = respMeta.data;
       if (resp?.sections && typeof resp.sections === "object") {
         aiPicks = resp.sections;
@@ -2752,11 +2793,16 @@ export async function compileEditionFromPool(
     seenKeys?: Set<string>;
     fetchWeather?: boolean;
     nowMs?: number;
+    rankerMode?: RankerFlag;
+    rankerPolicy?: V0SelectionPolicy;
     onProgress?: (msg: string) => void;
     onBuildEvent?: (ev: BuildProgressEvent) => void;
   }
 ): Promise<Edition> {
   const nowMs = options?.nowMs ?? Date.now();
+  const rankerFlag = resolveRankerFlag(options?.rankerMode);
+  const rankerPolicy = resolveV0SelectionPolicy(options?.rankerPolicy);
+  beginBuildTelemetrySession();
   const todayStr = pool.date || new Date(nowMs).toISOString().slice(0, 10);
   const tasteProfile = options?.tasteProfile ?? createEmptyTasteProfile();
   const seenKeys = options?.seenKeys ?? new Set<string>();
@@ -3599,19 +3645,107 @@ export async function compileEditionFromPool(
 
   const moodCtx = resolveEditorialMood(blueprint, { tasteProfile, weather });
 
-  // Stage 3: <= 1 AI call
-  if (apiKey) {
-    ensureHouseTrialBuild();
-    options?.onProgress?.("AI Managing Editor selecting today's stories…");
+  // Ranker seam: between stage2ScoreFinalists and stage3ManagingEditor
+  // Flag RANKER=off|v0|shadow|live (default off; live deferred past Sunday -> runs as shadow)
+  const v0BySlug: Record<string, V0SectionSelection> = {};
+  if (rankerFlag !== "off") {
+    for (const sec of sectionsToBuild) {
+      const entry = finalistsBySlug[sec.slug];
+      if (!entry) continue;
+      v0BySlug[sec.slug] = rankSectionWithV0(
+        blueprint,
+        entry.finalists.map((f) => ({
+          id: f.cand_id,
+          title: f.title,
+          source: f.source,
+          url: f.url,
+          domain: f.domain,
+          tier: f.tier,
+          published_at: f.published_at,
+          snippet: f.snippet,
+          content_type: f.content_type,
+          geo_tag: f.geo_tag,
+          interest_tag: f.interest_tag,
+          corroboration_count: f.corrob_count,
+          is_outside_bubble: f.is_outside_bubble,
+          stage2_score: f.editorial_score,
+        })),
+        {
+          slug: sec.slug,
+          title: sec.title,
+          source_domains: sec.source_domains,
+          is_outside_bubble_section: Boolean(entry.isOutsideBubbleSection),
+        },
+        {
+          nowMs,
+          seenIds: seenKeys,
+          policy: rankerPolicy,
+          floor: V0_PER_POLE_FLOOR,
+          threshold: V0_SELECTION_THRESHOLD,
+          maxPerSection: entry.isOutsideBubbleSection ? 1 : Math.min(6, sec.stories),
+        }
+      );
+    }
+    const v0TitleLookup = new Map<string, string>();
+    for (const entry of Object.values(finalistsBySlug)) {
+      for (const f of entry.finalists) v0TitleLookup.set(f.cand_id, f.title || "");
+    }
+    if (rankerPolicy === "per_pole_topk") {
+      applyGlobalCapToV0Selections(v0BySlug, V0_GLOBAL_CAP, v0TitleLookup);
+    } else {
+      applyGlobalCapToV0Selections(v0BySlug, Number.MAX_SAFE_INTEGER, v0TitleLookup);
+    }
   }
-  const { selectedBySlug, stage3UsedAi, stage3Error, stage3Provider, stage3Model } =
-    await stage3ManagingEditor(
+
+  // Stage 3: <= 1 AI call (skipped when RANKER=v0; unchanged when off/shadow/live)
+  let selectedBySlug: Record<string, CandidateItem[]>;
+  let stage3UsedAi = false;
+  let stage3Error: string | undefined;
+  let stage3Provider: string | undefined;
+  let stage3Model: string | undefined;
+
+  if (rankerFlag === "v0") {
+    selectedBySlug = {};
+    for (const sec of sectionsToBuild) {
+      const entry = finalistsBySlug[sec.slug];
+      const v0Res = v0BySlug[sec.slug];
+      if (!entry || !v0Res || v0Res.quiet) {
+        selectedBySlug[sec.slug] = [];
+        continue;
+      }
+      const byId = new Map(entry.finalists.map((f) => [f.cand_id, f]));
+      const reasonsById = new Map(v0Res.scored.map((s) => [s.id, s]));
+      const pickedV0: CandidateItem[] = [];
+      for (const id of v0Res.selected_ids) {
+        const orig = byId.get(id);
+        if (!orig) continue;
+        const sc = reasonsById.get(id);
+        pickedV0.push({
+          ...orig,
+          is_outside_bubble: Boolean(entry.isOutsideBubbleSection),
+          why_selected: sc ? `V0(${sc.score}): ${sc.reasons.join(", ")}` : orig.why_selected,
+        });
+      }
+      selectedBySlug[sec.slug] = pickedV0;
+    }
+  } else {
+    if (apiKey) {
+      ensureHouseTrialBuild();
+      options?.onProgress?.("AI Managing Editor selecting today's stories…");
+    }
+    const stage3Res = await stage3ManagingEditor(
       finalistsBySlug,
       blueprint,
       apiKey || undefined,
       moodCtx.promptDirective,
       nowMs
     );
+    selectedBySlug = stage3Res.selectedBySlug;
+    stage3UsedAi = stage3Res.stage3UsedAi;
+    stage3Error = stage3Res.stage3Error;
+    stage3Provider = stage3Res.stage3Provider;
+    stage3Model = stage3Res.stage3Model;
+  }
   let llmCalls = stage3UsedAi ? 1 : 0;
   let firstLlmError: string | undefined = stage3Error;
   let llmProvider: string | undefined = stage3Provider;
@@ -3997,7 +4131,7 @@ Return ONLY valid JSON:
               }>;
             }
           >;
-        }>(apiKey, prompt, { maxOutputTokens: 16384, timeoutMs: 40_000 });
+        }>(apiKey, prompt, { maxOutputTokens: 16384, timeoutMs: 40_000, stage: "stage4_editorial" });
         const resp = respMeta.data;
         llmProvider = respMeta.providerLabel;
         llmModel = respMeta.model;
@@ -4427,7 +4561,7 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
       const frontMeta = await generateAiJsonWithMeta<{ headline?: string; paragraphs?: string[] }>(
         apiKey,
         frontPrompt,
-        { timeoutMs: 35_000 }
+        { timeoutMs: 35_000, stage: "front_page" }
       );
       const frontResp = frontMeta.data;
       llmProvider = frontMeta.providerLabel;
@@ -4482,11 +4616,13 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
   const majorWorldEvents = detectMajorWorldEvents(
     effectivePoolItems,
     nowMs,
-    blueprint.editorial.mute_entities,
+    blueprint.editorial.mute_entities || [],
     {
       primaryCountryCode: primaryCityGeo?.country_code || primaryCityGeo?.name.split(",")[1]?.trim(),
       rootsCountry: blueprint.profile.roots_country,
-    }
+    },
+    [...(blueprint.editorial.mute_sources || []), ...(tasteProfile.muted_sources || [])],
+    extraAntiRegexes
   );
 
   const edition: Edition = {
@@ -4533,6 +4669,109 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
     stage: "ready",
     frontHeadline,
     message: "Your personal Morning Gazette edition is ready.",
+  });
+
+  // Finalize client-only BuildTelemetry (zero reader-facing change when RANKER=off)
+  const telemSnap = snapshotActiveTelemetrySession();
+  const allCandidateIds = Array.from(
+    new Set(
+      Object.values(finalistsBySlug).flatMap((entry) => entry.finalists.map((f) => f.cand_id))
+    )
+  );
+  const allSelectedIds = Array.from(
+    new Set(
+      editionSections.flatMap((sec) =>
+        sec.articles.map((a) => candidateOriginByUid.get(a.uid)?.cand_id || a.uid)
+      )
+    )
+  );
+  const selectedIdSet = new Set(allSelectedIds);
+  const allRejectedIds = allCandidateIds.filter((id) => !selectedIdSet.has(id));
+  const beatCoverage: BeatCoverageEntry[] = sectionsToBuild.map((sec) => {
+    const candCount = finalistsBySlug[sec.slug]?.finalists.length ?? 0;
+    const builtSec = editionSections.find((s) => s.slug === sec.slug);
+    const selCount = builtSec?.articles.length ?? 0;
+    const v0Sec = v0BySlug[sec.slug];
+    const quiet = selCount === 0 || Boolean(v0Sec && rankerFlag === "v0" && v0Sec.quiet);
+    return {
+      pole: sec.title,
+      section_slug: sec.slug,
+      candidates_fetched: candCount,
+      relevant_selected: selCount,
+      quiet,
+      ...(quiet
+        ? {
+            quiet_reason:
+              v0Sec?.quiet_reason || (candCount === 0 ? "no_candidates_fetched" : "below_selection_bar"),
+          }
+        : {}),
+    };
+  });
+
+  const totalPromptChars = telemSnap.apiCalls.reduce((sum, c) => sum + c.prompt_chars, 0);
+  const totalResponseChars = telemSnap.apiCalls.reduce((sum, c) => sum + c.response_chars, 0);
+  const totalEstPromptTok = telemSnap.apiCalls.reduce((sum, c) => sum + c.est_prompt_tokens, 0);
+  const totalEstRespTok = telemSnap.apiCalls.reduce((sum, c) => sum + c.est_response_tokens, 0);
+  const modeLabel: BuildTelemetry["mode_label"] =
+    edition.llm_enhanced
+      ? llmProvider === "house_proxy"
+        ? "house_ai"
+        : "byok"
+      : "deterministic";
+
+  let rankerShadow: BuildTelemetry["ranker_shadow"];
+  if (rankerFlag !== "off") {
+    const v0SelectedIds = Array.from(
+      new Set(Object.values(v0BySlug).flatMap((v) => v.selected_ids))
+    );
+    const v0Set = new Set(v0SelectedIds);
+    const overlapCount = allSelectedIds.filter((id) => v0Set.has(id)).length;
+    const denom = Math.max(1, new Set([...allSelectedIds, ...v0SelectedIds]).size);
+    rankerShadow = {
+      policy: rankerPolicy,
+      threshold: rankerPolicy === "threshold" ? V0_SELECTION_THRESHOLD : V0_PER_POLE_FLOOR,
+      global_cap: V0_GLOBAL_CAP,
+      v0_selected_ids: v0SelectedIds,
+      live_selected_ids: allSelectedIds,
+      overlap_count: overlapCount,
+      overlap_pct: Math.round((overlapCount / denom) * 1000) / 10,
+      per_section: Object.values(v0BySlug).map((v) => ({
+        section_slug: v.section_slug,
+        candidates_fetched: v.candidates_fetched,
+        v0_selected: v.selected_ids.length,
+        quiet: v.quiet,
+        ...(v.quiet_reason ? { quiet_reason: v.quiet_reason } : {}),
+        ...(v.borrowed_field_slot ? { borrowed_field_slot: v.borrowed_field_slot } : {}),
+        top_scores: v.scored.slice(0, 6).map((s) => ({
+          id: s.id,
+          score: s.score,
+          reasons: s.reasons,
+        })),
+      })),
+    };
+  }
+
+  finishBuildTelemetry({
+    build_id: telemSnap.buildId,
+    timestamp_iso: new Date(nowMs).toISOString(),
+    ranker_flag: rankerFlag,
+    mode_label: modeLabel,
+    profile_graph: extractProfileGraphSummary(blueprint),
+    candidate_ids: allCandidateIds,
+    selected_ids: allSelectedIds,
+    rejected_ids: allRejectedIds,
+    api_calls: telemSnap.apiCalls,
+    totals: {
+      api_call_count: telemSnap.apiCalls.length,
+      prompt_chars: totalPromptChars,
+      response_chars: totalResponseChars,
+      est_prompt_tokens: totalEstPromptTok,
+      est_response_tokens: totalEstRespTok,
+      est_total_tokens: totalEstPromptTok + totalEstRespTok,
+      do_rpc_count: telemSnap.doRpcCount,
+    },
+    beat_coverage: beatCoverage,
+    ...(rankerShadow ? { ranker_shadow: rankerShadow } : {}),
   });
 
   return edition;
