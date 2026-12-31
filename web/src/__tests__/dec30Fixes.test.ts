@@ -12,6 +12,7 @@ import { generateInferredSuggestions } from "../onboarding/ecosystemGraph";
 import {
   cleanBriefText,
   compileEditionFromPool,
+  computeBlueprintHash,
   detectMajorWorldEvents,
   resolveCitations,
   selectWithRelevanceLadder,
@@ -309,5 +310,203 @@ describe("Dec 30 Consolidated Fixes (Groq + Muse Audits + Geo World's Front Page
     expect(edition.coverage_receipt?.covered_interests).not.toContain("ECB policy");
     expect(edition.coverage_receipt?.quiet_interests).toContain("SNB rates");
     expect(edition.coverage_receipt?.quiet_interests).toContain("ECB policy");
+  });
+});
+
+describe("Dec 30 Recheck P0-P2 Fixes (Reload, Résumé Sections/Role/Tickers, 120h Ladder, Exclusions)", () => {
+  it("P0 #2: computeBlueprintHash excludes presentation-only fields (theme, audio_style) so theme change + reload preserves AI cache", () => {
+    const bp1 = createDefaultBlueprint({ presentation: { theme: "broadsheet", audio_style: "executive_5m" } });
+    const bp2 = createDefaultBlueprint({ presentation: { theme: "eink_bw", audio_style: "deep_dive_10m" } });
+    expect(computeBlueprintHash(bp1)).toBe(computeBlueprintHash(bp2));
+  });
+
+  it("P0 #3: résumé Education block and 'Packaging Architect' never spawn Education or Architecture sections; P10 Director role is preserved", () => {
+    const p1Resume = [
+      "Rajesh Subramanian",
+      "Principal Packaging & Heterogeneous Integration Architect · San Jose, CA",
+      "EXPERIENCE",
+      "Amkor Technology — San Jose, CA (2020–Present)",
+      "• Lead 2.5D/3D advanced packaging architecture for AI accelerators (CoWoS-L, HBM4 interposers).",
+      "Intel Foundry Services — Santa Clara, CA (2013–2020)",
+      "• Architected EMIB and Foveros chiplet interconnects.",
+      "EDUCATION",
+      "Ph.D. Materials Science & Engineering, Stanford University (2013)",
+      "B.Tech Metallurgical Engineering, IIT Madras (2008)",
+      "INTERESTS & WATCHLIST",
+      "Advanced semiconductor packaging, HBM4 memory. Watchlist: AMKR, TSM, ASML, NVDA, INTC.",
+    ].join("\n");
+    const { blueprint: p1Bp } = inferBlueprintFromText(p1Resume);
+    expect(p1Bp.sections.some((s) => s.slug === "education_learning")).toBe(false);
+    expect(p1Bp.sections.some((s) => s.slug === "architecture_design")).toBe(false);
+    expect(p1Bp.sections.some((s) => s.slug === "semiconductors")).toBe(true);
+
+    const p10Resume = [
+      "Eleanor Finch, FIA",
+      "Director, Insurance-Linked Securities & Catastrophe Bonds · London, United Kingdom",
+      "EXPERIENCE",
+      "Thames Meridian ILS Capital — London, UK (2018–Present)",
+      "• Structure and trade 144A catastrophe bonds and Lloyd's of London reinsurance syndicates.",
+      "EDUCATION",
+      "Fellow of the Institute and Faculty of Actuaries (FIA, 2015)",
+      "M.Math Statistics, University of Oxford (2012)",
+      "INTERESTS & WATCHLIST",
+      "Catastrophe bond spreads, Lloyd's reinsurance renewals. Watchlist: HSX.L, BEZ.L, SREN.SW, MUV2.DE, RNR.",
+    ].join("\n");
+    const { blueprint: p10Bp } = inferBlueprintFromText(p10Resume);
+    expect(p10Bp.profile.name).toBe("Eleanor Finch");
+    expect(p10Bp.profile.role).toContain("Director");
+    expect(p10Bp.profile.role).not.toBe("Founder & Technical Leader");
+    expect(p10Bp.sections.some((s) => s.slug === "education_learning")).toBe(false);
+    expect(p10Bp.sections.some((s) => s.slug === "finance_investing")).toBe(true);
+  });
+
+  it("P1 #6: extracts 4-digit numeric Tokyo .T tickers and wrapped Watchlist lines without dropping symbols", () => {
+    const p4Watch =
+      "INTERESTS & WATCHLIST\nIndustrial robotics, factory automation orders. Watchlist: 6954.T, 6861.T, 6506.T, ABBN.SW, ROK.";
+    const p4Tickers = extractExplicitWatchlistTickers(p4Watch);
+    expect(p4Tickers).toEqual(["6954.T", "6861.T", "6506.T", "ABBN.SW", "ROK"]);
+
+    const p7Wrapped =
+      "INTERESTS & WATCHLIST\nEnterprise cloud spend. Watchlist: SNOW, MDB, DDOG, MSFT,\nORCL.";
+    const p7Tickers = extractExplicitWatchlistTickers(p7Wrapped);
+    expect(p7Tickers).toEqual(["SNOW", "MDB", "DDOG", "MSFT", "ORCL"]);
+  });
+
+  it("P1 #4: two-sentence Frankfurt sovereign bond bio prioritizes Finance/Macro over trailing energy keyword and widens 120h ladder when <3 stories", () => {
+    const p6Bio =
+      "I run the European sovereign rates and covered bond (Pfandbriefe) trading desk at a major bank in Frankfurt, Germany, tracking ECB Governing Council policy, Bund-BTP spreads, German fiscal debt-brake debates, and Eurozone inflation. I also follow EU banking union rules, European energy prices, and tickers DBK.DE, CBK.DE, ALV.DE, and BNP.PA.";
+    const { blueprint: p6Bp } = inferBlueprintFromText(p6Bio);
+    const slugs = p6Bp.sections.map((s) => s.slug);
+    expect(slugs).toContain("finance_investing");
+    expect(slugs).toContain("economics_macro");
+    expect(slugs.indexOf("finance_investing")).toBeLessThan(slugs.indexOf("climate_energy") === -1 ? 99 : slugs.indexOf("climate_energy"));
+
+    // 2 items within 72h + 2 items at 96h -> must widen to 120h (< 3 threshold)
+    const ladderOut = selectWithRelevanceLadder(
+      [
+        { id: "a1", published_at: new Date(NOW_MS - 12 * 3_600_000).toISOString(), relevance_level: "L0" as const, relevance_signal: 2.0 },
+        { id: "a2", published_at: new Date(NOW_MS - 24 * 3_600_000).toISOString(), relevance_level: "L1" as const, relevance_signal: 1.0 },
+        { id: "a3", published_at: new Date(NOW_MS - 96 * 3_600_000).toISOString(), relevance_level: "L0" as const, relevance_signal: 2.0 },
+      ],
+      6,
+      NOW_MS
+    );
+    expect(ladderOut.length).toBe(3);
+    expect(ladderOut[2].freshness_window).toBe("120h");
+  });
+
+  it("P1 #5/#6 & P2 #7: filters Italian Blasting News from WFP, enforces cricket exclusion in Local Pulse, and blocks crime/football from specialist sections", async () => {
+    const wfpItems: PoolItem[] = [
+      makePoolItem({ id: "it1", title: "Btp e Bund: lo spread chiude sopra i 107 punti nella seduta", source: "Blasting News", domain: "world_markets" }),
+      makePoolItem({ id: "it2", title: "Btp e Bund: lo spread chiude sopra i 107 punti nella seduta oggi", source: "Blasting News", domain: "world_markets" }),
+      makePoolItem({ id: "it3", title: "Btp e Bund: lo spread chiude sopra i 107 punti nella seduta", source: "Il Sole", domain: "world_markets" }),
+      makePoolItem({ id: "it4", title: "Btp e Bund: lo spread chiude sopra i 107 punti nella seduta", source: "La Repubblica", domain: "world_markets" }),
+    ];
+    expect(detectMajorWorldEvents(wfpItems, NOW_MS, [], { primaryCountryCode: "DE" })).toEqual([]);
+
+    const bp = createDefaultBlueprint({
+      profile: {
+        name: "Arjun",
+        role: "VP Engineering",
+        field: "Payments & Biotech",
+        checklist_interests: ["UPI payments", "electrophysiology", "Bengaluru local"],
+        watchlist: ["INFY.NS"],
+        cities: [{ name: "Bengaluru, India", lat: 12.9716, lon: 77.5946, expires_at: null, role: "current", country_code: "IN" }],
+        growth_goals: ["Payments architecture"],
+        outside_bubble_locked: true,
+      },
+      editorial: {
+        ...createDefaultBlueprint().editorial,
+        mute_entities: ["cricket", "Bollywood"],
+      },
+      sections: [
+        {
+          slug: "biotech_medicine",
+          title: "Biotech & Medicine",
+          source_domains: ["biotech_medicine"],
+          stories: 5,
+          include_podcasts: false,
+          outside_bubble_slot: false,
+          expires_at: null,
+        },
+        {
+          slug: "local_news",
+          title: "Local Pulse: Bengaluru",
+          source_domains: ["urbanism_transit"],
+          stories: 5,
+          include_podcasts: false,
+          outside_bubble_slot: false,
+          expires_at: null,
+        },
+      ],
+    });
+
+    const pool: DailyPool = {
+      schema_version: "1.0",
+      generated_at: NOW_ISO,
+      date: "2026-12-29",
+      domains: {
+        biotech_medicine: { label: "Biotech", topic_keys: ["biotech"] },
+        urbanism_transit: { label: "Local", topic_keys: ["local"] },
+      },
+      items: [
+        makePoolItem({
+          id: "cric1",
+          title: "Yashasvi Jaiswal to join India's red-ball camp late after playing Mumbai's Vijay Hazare Trophy quarter-final",
+          source: "CricTracker",
+          domain: "urbanism_transit",
+          geo_tag: "Bengaluru, India",
+        }),
+        makePoolItem({
+          id: "blr1",
+          title: "MacDermid Alpha Brings SiC, GaN Packaging Materials to Bengaluru",
+          source: "EE Times",
+          domain: "urbanism_transit",
+          geo_tag: "Bengaluru, India",
+        }),
+        makePoolItem({
+          id: "blr2",
+          title: "Over 100 women join night walk in Bengaluru Yelahanka to assess footpaths",
+          source: "The Hindu Bengaluru",
+          domain: "urbanism_transit",
+          geo_tag: "Bengaluru, India",
+        }),
+        makePoolItem({
+          id: "crime1",
+          title: "Fewer gunshots in Minneapolis as major gun crimes down to end year",
+          source: "KSTP",
+          domain: "biotech_medicine",
+        }),
+        makePoolItem({
+          id: "fb1",
+          title: "PHOTO GALLERY: Iowa Football arrives in Dallas",
+          source: "On3",
+          domain: "biotech_medicine",
+        }),
+        makePoolItem({
+          id: "med1",
+          title: "Pulse Biosciences Targets PFA Market Growth in Electrophysiology",
+          source: "Yahoo Finance",
+          domain: "biotech_medicine",
+        }),
+        makePoolItem({
+          id: "med2",
+          title: "FDA Clears New Pulsed Field Ablation Catheter for Electrophysiology Labs",
+          source: "STAT News",
+          domain: "biotech_medicine",
+        }),
+      ],
+      podcasts: [],
+      stats: { feed_count: 2, ok_feeds: 2, failed_feeds: 0, item_count: 6, podcast_count: 0, domain_count: 2 },
+    };
+
+    const ed = await compileEditionFromPool(pool, bp, { fetchWeather: false, nowMs: NOW_MS });
+    const localSec = ed.sections.find((s) => s.slug === "local_news");
+    expect(localSec).toBeDefined();
+    expect(localSec!.articles.some((a) => /jaiswal|vijay hazare|crictracker/i.test(`${a.title} ${a.source}`))).toBe(false);
+
+    const bioSec = ed.sections.find((s) => s.slug === "biotech_medicine");
+    expect(bioSec).toBeDefined();
+    expect(bioSec!.articles.some((a) => /gunshots|iowa football/i.test(a.title))).toBe(false);
   });
 });

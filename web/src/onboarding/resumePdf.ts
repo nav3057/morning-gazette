@@ -251,6 +251,10 @@ const DOMAIN_RULES: DomainMatchRule[] = [
       "municipal bond", "muni bond", "fixed income", "underwriting", "underwriter", "insurance", "reinsurance",
       "payments", "stablecoin", "stablecoins", "retirement", "pension", "pensions", "private credit",
       "investor relations", "lng", "commodities", "commodity trading",
+      "sovereign bond", "sovereign bonds", "sovereign rates", "covered bond", "covered bonds",
+      "pfandbriefe", "bund", "bunds", "btp", "banking union", "trading desk", "rates desk",
+      "catastrophe bond", "catastrophe bonds", "insurance-linked securities", "retrocession",
+      "solvency", "gilt", "gilts", "actuary", "actuaries",
     ],
     tickers: ["^GSPC", "^IXIC", "BLK", "JPM", "GS"],
     growthGoal: "Capital allocation, valuation & market structure",
@@ -261,8 +265,9 @@ const DOMAIN_RULES: DomainMatchRule[] = [
     sectionTitle: "Economics & Macro",
     keywords: [
       "economics", "economist", "macro", "macroeconomics", "federal reserve", "fed", "rbi",
-      "inflation", "interest rates", "gdp", "monetary policy", "fiscal", "labor market",
-      "central bank", "bond", "treasury", "trade deficit", "productivity",
+      "ecb", "governing council", "eurozone", "bank of england", "bank of japan",
+      "inflation", "interest rates", "gdp", "monetary policy", "fiscal", "debt brake", "debt-brake",
+      "sovereign debt", "labor market", "central bank", "bond", "treasury", "trade deficit", "productivity",
       "minimum wage", "peso", "currency", "food inflation", "small business",
       "commodity prices", "commodities", "childcare", "childcare policy", "rural broadband",
     ],
@@ -309,9 +314,10 @@ const DOMAIN_RULES: DomainMatchRule[] = [
     sectionSlug: "architecture_design",
     sectionTitle: "Architecture & Design",
     keywords: [
-      "architecture", "architect", "industrial design", "ux", "ui design", "product design",
+      "building architecture", "urban architecture", "landscape architecture", "architectural design",
+      "architectural", "industrial design", "ux design", "ui design", "product design",
       "graphic design", "typography", "interior design", "branding", "creative director",
-      "design systems", "furniture", "aesthetics",
+      "design systems", "furniture design", "spatial design", "aesthetics",
     ],
     tickers: ["ADBE", "ADSK"],
     growthGoal: "Spatial craft, industrial design & visual systems",
@@ -333,9 +339,10 @@ const DOMAIN_RULES: DomainMatchRule[] = [
     sectionSlug: "education_learning",
     sectionTitle: "Education & Learning",
     keywords: [
-      "education", "edtech", "teaching", "teacher", "professor", "university", "academia",
-      "curriculum", "pedagogy", "learning", "student", "grad student", "phd", "fellowship",
-      "public education", "education policy", "history teacher", "school district", "high school",
+      "edtech", "teaching", "teacher", "professor", "academia",
+      "curriculum", "pedagogy", "k-12", "superintendent",
+      "public education", "education policy", "higher education policy",
+      "early childhood education", "history teacher", "school district", "high school",
     ],
     tickers: ["DUOL", "MSFT"],
     growthGoal: "Higher education, pedagogy & lifelong learning tools",
@@ -523,7 +530,11 @@ const NON_NAME_LINE_RE =
   /\b(Resume|Curriculum|Vitae|LinkedIn|Contact|Top Skills|Languages|Certifications|Publications|Patents|Honors|Awards|Summary|Experience|Education|Profile|Measurements|Technical Reports|Continuous Improvement|Critical Thinking|Operational Excellence|Six Sigma|Statistics|Foundations|Doctor of Philosophy|Chemical Engineering|Mechanical Engineering|Computer Science|Electrical Engineering|San Francisco|Bay Area|United States|California|India|Hindi|English|Page \d)\b/i;
 
 function isPlausiblePersonName(line: string): boolean {
-  const clean = line.trim();
+  // Strip optional post-nominal credentials like ", FIA", ", CFA", ", PhD", ", MD", ", MBA"
+  const clean = line
+    .trim()
+    .replace(/,\s*(?:FIA|CFA|FRM|CPA|Ph\.?D\.?|M\.?D\.?|J\.?D\.?|M\.?B\.?A\.?|P\.?E\.?|R\.?N\.?|D\.?P\.?T\.?|N\.?P\.?|Esq\.?)(?:\s*,\s*(?:FIA|CFA|FRM|CPA|Ph\.?D\.?|M\.?D\.?|J\.?D\.?|M\.?B\.?A\.?|P\.?E\.?))*\s*$/i, "")
+    .trim();
   if (clean.length < 4 || clean.length > 44) return false;
   if (NON_NAME_LINE_RE.test(clean)) return false;
   return /^[A-Z][a-zA-Z.'-]+(?:\s+[A-Z][a-zA-Z.'-]+){1,3}$/.test(clean);
@@ -535,9 +546,9 @@ function extractLinkedInHeader(rawText: string): { name?: string; headline?: str
     .map((l) => l.trim())
     .filter(Boolean);
 
-  // LinkedIn PDFs often put the sidebar first, then:
+  // LinkedIn / Résumé PDFs often put the sidebar first, then:
   //   <Full Name>
-  //   <Role / Headline>  (often contains "|" or Engineer/PhD/Manager/Founder/Scientist)
+  //   <Role / Headline>  (often contains "|" or "·" or Director/VP/Partner/Engineer/PhD/Manager/Founder/Scientist)
   //   <City / Metro>
   //   Summary / Experience
   for (let i = 0; i < Math.min(lines.length, 60); i += 1) {
@@ -546,23 +557,25 @@ function extractLinkedInHeader(rawText: string): { name?: string; headline?: str
     const next1 = lines[i + 1] || "";
     const next2 = lines[i + 2] || "";
     const next3 = lines[i + 3] || "";
+    const headlineClean = next1.split(/\s+[·•]\s+/)[0]?.trim() || next1;
     const looksLikeHeadline =
-      next1.length >= 6 &&
-      next1.length <= 95 &&
-      (/\|/.test(next1) ||
-        /\b(engineer|scientist|phd|researcher|manager|director|founder|lead|architect|professor|physician|analyst|vp|ceo|cto|student)\b/i.test(
-          next1
+      headlineClean.length >= 6 &&
+      next1.length <= 130 &&
+      !/@|https?:\/\/|linkedin\.com/i.test(next1) &&
+      (/\|/.test(headlineClean) ||
+        /\b(engineer|scientist|phd|researcher|manager|director|managing\s+director|founder|lead|architect|professor|physician|analyst|vp|vice\s+president|partner|principal|head\s+of|chief\s+[a-z]+\s+officer|ceo|cto|cfo|cro|coo|cio|student|actuary)\b/i.test(
+          headlineClean
         ));
     const nearSummaryOrExp =
-      /^(summary|experience|about)$/i.test(next2) ||
+      /^(summary|experience|about|contact)$/i.test(next2) ||
       /^(summary|experience|about)$/i.test(next3) ||
-      /\b(bay area|metropolitan|california|united states|india|new york|london|seattle|texas)\b/i.test(
+      /\b(bay area|metropolitan|california|united states|india|new york|london|seattle|texas|tokyo|frankfurt|zurich|singapore)\b/i.test(
         next2
       );
     if (looksLikeHeadline || nearSummaryOrExp) {
       return {
-        name: line,
-        headline: looksLikeHeadline ? next1 : undefined,
+        name: line.replace(/,\s*(?:FIA|CFA|FRM|CPA|Ph\.?D\.?|M\.?D\.?|J\.?D\.?|M\.?B\.?A\.?|P\.?E\.?)\s*$/i, "").trim(),
+        headline: looksLikeHeadline ? headlineClean.slice(0, 96) : undefined,
       };
     }
   }
@@ -602,6 +615,26 @@ function guessRoleAndField(rawText: string, topRules: DomainMatchRule[]): { role
   const lower = rawText.toLowerCase();
   let role = li.headline ? li.headline.slice(0, 96) : "Builder & Lifelong Learner";
   if (!li.headline) {
+    // Preserve explicit Director / Managing Director / VP / Partner / Principal / Head of / Chief Officer titles from top 5 lines
+    const topLines = rawText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .slice(0, 5);
+    const explicitTopTitle = topLines.find(
+      (l) =>
+        l.length >= 6 &&
+        l.length <= 130 &&
+        !/@|https?:\/\/|linkedin\.com/i.test(l) &&
+        /\b(managing\s+director|director|vice\s+president|\bvp\b|general\s+partner|partner|principal|head\s+of|chief\s+[a-z]+\s+officer|\bcro\b|\bcfo\b|\bcoo\b|\bcio\b)\b/i.test(
+          l
+        )
+    );
+    if (explicitTopTitle) {
+      role = (explicitTopTitle.split(/\s+[·•]\s+/)[0] || explicitTopTitle).trim().slice(0, 96);
+    }
+  }
+  if (!li.headline && role === "Builder & Lifelong Learner") {
     const rolePatterns: Array<[RegExp, string]> = [
       [/ophthalmic\s+surgeon|retina\s+surgeon/i, "Ophthalmic Surgeon"],
       [/\bsurgeon\b/i, "Surgeon"],
@@ -638,15 +671,15 @@ function guessRoleAndField(rawText: string, topRules: DomainMatchRule[]): { role
       [/principal\s+[\w\s-]{2,26}engineer/i, "Principal Engineer"],
       [/senior\s+[\w\s-]{2,26}engineer/i, "Senior Engineer"],
       [/process\s+engineer/i, "Process Engineer"],
-      [/(founder|co-founder|ceo|cto)/i, "Founder & Technical Leader"],
-      [/(postdoc|phd|research scientist|principal investigator)/i, "Research Scientist"],
-      [/(physician|md|clinician|medical director|doctor)/i, "Physician & Researcher"],
-      [/(product manager|head of product|vp product)/i, "Product Leader"],
-      [/(lawyer|attorney|counsel)/i, "Legal & Policy Specialist"],
-      [/(architect|designer|creative director)/i, "Design & Architecture Leader"],
-      [/(data scientist|ml engineer)/i, "ML & Data Scientist"],
-      [/engineer/i, "Engineer"],
-      [/analyst|investor|partner|portfolio/i, "Investor & Analyst"],
+      [/\b(founder|co-founder|ceo|cto)\b/i, "Founder & Technical Leader"],
+      [/\b(postdoc|phd|research scientist|principal investigator)\b/i, "Research Scientist"],
+      [/\b(physician|md|clinician|medical director|doctor)\b/i, "Physician & Researcher"],
+      [/\b(product manager|head of product|vp product)\b/i, "Product Leader"],
+      [/\b(lawyer|attorney|counsel)\b/i, "Legal & Policy Specialist"],
+      [/\b(building architect|interior designer|industrial designer|creative director)\b/i, "Design & Architecture Leader"],
+      [/\b(data scientist|ml engineer)\b/i, "ML & Data Scientist"],
+      [/\bengineer\b/i, "Engineer"],
+      [/\b(analyst|investor|partner|portfolio)\b/i, "Investor & Analyst"],
     ];
     for (const [rx, label] of rolePatterns) {
       if (rx.test(lower)) {
@@ -2308,10 +2341,18 @@ export function inferBlueprintFromText(
   options?: { catalog?: SourcesCatalog | null; readerName?: string }
 ): { blueprint: Blueprint; matchedDomains: string[]; usedTimezoneFallback?: boolean } {
   const lower = (rawText || "").toLowerCase();
-  const positiveLower = stripExclusionClausesFromText(rawText).toLowerCase();
   const catalog = options?.catalog;
   const { excludedDomains, muteEntities, localOnly } = extractHardExclusions(rawText);
   const requestedLanguage = detectNonEnglishRequest(rawText);
+
+  // Strip résumé EDUCATION block before scoring topic sections so alma mater / degrees never spawn a K-12 Education section
+  const textWithoutResumeEducation = stripExclusionClausesFromText(rawText).replace(
+    /(?:^|\n)\s*EDUCATION\b[\s\S]*?(?=\n\s*(?:SKILLS|EXPERIENCE|INTERESTS|PROJECTS|PUBLICATIONS|AWARDS|CERTIFICATIONS|WATCHLIST|SUMMARY|WORK\s+EXPERIENCE)\b|$)/gi,
+    "\n"
+  );
+  const scoringLower = textWithoutResumeEducation.toLowerCase();
+  // Primary role/beat lead (first sentence or top 180 chars) gets 2x weight so core profession beats trailing "I also follow..." keywords
+  const primaryLeadLower = (textWithoutResumeEducation.split(/(?<=[.!?])\s+/)[0] || textWithoutResumeEducation.slice(0, 180)).toLowerCase();
 
   const scored = DOMAIN_RULES.map((rule) => {
     if (excludedDomains.has(rule.domain)) {
@@ -2320,8 +2361,10 @@ export function inferBlueprintFromText(
     let hits = 0;
     const matchedKeywords: string[] = [];
     for (const kw of rule.keywords) {
-      if (keywordMatches(positiveLower, kw)) {
-        hits += kw.includes(" ") ? 2.5 : kw.length >= 6 ? 1.5 : 1.0;
+      if (keywordMatches(scoringLower, kw)) {
+        const baseWeight = kw.includes(" ") ? 2.5 : kw.length >= 6 ? 1.5 : 1.0;
+        const leadMult = keywordMatches(primaryLeadLower, kw) ? 2.0 : 1.0;
+        hits += baseWeight * leadMult;
         matchedKeywords.push(kw);
       }
     }
@@ -2847,10 +2890,19 @@ function sanitizeAndMergeAiPatch(
     }
     if (Array.isArray(p.watchlist)) {
       const explicitUserTickers = extractExplicitWatchlistTickers(rawInputText);
+      const explicitSet = new Set(explicitUserTickers);
+      // Reject ambiguous 2-3 letter acronyms (e.g. AI, EUV, DUV, HBM, API, ARR, FIA, ILS) unless explicitly in Watchlist:
+      const AMBIGUOUS_ACRONYM_TICKERS = new Set([
+        "AI", "EUV", "DUV", "HBM", "GPU", "CPU", "API", "ARR", "B2B", "CIO", "CEO", "CFO", "CTO", "CRO",
+        "VP", "MD", "PE", "VC", "US", "UK", "EU", "JP", "IN", "CA", "TX", "OH", "MN", "DC", "NY", "IT",
+        "IP", "HR", "QA", "QC", "ML", "LLM", "OS", "PM", "PR", "IR", "FX", "EM", "DM", "HY", "IG", "ILS",
+        "FIA", "CFA", "MBA", "PHD", "BBA", "CMS", "FDA", "EPA", "SEC", "FED", "ECB", "BOJ", "RBI", "UPI",
+        "DEF", "EV", "AV", "AR", "VR", "OSAT", "ASIC", "EMIB", "TAVR", "PFA",
+      ]);
       const aiClean = p.watchlist
         .map((t) => String(t || "").trim().toUpperCase().replace(/[^A-Z0-9^.=_-]/g, ""))
-        .filter((t) => TICKER_SCHEMA_RE.test(t));
-      // Always keep any explicit user-listed tickers (e.g. "Watchlist: LNG, SHEL") ahead of AI suggestions
+        .filter((t) => TICKER_SCHEMA_RE.test(t) && (explicitSet.has(t) || !AMBIGUOUS_ACRONYM_TICKERS.has(t)));
+      // Always keep any explicit user-listed tickers (e.g. "Watchlist: 6954.T, SNOW, MDB") ahead of AI suggestions
       const mergedTickers = Array.from(new Set([...explicitUserTickers, ...aiClean])).slice(0, 15);
       merged.profile.watchlist = mergedTickers;
     }
@@ -2887,6 +2939,18 @@ function sanitizeAndMergeAiPatch(
     const allowSet = new Set(allowedDomains);
     const seenSlugs = new Set<string>();
     const cleanSections: BlueprintSection[] = [];
+    const textNoEdu = rawInputText.replace(
+      /(?:^|\n)\s*EDUCATION\b[\s\S]*?(?=\n\s*(?:SKILLS|EXPERIENCE|INTERESTS|PROJECTS|PUBLICATIONS|AWARDS|CERTIFICATIONS|WATCHLIST|SUMMARY|WORK\s+EXPERIENCE)\b|$)/gi,
+      "\n"
+    );
+    const readerActuallyInEducation =
+      /\b(edtech|teaching|teacher|professor|curriculum|pedagogy|k-12|superintendent|public\s+education|education\s+policy|school\s+district|high\s+school)\b/i.test(
+        textNoEdu
+      );
+    const readerActuallyInSpatialArch =
+      /\b(building\s+architect|urban\s+architect|landscape\s+architect|architectural\s+design|interior\s+design|industrial\s+design|spatial\s+design|aia|riba|leed|facade|residential\s+architect)\b/i.test(
+        rawInputText
+      );
     for (let idx = 0; idx < patch.sections.length && cleanSections.length < 5; idx += 1) {
       const sec = patch.sections[idx];
       if (!sec || typeof sec !== "object") continue;
@@ -2906,7 +2970,12 @@ function sanitizeAndMergeAiPatch(
         new Set(
           (Array.isArray(sec.source_domains) ? sec.source_domains : [])
             .map((d) => String(d || "").trim())
-            .filter((d) => allowSet.has(d) && !excludedDomains.has(d))
+            .filter((d) => {
+              if (!allowSet.has(d) || excludedDomains.has(d)) return false;
+              if (d === "education_learning" && !readerActuallyInEducation) return false;
+              if (d === "architecture_design" && !readerActuallyInSpatialArch) return false;
+              return true;
+            })
         )
       ).slice(0, 10);
       if (domains.length === 0) continue;
@@ -3190,15 +3259,18 @@ export function extractExplicitWatchlistTickers(rawText: string): string[] {
     }
   };
 
-  for (const m of (rawText || "").matchAll(
-    /\b(?:watchlist|tickers?|stocks?|symbols?|tracked\s+tickers?)\s*[:=-]\s*([^\n;!?]{1,140})/gi
+  // Join wrapped Watchlist continuation lines (e.g. "Watchlist: SNOW, MDB, DDOG, MSFT,\nORCL.")
+  const unwrappedText = (rawText || "").replace(/,\s*\r?\n\s*(?=[A-Z0-9^])/g, ", ");
+  for (const m of unwrappedText.matchAll(
+    /\b(?:watchlist|tickers?|stocks?|symbols?|tracked\s+tickers?)\s*[:=-]\s*([^\n;!?]{1,180})/gi
   )) {
-    // Stop at sentence-ending period (". " or trailing ".") without truncating exchange suffixes like HSBA.L, LT.NS, PGHN.SW
+    // Stop at sentence-ending period (". " or trailing ".") without truncating exchange suffixes like HSBA.L, LT.NS, PGHN.SW, 6954.T
     const rawClause = (m[1] || "").split(/\.\s+/)[0] || "";
     const tokens = rawClause.split(/[,;/|\s]+/);
     for (const tok of tokens) {
       const cleanedTok = tok.trim().replace(/\.+$/, "");
-      if (/^[A-Z^][A-Z0-9.=_-]{0,11}$/.test(cleanedTok)) {
+      // Support standard uppercase tickers AND 4-digit numeric exchange tickers (e.g. 6954.T, 6861.T, 0700.HK)
+      if (/^(?:[A-Z^][A-Z0-9.=_-]{0,11}|[0-9]{4}\.[A-Z]{1,2})$/.test(cleanedTok)) {
         push(cleanedTok);
       }
     }

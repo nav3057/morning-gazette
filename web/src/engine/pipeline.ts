@@ -469,6 +469,12 @@ function isSameBreakingWorldEvent(
  *   tagged to the reader's primary country_code / roots_country.
  * - Preserves politics-exclusion collapse flag (`hidden_by_exclusion`).
  */
+const WFP_NON_ENGLISH_OR_LOW_TIER_RE =
+  /\b(?:blasting\s+news|il\s+sole|la\s+repubblica|corriere\s+della\s+sera|le\s+figaro|el\s+mundo|faz\.net|handelsblatt|spiegel)\b/i;
+
+const WFP_NON_ENGLISH_TITLE_RE =
+  /\b(?:della|nella|sopra|chiude|seduta|punti|contro|dopo|verso|über|gegen|durch|nicht|wird|sind|pour|dans|avec|selon|après|sobre|entre|hasta|según)\b/i;
+
 export function detectMajorWorldEvents(
   poolItems: PoolItem[],
   nowMs: number,
@@ -478,6 +484,9 @@ export function detectMajorWorldEvents(
   const recent = poolItems.filter((it) => {
     if (it.content_type !== "article") return false;
     if (!MAJOR_WORLD_DOMAINS.has(it.domain)) return false;
+    // Filter out non-English headlines and low-tier aggregator noise from World's Front Page
+    if (WFP_NON_ENGLISH_OR_LOW_TIER_RE.test(it.source || "")) return false;
+    if (WFP_NON_ENGLISH_TITLE_RE.test(it.title || "")) return false;
     const ageH = ageHoursFromIso(it.published_at, nowMs);
     return Number.isFinite(ageH) && ageH <= 24;
   });
@@ -849,6 +858,18 @@ const BROAD_EXCLUSION_RULES: Array<{
     trigger: /\b(?:ai|artificial intelligence)\b/i,
     domains: ["tech_ai", "data_ml_research"],
     contentCue: /\b(artificial intelligence|openai|anthropic|chatgpt|llm|generative ai|ai model|ai agent)\b/i,
+  },
+  {
+    trigger: /\bcricket\b/i,
+    domains: [],
+    contentCue:
+      /\b(cricket|crictracker|espncricinfo|cricbuzz|ipl|bcci|ranji|vijay\s+hazare|red-ball|white-ball|test\s+match|t20|odi|wicket|wickets|batsman|bowler|innings|yashasvi\s+jaiswal|virat\s+kohli|rohit\s+sharma|jasprit\s+bumrah)\b/i,
+  },
+  {
+    trigger: /\b(?:bollywood|celebrity|celebrities|gossip)\b/i,
+    domains: [],
+    contentCue:
+      /\b(bollywood|tollywood|kollywood|filmfare|shah\s+rukh|salman\s+khan|alia\s+bhatt|ranbir\s+kapoor|deepika\s+padukone|kardashian|celebrity\s+gossip|paparazzi|red\s+carpet)\b/i,
   },
   {
     trigger: /\bscience\b/i,
@@ -1556,27 +1577,49 @@ export async function stage3ManagingEditor(
   let aiPicks: Record<string, Array<{ cand_id: string; why_selected?: string; is_outside_bubble?: boolean }>> = {};
 
   if (apiKey?.trim()) {
-    const compactPayload = Object.entries(sectionFinalists).map(([slug, sec]) => ({
-      slug,
-      title: sec.title,
-      limit: sec.isOutsideBubbleSection ? 1 : sec.limit,
-      is_outside_bubble_section: Boolean(sec.isOutsideBubbleSection),
-      require_inline_outside_bubble: Boolean(sec.requireInlineOutsideBubble),
-      finalists: sec.finalists.map((f) => ({
-        cand_id: f.cand_id,
-        title: f.title,
-        source: f.source,
-        tier: f.tier,
-        content_type: f.content_type,
-        is_wire_only: f.is_wire_only,
-        corrob_count: f.corrob_count,
-        ...(f.interest_match_label ? { interest_match: f.interest_match_label } : {}),
-        ...(f.geo_tag ? { geo_tag: f.geo_tag } : {}),
-        ...(f.relevance_level ? { relevance_level: f.relevance_level } : {}),
-        ...(f.freshness_window ? { window: f.freshness_window } : {}),
-        snippet: clipWords(f.snippet, 40),
-      })),
-    }));
+    const oybPersonaSeed = `${blueprint.profile.name}|${blueprint.profile.role}|${blueprint.profile.field}|${blueprint.profile.cities[0]?.name || ""}`;
+    let oybHash = 2166136261;
+    for (let k = 0; k < oybPersonaSeed.length; k += 1) {
+      oybHash ^= oybPersonaSeed.charCodeAt(k);
+      oybHash = Math.imul(oybHash, 16777619);
+    }
+    const compactPayload = Object.entries(sectionFinalists).map(([slug, sec]) => {
+      // Seed & rotate OYB finalists per persona BEFORE sending to Stage 3 AI so distinct personas
+      // receive distinct Outside Your Bubble stories instead of converging on the same #1 finalist.
+      let orderedFinalists = sec.finalists;
+      if (sec.isOutsideBubbleSection && sec.finalists.length > 1) {
+        const sortedOyb = [...sec.finalists].sort((a, b) => {
+          const freshA = ageHoursFromIso(a.published_at, refNowMs) <= 24 ? 1 : 0;
+          const freshB = ageHoursFromIso(b.published_at, refNowMs) <= 24 ? 1 : 0;
+          if (freshB !== freshA) return freshB - freshA;
+          return b.outside_bubble_score - a.outside_bubble_score;
+        });
+        const offset = (oybHash >>> 0) % sortedOyb.length;
+        const rotated = [...sortedOyb.slice(offset), ...sortedOyb.slice(0, offset)];
+        orderedFinalists = rotated.slice(0, Math.min(4, rotated.length));
+      }
+      return {
+        slug,
+        title: sec.title,
+        limit: sec.isOutsideBubbleSection ? 1 : sec.limit,
+        is_outside_bubble_section: Boolean(sec.isOutsideBubbleSection),
+        require_inline_outside_bubble: Boolean(sec.requireInlineOutsideBubble),
+        finalists: orderedFinalists.map((f) => ({
+          cand_id: f.cand_id,
+          title: f.title,
+          source: f.source,
+          tier: f.tier,
+          content_type: f.content_type,
+          is_wire_only: f.is_wire_only,
+          corrob_count: f.corrob_count,
+          ...(f.interest_match_label ? { interest_match: f.interest_match_label } : {}),
+          ...(f.geo_tag ? { geo_tag: f.geo_tag } : {}),
+          ...(f.relevance_level ? { relevance_level: f.relevance_level } : {}),
+          ...(f.freshness_window ? { window: f.freshness_window } : {}),
+          snippet: clipWords(f.snippet, 40),
+        })),
+      };
+    });
 
     const bgLine = [
       buildCareerArcPromptLine(blueprint),
@@ -2136,8 +2179,8 @@ export function selectWithRelevanceLadder<
       if (out.length < limit) out.push(item);
     }
   }
-  // Only widen to 120h (5 days, "Developing this week") if all three 72h levels yielded < 2 stories!
-  if (out.length < 2) {
+  // Widen to 120h (5 days, "Developing this week") whenever all three 72h levels yield < 3 stories!
+  if (out.length < 3) {
     for (const lvl of ["L0", "L1", "L2"] as const) {
       for (const item of tiers120[lvl]) {
         if (out.length < limit) out.push(item);
@@ -3000,7 +3043,11 @@ export async function compileEditionFromPool(
         it.domain === "sports" ||
         it.domain === "culture" ||
         HOBBY_LIFESTYLE_RE.test(tagLow) ||
-        HOBBY_LIFESTYLE_RE.test(it.title);
+        HOBBY_LIFESTYLE_RE.test(it.title) ||
+        /\b(?:photo\s+gallery|football|basketball|baseball|hockey|wrestling|aew|njpw|cricket|vijay\s+hazare)\b/i.test(
+          `${it.title} ${it.source}`
+        ) ||
+        /^(?:on3|on3\s+college\s+sports|crictracker|sportskeeda|411mania)$/i.test((it.source || "").trim());
       const isOutdoorLocalLifestyle = /\b(?:hiking|ski(?:ing)?|trail|sonoran|snowpack|outdoors|parks)\b/i.test(tagLow);
 
       let targetSec =
@@ -3096,6 +3143,10 @@ export async function compileEditionFromPool(
       for (let i = 0; i < effectivePoolItems.length; i += 1) {
         const it = effectivePoolItems[i];
         if (it.content_type === "paper") continue;
+        if (exclusionGuard.isExcluded(it)) {
+          totalFilteredCount += 1;
+          continue;
+        }
         // Never hijack a targeted non-local beat dispatch (e.g. interest_tag="cycling", domain="sports") into local_news
         if (
           it.interest_tag &&
@@ -3287,8 +3338,31 @@ export async function compileEditionFromPool(
 
       const routedOrphans = orphanedLiveBySectionSlug.get(sec.slug) || [];
       const routedOrphanIds = new Set(routedOrphans.map((o) => o.id));
+      const NON_LOCAL_CRIME_FIRE_RE =
+        /\b(gunshots?|gun\s+crimes?|break-in|tower\s+block\s+fire|house\s+fire|apartment\s+fire|fatal\s+(?:vehicle\s+)?crash|car\s+crashes\s+into|beaten,\s*killed\s+in\s+.*jail|lee\s+county\s+jail)\b/i;
+      const NON_SPORTS_NOISE_RE =
+        /\b(photo\s+gallery\s*:|iowa\s+football|college\s+football|big\s+ten\s+basketball|vijay\s+hazare|pro\s+wrestling|aew\s+star|njpw|tokyo\s+dome\s+show)\b/i;
+      const NON_SPORTS_SOURCE_RE =
+        /^(?:on3|on3\s+college\s+sports|crictracker|sportskeeda|411mania)$/i;
+      const sectionAllowsSports = sec.slug === "sports" || sec.source_domains.includes("sports");
+
       matchingItems = [
         ...effectivePoolItems.filter((it) => {
+          if (exclusionGuard.isExcluded(it)) {
+            totalFilteredCount += 1;
+            return false;
+          }
+          const txt = `${it.title} ${it.snippet || ""}`;
+          if (!isOutsideBubbleSec && (LOCAL_CRIME_BLOTTER_RE.test(txt) || NON_LOCAL_CRIME_FIRE_RE.test(txt))) {
+            return false;
+          }
+          if (
+            !sectionAllowsSports &&
+            !isOutsideBubbleSec &&
+            (NON_SPORTS_NOISE_RE.test(txt) || NON_SPORTS_SOURCE_RE.test((it.source || "").trim()))
+          ) {
+            return false;
+          }
           if (routedOrphanIds.has(it.id)) return true;
           if (domainSet.has(it.domain)) return true;
           if (extraLensDomains.has(it.domain) && extraLensKeywords.length > 0) {
@@ -3339,8 +3413,8 @@ export async function compileEditionFromPool(
         totalFilteredCount += n;
       },
     });
-    // Time Ladder fallback: ONLY if 72h yielded < 2 candidates for this section, widen to 120h (5 days)
-    if (clustered.length < 2 && !isOutsideBubbleSec) {
+    // Time Ladder fallback: if 72h yielded < 3 candidates for this section, widen to 120h (5 days)
+    if (clustered.length < 3 && !isOutsideBubbleSec) {
       const widened = stage1HygieneAndCluster(combined, {
         seenKeys,
         refTimeMs: nowMs,
@@ -3356,7 +3430,7 @@ export async function compileEditionFromPool(
     }
 
     let finalists = stage2ScoreFinalists(clustered, blueprint, sec.title, tasteProfile, {
-      finalistsLimit: isOutsideBubbleSec ? 8 : 18,
+      finalistsLimit: isOutsideBubbleSec ? 15 : 18,
       refTimeMs: nowMs,
     });
     if (!isOutsideBubbleSec) {
@@ -3443,6 +3517,46 @@ export async function compileEditionFromPool(
         }
         return true;
       });
+
+      // Post-relevance-floor 120h ("Developing this week") fallback:
+      // If strict relevance filtering left < 3 stories from the 72h window, widen to 120h so quiet niches
+      // (e.g. Mettler-Toledo, Frankfurt Sovereign Bonds) surface relevant 72h-120h stories with the badge.
+      if (finalists.length < 3) {
+        const widened120 = stage1HygieneAndCluster(combined, {
+          seenKeys,
+          refTimeMs: nowMs,
+          maxAgeHours: 120,
+          muteSources: [...blueprint.editorial.mute_sources, ...tasteProfile.muted_sources],
+          muteEntities: blueprint.editorial.mute_entities,
+          extraAntiRegexes,
+          globalPickedTokens,
+        });
+        const scored120 = selectWithRelevanceLadder(
+          stage2ScoreFinalists(widened120, blueprint, sec.title, tasteProfile, {
+            finalistsLimit: 18,
+            refTimeMs: nowMs,
+          }),
+          18,
+          nowMs
+        );
+        const existingIds = new Set(finalists.map((f) => f.cand_id));
+        for (const cand of scored120) {
+          if (finalists.length >= Math.max(sec.stories, 3)) break;
+          if (existingIds.has(cand.cand_id)) continue;
+          if (cand.freshness_window !== "120h") continue;
+          const hay = `${cand.title} ${cand.snippet}`.toLowerCase();
+          const matchesSpecific =
+            !hasChecklist ||
+            !isUmbrellaSec ||
+            cand.content_type === "podcast_brief" ||
+            specificReaderTerms.some((t) => keywordMatchesBounded(hay, t)) ||
+            (cand.relevance_signal || 0) >= 0.45;
+          if (matchesSpecific) {
+            finalists.push(cand);
+            existingIds.add(cand.cand_id);
+          }
+        }
+      }
     }
 
     finalistsBySlug[sec.slug] = {
@@ -4425,7 +4539,10 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
 }
 
 export function computeBlueprintHash(blueprint: Blueprint): string {
-  const raw = JSON.stringify(blueprint);
+  // Exclude presentation-only fields (theme, audio_style) so switching visual themes
+  // never invalidates a cached AI-edited edition on reload.
+  const { presentation: _presentation, ...contentOnly } = blueprint;
+  const raw = JSON.stringify(contentOnly);
   let h = 2166136261;
   for (let i = 0; i < raw.length; i += 1) {
     h ^= raw.charCodeAt(i);

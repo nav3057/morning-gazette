@@ -763,8 +763,9 @@ export const App: React.FC = () => {
             setBgRefreshing(true);
             setBootProgress("Opening shared newspaper template…");
             try {
+              const sharedAiKey = resolveEffectiveApiKey(effectiveBootKey);
               const { edition: sharedEd } = await runFreshOnOpen(sharedBp, {
-                apiKey: effectiveBootKey || undefined,
+                apiKey: sharedAiKey || undefined,
                 forceRebuild: true,
                 onProgress: (msg) => {
                   if (compileRunIdRef.current === runId) {
@@ -832,8 +833,9 @@ export const App: React.FC = () => {
 
           void (async () => {
             try {
+              const bootAiKey = resolveEffectiveApiKey(effectiveBootKey);
               const { edition: fresh, fromCache, poolError } = await runFreshOnOpen(savedBp, {
-                apiKey: effectiveBootKey || undefined,
+                apiKey: bootAiKey || undefined,
                 onProgress: (msg) => {
                   if (compileRunIdRef.current !== runId) return;
                   setBootProgress(msg);

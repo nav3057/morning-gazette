@@ -357,12 +357,28 @@ export const EditorialPressroomOverlay: React.FC<EditorialPressroomOverlayProps>
   }, [wireItems, sectionStatuses, capturedKeywords]);
 
   const handleOpenEdition = () => {
-    if (!readyEdition) return;
+    if (!readyEdition || zoomingOut) return;
     setZoomingOut(true);
     window.setTimeout(() => {
       onEnterPaper();
     }, 300);
   };
+
+  // Auto-open the finished paper once Pressroom typesetting completes so every onboarding path drops 1 click
+  useEffect(() => {
+    if (!readyEdition || errorMessage) return;
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const delayMs = reducedMotion ? 120 : 650;
+    const t = window.setTimeout(() => {
+      setZoomingOut(true);
+      window.setTimeout(() => {
+        onEnterPaper();
+      }, 280);
+    }, delayMs);
+    return () => window.clearTimeout(t);
+  }, [readyEdition, errorMessage, onEnterPaper]);
 
   const readySectionCount = sectionStatuses.filter((s) => s.isReady).length;
 
