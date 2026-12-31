@@ -2435,16 +2435,69 @@ export function inferBlueprintFromText(
   const usedSlugs = new Set<string>();
   const includePodcastsDefault = !excludedDomains.has("podcast_pulse") && !localOnly;
 
-  // Add Local Pulse section when reader explicitly asks for local news / local-only / city politics
+  // Add Local Pulse section by default whenever a genuine current city is present (unless excluded)
   const primaryCityShort = (smartCities.find((c) => c.role === "current") || smartCities[0])?.name
     .split(",")[0]
     .trim();
+  const excludesLocal =
+    /\b(?:no|skip|avoid|exclude|without)\s+local(?:\s+news)?\b/i.test(rawText) ||
+    muteEntities.some((e) => /^local(?:\s+news)?$/i.test(e.trim()));
+  const hasCurrentCity = Boolean(primaryCityShort && !usedTimezoneFallback);
   const wantsLocal =
-    localOnly ||
-    /\b(local\s+(?:[a-z]+\s+)?(?:news|politics|city|civic|community|transit|pulse|updates|coverage|stories|beat|reporting)|locally\b|city\s+politics|city\s+council|neighborhood|(?:san jose|nyc|new york|phoenix|iowa|denver|seattle|columbus|atlanta|portland|boston|chicago|austin|ames|tampa|bend)\s+local)\b/i.test(
-      rawText
-    );
-  if (wantsLocal) {
+    !excludesLocal &&
+    (localOnly ||
+      hasCurrentCity ||
+      /\b(local\s+(?:[a-z]+\s+)?(?:news|politics|city|civic|community|transit|pulse|updates|coverage|stories|beat|reporting)|locally\b|city\s+politics|city\s+council|neighborhood|(?:san jose|nyc|new york|phoenix|iowa|denver|seattle|columbus|atlanta|portland|boston|chicago|austin|ames|tampa|bend)\s+local)\b/i.test(
+        rawText
+      ));
+  for (const rule of selectedRules) {
+    if (usedSlugs.has(rule.sectionSlug)) continue;
+    usedSlugs.add(rule.sectionSlug);
+    sections.push({
+      slug: rule.sectionSlug,
+      title: rule.sectionTitle,
+      source_domains: filterAllowedDomains([rule.domain], catalog),
+      stories: 6,
+      include_podcasts: includePodcastsDefault,
+      outside_bubble_slot: false,
+      expires_at: null,
+    });
+  }
+
+  // Only pad with World & Macro / Science if NOT local-only AND NOT excluded AND fewer than 3 core (non-local) sections matched
+  const coreNonLocalCount = () => sections.filter((s) => s.slug !== "local_news").length;
+  if (!localOnly && coreNonLocalCount() < 3 && !usedSlugs.has("world_markets") && !excludedDomains.has("world_markets")) {
+    usedSlugs.add("world_markets");
+    sections.push({
+      slug: "world_markets",
+      title: "World & Macro",
+      source_domains: filterAllowedDomains(
+        ["world_markets", "economics_macro"].filter((d) => !excludedDomains.has(d)),
+        catalog
+      ),
+      stories: 6,
+      include_podcasts: includePodcastsDefault,
+      outside_bubble_slot: false,
+      expires_at: null,
+    });
+  }
+  if (!localOnly && coreNonLocalCount() < 3 && !usedSlugs.has("science_chem") && !excludedDomains.has("science_chem")) {
+    usedSlugs.add("science_chem");
+    sections.push({
+      slug: "science_chem",
+      title: "Science & Frontier",
+      source_domains: filterAllowedDomains(
+        ["science_chem", "physics_space"].filter((d) => !excludedDomains.has(d)),
+        catalog
+      ),
+      stories: 6,
+      include_podcasts: includePodcastsDefault,
+      outside_bubble_slot: false,
+      expires_at: null,
+    });
+  }
+
+  if (wantsLocal && !usedSlugs.has("local_news")) {
     usedSlugs.add("local_news");
     const localDomains = ["urbanism_transit", "world_markets", "culture", "climate_earth"].filter(
       (d) => !excludedDomains.has(d)
@@ -2461,52 +2514,6 @@ export function inferBlueprintFromText(
       ),
       stories: 6,
       include_podcasts: false,
-      outside_bubble_slot: false,
-      expires_at: null,
-    });
-  }
-
-  for (const rule of selectedRules) {
-    if (usedSlugs.has(rule.sectionSlug)) continue;
-    usedSlugs.add(rule.sectionSlug);
-    sections.push({
-      slug: rule.sectionSlug,
-      title: rule.sectionTitle,
-      source_domains: filterAllowedDomains([rule.domain], catalog),
-      stories: 6,
-      include_podcasts: includePodcastsDefault,
-      outside_bubble_slot: false,
-      expires_at: null,
-    });
-  }
-
-  // Only pad with World & Macro / Science if NOT local-only AND NOT excluded AND fewer than 3 sections matched
-  if (!localOnly && sections.length < 3 && !usedSlugs.has("world_markets") && !excludedDomains.has("world_markets")) {
-    usedSlugs.add("world_markets");
-    sections.push({
-      slug: "world_markets",
-      title: "World & Macro",
-      source_domains: filterAllowedDomains(
-        ["world_markets", "economics_macro"].filter((d) => !excludedDomains.has(d)),
-        catalog
-      ),
-      stories: 6,
-      include_podcasts: includePodcastsDefault,
-      outside_bubble_slot: false,
-      expires_at: null,
-    });
-  }
-  if (!localOnly && sections.length < 3 && !usedSlugs.has("science_chem") && !excludedDomains.has("science_chem")) {
-    usedSlugs.add("science_chem");
-    sections.push({
-      slug: "science_chem",
-      title: "Science & Frontier",
-      source_domains: filterAllowedDomains(
-        ["science_chem", "physics_space"].filter((d) => !excludedDomains.has(d)),
-        catalog
-      ),
-      stories: 6,
-      include_podcasts: includePodcastsDefault,
       outside_bubble_slot: false,
       expires_at: null,
     });

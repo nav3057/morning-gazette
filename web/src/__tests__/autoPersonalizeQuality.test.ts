@@ -90,7 +90,7 @@ describe("Auto-personalization quality across all 27 domains & live daily_pool",
           outside_bubble_slot: true as const,
           expires_at: null,
         },
-        ...blueprint.sections,
+        ...blueprint.sections.filter((s) => s.slug !== "local_news"),
       ],
     };
 

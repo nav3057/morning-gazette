@@ -486,11 +486,12 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
       }
       const hasLocal = nextBp.sections.some((s) => s.slug === "local_news");
       if (expIncludeLocal && !hasLocal && nextBp.sections.length < 12) {
-        const cityLabel = nextBp.profile.cities
+        const currentCities = nextBp.profile.cities.filter((c) => c.role === "current");
+        const cityLabel = (currentCities.length > 0 ? currentCities : nextBp.profile.cities.slice(0, 1))
           .map((c) => c.name.split(",")[0].trim())
           .filter(Boolean)
-          .slice(0, 2)
-          .join(" & ");
+          .slice(0, 1)
+          .join("");
         nextBp.sections = [
           {
             slug: "local_news",
@@ -1165,7 +1166,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     </span>
                     {edition.coverage_receipt && edition.coverage_receipt.quiet_interests.length > 0 && (
                       <span className="badge">
-                        Quiet today: {edition.coverage_receipt.quiet_interests.slice(0, 2).join(", ")}
+                        Quiet today ({edition.coverage_receipt.quiet_interests.length}): {edition.coverage_receipt.quiet_interests.join(", ")}
                       </span>
                     )}
                   </div>
@@ -2696,9 +2697,16 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 <div className="topic-mix-list topic-mix-compact">
                   {effectiveBlueprint.sections.map((s) => {
                     const cur = deskMixDraft[s.slug] || s.emphasis || "auto";
+                    const deliveredSec = (edition.sections || []).find((es) => es.slug === s.slug);
+                    const actualCount = deliveredSec?.articles?.length || 0;
                     return (
                       <div key={s.slug} className="topic-mix-row">
-                        <strong style={{ fontSize: "0.84rem" }}>{s.title}</strong>
+                        <strong style={{ fontSize: "0.84rem" }}>
+                          {s.title}{" "}
+                          <span className="muted-meta" style={{ fontWeight: 400, fontSize: "0.74rem" }}>
+                            ({actualCount > 0 ? `${actualCount} today` : "quiet today"})
+                          </span>
+                        </strong>
                         <div className="mix-pills">
                           {(
                             [

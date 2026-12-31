@@ -1620,7 +1620,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
               {/* Pre-AI Section Tailoring & Priority Controls (Item #12) */}
               <div style={{ marginBottom: 14 }}>
                 <strong style={{ fontSize: "0.84rem" }}>
-                  Tailor &amp; Prioritize Your Sections (Before AI Editing):
+                  Tailor &amp; Prioritize Your Sections ({pendingBlueprint.sections.length}):
                 </strong>
                 <p className="muted-meta" style={{ margin: "2px 0 8px", fontSize: "0.78rem" }}>
                   Move your highest-priority beats (current role, industry, stocks, local city) to the top, or remove sections you don&apos;t want today.

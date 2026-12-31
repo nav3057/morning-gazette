@@ -552,5 +552,24 @@ describe("Next Wave Guards (Steps 2–5): Retrieval, Receipt, Extractor, Edition
     expect(ed.coverage_receipt?.quiet_interests).not.toContain("Korean semiconductors");
     // Dec 23 source re-dated Dec 30 by aggregator MUST be reconciled to Dec 23 and dropped (>120h)
     expect(ed.sections.flatMap((s) => s.articles).some((a) => /hitachi rail/i.test(a.title))).toBe(false);
+    // Receipt covered & quiet must be strictly disjoint
+    const covSet = new Set(ed.coverage_receipt?.covered_interests || []);
+    for (const q of ed.coverage_receipt?.quiet_interests || []) {
+      expect(covSet.has(q)).toBe(false);
+    }
+  });
+
+  it("Batch A: Local Pulse defaults ON when a current city is present and OFF when explicitly excluded", () => {
+    const { blueprint: bpWithCity } = inferBlueprintFromText(
+      "I am a pediatric nurse in Minneapolis tracking FDA clearances and hospital staffing."
+    );
+    const localSec = bpWithCity.sections.find((s) => s.slug === "local_news");
+    expect(localSec).toBeDefined();
+    expect(localSec?.title).toBe("Local Pulse: Minneapolis");
+
+    const { blueprint: bpNoLocal } = inferBlueprintFromText(
+      "I am a pediatric nurse in Minneapolis tracking FDA clearances. No local news."
+    );
+    expect(bpNoLocal.sections.some((s) => s.slug === "local_news")).toBe(false);
   });
 });
