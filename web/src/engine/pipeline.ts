@@ -2668,6 +2668,11 @@ const CITY_GEO_RULES: Record<string, { direct: string[]; regional: string[]; ant
     direct: ["sydney", "melbourne", "new south wales"],
     regional: ["australia", "australian", "canberra"],
   },
+  "wellington": {
+    direct: ["wellington", "metlink", "hutt valley", "lower hutt", "upper hutt", "porirua", "kapiti", "beehive"],
+    regional: ["new zealand", "aotearoa", "nz"],
+    anti: ["auckland", "christchurch", "waitaki", "canterbury", "otago", "dunedin", "queenstown", "waikato", "hamilton"],
+  },
 };
 
 function escapeRegExp(s: string): string {
@@ -2927,25 +2932,31 @@ const DEMONYM_TO_STEM: Record<string, string[]> = {
   british: ["britain", "british", "uk"],
   french: ["france", "french", "paris"],
   german: ["germany", "german", "berlin"],
+  nz: ["nz", "new zealand", "aotearoa"],
+  uk: ["uk", "united kingdom", "britain", "british"],
+  us: ["us", "u.s.", "united states", "america", "american"],
+  eu: ["eu", "european union", "european"],
 };
 
 const EXACT_WORD_SYNONYMS: Record<string, string[]> = {
   semiconductor: ["semiconductor", "semiconductors", "chipmaker", "chipmakers", "chips", "foundry", "wafer", "wafers", "hbm", "dram"],
   semiconductors: ["semiconductor", "semiconductors", "chipmaker", "chipmakers", "chips", "foundry", "wafer", "wafers", "hbm", "dram"],
-  skiing: ["skiing", "ski", "skis", "skier", "skiers", "snowpack", "ski area", "ski resort"],
-  water: ["water", "watershed", "river", "reservoir", "aquifer", "drought", "snowpack", "groundwater"],
-  grain: ["grain", "grains", "corn", "soybean", "soybeans", "wheat", "crop", "crops"],
-  oncology: ["oncology", "cancer", "tumor", "tumors", "chemotherapy", "chemo", "immunotherapy"],
-  housing: ["housing", "homes", "homebuyers", "rent", "renters", "apartments", "zoning", "mortgage"],
-  agricultural: ["agricultural", "agriculture", "farm", "farmer", "farmers", "farming", "usda", "ranch", "ranchers", "crop", "crops"],
-  healthcare: ["healthcare", "health care", "health", "hospital", "hospitals", "medical", "medicare", "clinic", "patients"],
-  rtd: ["rtd", "light rail", "regional transportation district"],
-  fda: ["fda", "food and drug administration", "510(k)", "clearance", "clearances", "pdufa", "drug approval"],
+  skiing: ["skiing", "ski", "skis", "skier", "skiers", "ski area", "ski resort"],
+  water: ["water", "watershed", "water supply", "water policy", "water rights", "reservoir", "aquifer", "drought"],
+  grain: ["grain", "grains", "corn", "soybean", "soybeans", "wheat"],
+  oncology: ["oncology", "cancer", "tumor", "tumors", "chemotherapy", "immunotherapy"],
+  housing: ["housing", "homebuyers", "rent", "renters", "apartments", "zoning", "mortgage"],
+  agricultural: ["agricultural", "agriculture", "farm", "farmer", "farmers", "farming", "usda", "ranch", "ranchers"],
+  healthcare: ["healthcare", "health care", "health policy", "health system", "medicare"],
+  rtd: ["rtd", "regional transportation district"],
+  rail: ["rail", "light rail", "commuter rail", "a line", "b line", "e line", "w line", "train", "trains", "free fares", "fares"],
+  politics: ["politics", "political", "policy", "veto", "vetoes", "legislation", "lawmakers", "governor", "senate", "congress", "parliament"],
+  fda: ["fda", "food and drug administration", "510(k)"],
   mayo: ["mayo", "mayo clinic"],
-  precision: ["precision", "precision medicine", "precision agriculture", "precision farming", "precision manufacturing"],
-  climate: ["climate", "emissions", "carbon", "net-zero", "decarbonization", "ets", "warming", "adaptation"],
-  quebec: ["quebec", "montreal", "quebecois"],
-  ocean: ["ocean", "maritime", "shipping", "container", "port", "ports", "sea", "vessel", "freight"],
+  precision: ["precision"],
+  climate: ["climate", "climate change", "climate adaptation", "emissions trading"],
+  quebec: ["quebec", "quebecois"],
+  ocean: ["ocean", "maritime", "ocean shipping", "container shipping", "ocean freight"],
 };
 
 function stripDiacriticsLower(s: string): string {
@@ -3004,20 +3015,28 @@ function matchesInterestText(hayLower: string, interest: string): boolean {
     return subTerms.some((t) => matchesInterestText(hayNorm, t));
   }
   if (keywordMatchesBounded(hayNorm, clean)) return true;
-  const words = clean.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOPWORDS.has(w));
+  // Preserve 2-letter geography/entity acronyms (nz, uk, us, eu, ca, au, ai, ev, 5g) so "NZ science funding" never drops "NZ"!
+  const words = clean
+    .split(/[^a-z0-9]+/)
+    .filter((w) => (w.length >= 3 || /^(?:nz|uk|us|eu|ca|au|ai|ev|5g)$/.test(w)) && !STOPWORDS.has(w));
+  // Guard directional region modifiers against unrelated compound places/brands (e.g. "Southwest Florida" / "Southwest Airlines" != "Southwest water politics")
+  let scopedHay = hayNorm;
+  if (words.includes("southwest") && !words.includes("florida") && !words.includes("airlines")) {
+    scopedHay = scopedHay.replace(/\bsouthwest\s+(?:florida|airlines|england|uk|china|france)\b/gi, " ");
+  }
   if (words.length >= 3) {
-    // Strip generic trailing modifier ("policy", "prices") when >=2 specific subject words remain (e.g. "Colorado water policy" -> Colorado + water)
-    const coreWords = words.filter((w) => w !== "policy" && w !== "prices");
+    // Drop only "policy"/"prices"/"light" (when paired with rail+agency) if >=2 specific entity/geo+topic words remain
+    const coreWords = words.filter((w) => w !== "policy" && w !== "prices" && !(w === "light" && words.includes("rail")));
     if (coreWords.length >= 2) {
-      return coreWords.every((w) => wordMatchesWithMorphology(hayNorm, w));
+      return coreWords.every((w) => wordMatchesWithMorphology(scopedHay, w));
     }
   }
   if (words.length >= 2) {
-    // STRICT conjunction: EVERY significant word must match (humanoid != general robotics; Korean semi requires Korea + semi)
-    return words.every((w) => wordMatchesWithMorphology(hayNorm, w));
+    // STRICT conjunction: EVERY significant word must match (humanoid != general robotics; NZ science funding requires NZ + science + funding)
+    return words.every((w) => wordMatchesWithMorphology(scopedHay, w));
   }
   if (words.length === 1) {
-    return wordMatchesWithMorphology(hayNorm, words[0]);
+    return wordMatchesWithMorphology(scopedHay, words[0]);
   }
   return false;
 }
@@ -3231,20 +3250,34 @@ export async function compileEditionFromPool(
       (s) => s.slug === "local_news" || s.slug === "outside_bubble" || s.is_outside_bubble_section
     );
 
-  // Emit real incoming matched wire_item events (6-10 items)
+  // Emit real incoming matched wire_item events (6-10 items) using the SAME hygiene/freshness/city/interest gates as Stage 1!
+  const userCityShortsNorm = activeCitiesForGeo
+    .map((c) => stripDiacriticsLower(c.name.split(",")[0].trim()))
+    .filter((s) => s.length >= 3);
+  const passesPressroomGate = (it: PoolItem): boolean => {
+    if (exclusionGuard.isExcluded(it)) return false;
+    const hayRaw = `${it.title} ${it.snippet || ""}`;
+    if (IRRELEVANT_ITEM_RE.test(hayRaw) || IRRELEVANT_TITLE_START_RE.test((it.title || "").trim())) return false;
+    if (LOCAL_CRIME_BLOTTER_RE.test(hayRaw)) return false;
+    const ageH = ageHoursFromIso(extractEarlierSourceDateIso(it.url, it.snippet || "", it.published_at || ""), nowMs);
+    if (!Number.isFinite(ageH) || ageH < -1.0 || ageH > 120.0) return false;
+    return true;
+  };
   const matchedWirePreview: PoolItem[] = [];
   const seenPreviewTitles = new Set<string>();
   for (const it of effectivePoolItems) {
     if (matchedWirePreview.length >= 8) break;
-    if (exclusionGuard.isExcluded(it)) continue;
+    if (!passesPressroomGate(it)) continue;
     const tKey = it.title.toLowerCase().slice(0, 48);
     if (seenPreviewTitles.has(tKey)) continue;
-    const isLive = Boolean(it.is_live_wire || it.id.startsWith("live_") || it.geo_tag || it.interest_tag);
-    const hay = `${it.title} ${it.snippet}`.toLowerCase();
+    const geoNorm = stripDiacriticsLower(it.geo_tag || "");
+    const geoMatchesUserCity = Boolean(geoNorm && userCityShortsNorm.some((c) => geoNorm.includes(c)));
+    const isLiveForUser = Boolean(it.is_live_wire || it.id.startsWith("live_") || it.interest_tag || geoMatchesUserCity);
+    const hay = stripDiacriticsLower(`${it.title} ${it.snippet || ""}`);
     const matchesUserInterest =
-      isLive ||
+      isLiveForUser ||
       (blueprint.profile.checklist_interests || []).some((ci) => matchesInterestText(hay, ci)) ||
-      blueprint.editorial.boost_entities.some((b) => keywordMatchesBounded(hay, b));
+      blueprint.editorial.boost_entities.some((b) => keywordMatchesBounded(hay, stripDiacriticsLower(b)));
     if (!matchesUserInterest) continue;
     seenPreviewTitles.add(tKey);
     matchedWirePreview.push(it);
@@ -3253,7 +3286,7 @@ export async function compileEditionFromPool(
   if (matchedWirePreview.length < 6) {
     for (const it of effectivePoolItems) {
       if (matchedWirePreview.length >= 6) break;
-      if (exclusionGuard.isExcluded(it)) continue;
+      if (!passesPressroomGate(it)) continue;
       if (!readerCoreDomainSet.has(it.domain)) continue;
       const tKey = it.title.toLowerCase().slice(0, 48);
       if (seenPreviewTitles.has(tKey)) continue;
@@ -3553,7 +3586,7 @@ export async function compileEditionFromPool(
           cand.geo_match_label =
             bestTier === "direct"
               ? `City dispatch for ${uniqueCities} (${cand.source})`
-              : `Metro / State reporting for ${uniqueCities} (${cand.source})`;
+              : `Metro / State / National reporting for ${uniqueCities} (${cand.source})`;
           perCityBuckets[bestIdx].push(cand);
         }
       }
@@ -4817,7 +4850,7 @@ Return ONLY valid JSON:
 
   // Single-source receipt & stale-card truth from final delivered story IDs ONLY:
   // 1) Guarantee every delivered story >72h carries visible freshness_window="120h" + developing_this_week=true.
-  // 2) Tag each delivered story with exact matched_interests from delivered story text (title + box_headline + rss_summary + summary_paragraphs + source; NEVER why_selected).
+  // 2) Tag each delivered story with exact matched_interests from factual source fields ONLY (title + box_headline + rss_summary + source; NEVER AI commentary/summary_paragraphs/why_selected).
   // 3) Compute coverage_receipt.covered_interests / quiet_interests strictly by aggregating final delivered story IDs.
   const coveredTagSet = new Set<string>();
   for (const { sec, art, orig } of allSelectedArticles) {
@@ -4826,7 +4859,7 @@ Return ONLY valid JSON:
       art.developing_this_week = true;
     }
     const factualHay = stripDiacriticsLower(
-      `${art.title} ${art.box_headline} ${art.rss_summary} ${(art.summary_paragraphs || []).join(" ")} ${art.source || ""}`
+      `${art.title} ${art.box_headline} ${art.rss_summary} ${art.source || ""}`
     );
     const matchedForStory: string[] = [];
     for (const interest of interestsToAudit) {
@@ -4839,10 +4872,12 @@ Return ONLY valid JSON:
           if (!cityShort) {
             isHit = true;
           } else {
-            const localHay = `${factualHay} ${stripDiacriticsLower(orig?.geo_tag || "")}`;
+            // Require city name in factual text (or direct city dispatch, never purely statewide feed geo_tag alone)
+            const isDirectCity = Boolean(orig?.geo_match_label && /^City dispatch/i.test(orig.geo_match_label));
+            const localHay = isDirectCity ? `${factualHay} ${stripDiacriticsLower(orig?.geo_tag || "")}` : factualHay;
             isHit = keywordMatchesBounded(localHay, cityShort);
           }
-        } else if (cityShort && orig?.geo_tag && stripDiacriticsLower(orig.geo_tag).includes(cityShort)) {
+        } else if (cityShort && keywordMatchesBounded(factualHay, cityShort)) {
           isHit = true;
         }
       } else {
@@ -5126,6 +5161,37 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
     extraAntiRegexes
   );
 
+  // Enforce unique, valid [[slug:index]] citations across Front Page editorial & section editorials
+  const validDeliveredRefSet = new Set(
+    populatedSecs.flatMap((s) => s.articles.map((a) => `${s.slug}:${a.index}`))
+  );
+  const seenFrontCites = new Set<string>();
+  const cleanFrontParagraphs = frontParagraphs.map((para) =>
+    para
+      .replace(/\[\[([a-z0-9_]+):(\d+)\]\]/gi, (full, slug: string, idx: string) => {
+        const ref = `${slug}:${idx}`;
+        if (!validDeliveredRefSet.has(ref) || seenFrontCites.has(ref)) return "";
+        seenFrontCites.add(ref);
+        return full;
+      })
+      .replace(/\s{2,}/g, " ")
+      .trim()
+  );
+  for (const sec of editionSections) {
+    const validIdxSet = new Set(sec.articles.map((a) => String(a.index)));
+    const seenSecCites = new Set<string>();
+    sec.editorial_paragraphs = (sec.editorial_paragraphs || []).map((para) =>
+      para
+        .replace(/\[\[(\d+)\]\]/g, (full, idx: string) => {
+          if (!validIdxSet.has(idx) || seenSecCites.has(idx)) return "";
+          seenSecCites.add(idx);
+          return full;
+        })
+        .replace(/\s{2,}/g, " ")
+        .trim()
+    );
+  }
+
   const edition: Edition = {
     schema_version: 4,
     date: todayStr,
@@ -5140,8 +5206,8 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
     stock_quotes: stockQuotes,
     editors_brief: {
       headline: frontHeadline,
-      body: frontParagraphs.join("\n\n"),
-      paragraphs: frontParagraphs,
+      body: cleanFrontParagraphs.join("\n\n"),
+      paragraphs: cleanFrontParagraphs,
     },
     sections: editionSections,
     llm_enhanced: stage3UsedAi || stage4Enhanced || frontPageUsedAi,

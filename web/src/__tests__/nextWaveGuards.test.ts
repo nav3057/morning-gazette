@@ -1176,7 +1176,7 @@ describe("Next Wave Guards (Steps 2–5): Retrieval, Receipt, Extractor, Edition
         { id: "r1", title: "Seoul chipmakers expand HBM wafer production", url: "https://ex.com/r1", source: "Wire", domain: "semiconductors", topic_key: "semiconductors", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "South Korea foundry investment rises for AI chips." },
         { id: "r2", title: "Denver light rail corridor improves winter reliability", url: "https://ex.com/r2", source: "Wire", domain: "urbanism_transit", topic_key: "urbanism_transit", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Regional Transportation District updates Colorado river and reservoir snowpack water plans." },
         { id: "r3", title: "FDA grants 510(k) clearance to Mayo Clinic precision oncology assay", url: "https://ex.com/r3", source: "Wire", domain: "biotech_medicine", topic_key: "biotech_medicine", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Precision medicine diagnostic approved for hospital use." },
-        { id: "r4", title: "Québec hospitals pilot climate resilience and decarbonization standards", url: "https://ex.com/r4", source: "CBC Health", domain: "biotech_medicine", topic_key: "biotech_medicine", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Montréal health network adopts emissions adaptation targets." },
+        { id: "r4", title: "Québec healthcare system pilots climate adaptation standards", url: "https://ex.com/r4", source: "CBC Health", domain: "biotech_medicine", topic_key: "biotech_medicine", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Québec health policy network adopts climate adaptation targets." },
         { id: "r5", title: "Maritime container ports expand ocean vessel capacity", url: "https://ex.com/r5", source: "FreightWaves", domain: "supply_chain_mfg", topic_key: "supply_chain_mfg", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Global maritime freight shipping volumes recover." },
       ],
       podcasts: [],
@@ -1233,6 +1233,137 @@ describe("Next Wave Guards (Steps 2–5): Retrieval, Receipt, Extractor, Edition
     expect(atlLocal).toBeDefined();
     expect(atlLocal!.articles[0].title).toMatch(/Atlanta MARTA/i);
     expect(atlLocal!.articles[0].why_selected).toMatch(/City dispatch/i);
-    expect(atlLocal!.articles[1].why_selected).toMatch(/Metro \/ State reporting/i);
+    expect(atlLocal!.articles[1].why_selected).toMatch(/Metro \/ State \/ National reporting/i);
+  });
+
+  it("Smoke Fix: strict entity+geo conjunction rejects generic synonym alone (Jordan/Aroha/Camille), Pressroom uses same gates, unique citations", async () => {
+    const nowMs = Date.parse("2026-12-31T22:00:00Z");
+    const freshIso = new Date(nowMs - 2 * 3_600_000).toISOString();
+    const staleIso = new Date(nowMs - 180 * 3_600_000).toISOString();
+
+    // 1. Generic synonyms alone MUST NOT trigger false-covered on Jordan/Aroha/Camille!
+    const bp = inferBlueprintFromText(
+      "Urban transit planner in Denver, CO tracking RTD light rail, Colorado water policy, Pacific climate adaptation, and Quebec healthcare."
+    ).blueprint;
+    bp.profile.checklist_interests = ["RTD light rail", "Colorado water policy", "Pacific climate adaptation", "Quebec healthcare"];
+    bp.sections = [
+      { slug: "urbanism_transit", title: "Transit & Policy", source_domains: ["urbanism_transit", "biotech_medicine"], stories: 6, include_podcasts: false, outside_bubble_slot: false, expires_at: null },
+    ];
+    const genericTrapPool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-31",
+      generated_at: freshIso,
+      domains: {},
+      items: [
+        // Generic "light rail" without RTD, "river" without water policy, "warming" without Pacific climate, "patients" without Quebec healthcare!
+        { id: "trap1", title: "Seattle light rail expands service across river bridge", url: "https://ex.com/trap1", source: "Wire", domain: "urbanism_transit", topic_key: "urbanism_transit", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Regional warming affects transit schedules for patients in Ontario." },
+        // Stale & foreign-city item MUST NOT leak into Pressroom wire_item events
+        { id: "stale-kc", title: "Kansas City old story", url: "https://ex.com/stale-kc", source: "Beacon KC", domain: "local_news", topic_key: "local_kc", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: staleIso, snippet: "Old Kansas City news.", geo_tag: "Kansas City, MO" },
+      ],
+      podcasts: [],
+      stats: { feed_count: 1, ok_feeds: 1, failed_feeds: 0, item_count: 2, podcast_count: 0, domain_count: 2 },
+    };
+    const wireEvents: string[] = [];
+    const ed = await compileEditionFromPool(genericTrapPool, bp, {
+      nowMs,
+      fetchWeather: false,
+      retrievalMode: "off",
+      onBuildEvent: (ev) => {
+        if (ev.stage === "wire_item") wireEvents.push(ev.wireItem?.title || ev.message || "");
+      },
+    });
+    expect(ed.coverage_receipt?.covered_interests).toEqual([]);
+    expect(ed.coverage_receipt?.quiet_interests).toEqual(
+      expect.arrayContaining(["RTD light rail", "Colorado water policy", "Pacific climate adaptation", "Quebec healthcare"])
+    );
+    expect(wireEvents.some((h) => /Kansas City old story/i.test(h))).toBe(false);
+    // Unique citations in editors_brief
+    const briefText = (ed.editors_brief?.paragraphs || []).join(" ");
+    const cites = [...briefText.matchAll(/\[\[([a-z0-9_]+:\d+)\]\]/gi)].map((m) => m[1]);
+    expect(new Set(cites).size).toBe(cites.length);
+  });
+
+  it("Smoke 6m General Mechanism: exact negative/positive receipt conjunctions + Wellington != Auckland/Christchurch purity", async () => {
+    const nowMs = Date.parse("2026-12-31T22:30:00Z");
+    const freshIso = new Date(nowMs - 2 * 3_600_000).toISOString();
+
+    // 1. Negative fixtures: Southwest Florida != Southwest water politics, Escalon transit != Denver RTD,
+    //    generic Indigenous != Māori, US/Germany != NZ science funding
+    const negBp = inferBlueprintFromText(
+      "Policy analyst in Wellington, NZ tracking Southwest water politics, Denver RTD, Māori health, and NZ science funding."
+    ).blueprint;
+    negBp.profile.checklist_interests = [
+      "Southwest water politics",
+      "Denver RTD",
+      "Māori health",
+      "NZ science funding",
+    ];
+    negBp.sections = [
+      { slug: "world_markets", title: "Policy & Science", source_domains: ["world_markets", "urbanism_transit", "biotech_medicine", "science_chem"], stories: 6, include_podcasts: false, outside_bubble_slot: false, expires_at: null },
+    ];
+    const negPool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-31",
+      generated_at: freshIso,
+      domains: {},
+      items: [
+        { id: "n1", title: "Southwest Florida water quality monitoring expands after storm", url: "https://ex.com/n1", source: "FL Wire", domain: "world_markets", topic_key: "world_markets", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Southwest Florida counties test coastal water runoff." },
+        { id: "n2", title: "Escalon transit service updates rural bus schedule", url: "https://ex.com/n2", source: "CA Local", domain: "urbanism_transit", topic_key: "urbanism_transit", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Escalon transit riders see new afternoon bus routes." },
+        { id: "n3", title: "Indigenous health programs receive clinic grants in Canada", url: "https://ex.com/n3", source: "HealthWire", domain: "biotech_medicine", topic_key: "biotech_medicine", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Generic indigenous community health initiatives expand." },
+        { id: "n4", title: "US and Germany announce joint science funding for physics labs", url: "https://ex.com/n4", source: "ScienceWire", domain: "science_chem", topic_key: "science_chem", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Berlin and Washington boost science funding budgets for 2027." },
+      ],
+      podcasts: [],
+      stats: { feed_count: 1, ok_feeds: 1, failed_feeds: 0, item_count: 4, podcast_count: 0, domain_count: 4 },
+    };
+    const negEd = await compileEditionFromPool(negPool, negBp, { nowMs, fetchWeather: false, retrievalMode: "off" });
+    expect(negEd.coverage_receipt?.covered_interests).toEqual([]);
+    expect(negEd.coverage_receipt?.quiet_interests).toEqual(
+      expect.arrayContaining(["Southwest water politics", "Denver RTD", "Māori health", "NZ science funding"])
+    );
+
+    // 2. Positive fixtures: RTD A Line/free fares + Colorado water veto covered, skiing quiet
+    const posBp = inferBlueprintFromText(
+      "Urban transit planner in Denver, CO tracking RTD light rail, Colorado water policy, and skiing."
+    ).blueprint;
+    posBp.profile.checklist_interests = ["RTD light rail", "Colorado water policy", "skiing"];
+    posBp.sections = [
+      { slug: "urbanism_transit", title: "Transit & Water", source_domains: ["urbanism_transit"], stories: 6, include_podcasts: false, outside_bubble_slot: false, expires_at: null },
+    ];
+    const posPool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-31",
+      generated_at: freshIso,
+      domains: {},
+      items: [
+        { id: "p1", title: "RTD A Line offers free fares for New Year's Eve riders", url: "https://cpr.org/rtd-a-line", source: "CPR News", domain: "urbanism_transit", topic_key: "urbanism_transit", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Denver RTD A Line free fares run overnight." },
+        { id: "p2", title: "Governor issues Colorado water veto over pipeline bill", url: "https://coloradosun.com/water-veto", source: "Colorado Sun", domain: "urbanism_transit", topic_key: "urbanism_transit", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Colorado water veto reshapes western slope policy." },
+      ],
+      podcasts: [],
+      stats: { feed_count: 1, ok_feeds: 1, failed_feeds: 0, item_count: 2, podcast_count: 0, domain_count: 1 },
+    };
+    const posEd = await compileEditionFromPool(posPool, posBp, { nowMs, fetchWeather: false, retrievalMode: "off" });
+    expect(posEd.coverage_receipt?.covered_interests).toEqual(expect.arrayContaining(["RTD light rail", "Colorado water policy"]));
+    expect(posEd.coverage_receipt?.quiet_interests).toContain("skiing");
+
+    // 3. Track C: Wellington != Auckland / Christchurch purity
+    const wellBp = inferBlueprintFromText("Climate economist in Wellington, NZ tracking Wellington local news.").blueprint;
+    const wellPool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-31",
+      generated_at: freshIso,
+      domains: {},
+      items: [
+        { id: "auk", title: "Auckland rings in 2027 with Sky Tower fireworks", url: "https://rnz.co.nz/auk", source: "RNZ News", domain: "local_news", topic_key: "local_wellington_rnz", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Auckland and Christchurch celebrate New Year.", geo_tag: "Wellington, NZ" },
+        { id: "wlg1", title: "Wellington City Council upgrades harbour seawall", url: "https://rnz.co.nz/wlg1", source: "RNZ News", domain: "local_news", topic_key: "local_wellington_rnz", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Wellington waterfront climate project begins.", geo_tag: "Wellington, NZ" },
+        { id: "wlg2", title: "Metlink Wellington adds peak Hutt Valley electric trains", url: "https://rnz.co.nz/wlg2", source: "RNZ News", domain: "local_news", topic_key: "local_wellington_rnz", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Wellington commuter rail expands morning capacity.", geo_tag: "Wellington, NZ" },
+      ],
+      podcasts: [],
+      stats: { feed_count: 1, ok_feeds: 1, failed_feeds: 0, item_count: 3, podcast_count: 0, domain_count: 1 },
+    };
+    const wellEd = await compileEditionFromPool(wellPool, wellBp, { nowMs, fetchWeather: false, retrievalMode: "off" });
+    const wellLocal = wellEd.sections.find((s) => s.slug === "local_news");
+    expect(wellLocal).toBeDefined();
+    expect(wellLocal!.articles.map((a) => a.title).join(" | ")).not.toMatch(/Auckland|Christchurch/i);
+    expect(wellLocal!.articles.every((a) => /^City dispatch/i.test(a.why_selected))).toBe(true);
   });
 });

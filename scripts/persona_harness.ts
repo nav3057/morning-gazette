@@ -322,21 +322,27 @@ function evaluateHardGates(
       const synMap: Record<string, RegExp> = {
         semiconductor: /\b(?:semiconductor|semiconductors|chipmaker|chipmakers|chips|foundry|wafer|wafers|hbm|dram)\b/i,
         semiconductors: /\b(?:semiconductor|semiconductors|chipmaker|chipmakers|chips|foundry|wafer|wafers|hbm|dram)\b/i,
-        skiing: /\b(?:skiing|ski|skis|skier|skiers|snowpack|ski\s+area|ski\s+resort)\b/i,
-        water: /\b(?:water|watershed|river|reservoir|aquifer|drought|snowpack|groundwater)\b/i,
-        grain: /\b(?:grain|grains|corn|soybean|soybeans|wheat|crop|crops)\b/i,
-        oncology: /\b(?:oncology|cancer|tumor|tumors|chemotherapy|chemo|immunotherapy)\b/i,
-        housing: /\b(?:housing|homes|homebuyers|rent|renters|apartments|zoning|mortgage)\b/i,
-        agricultural: /\b(?:agricultural|agriculture|farm|farmer|farmers|farming|usda|ranch|ranchers|crop|crops)\b/i,
-        healthcare: /\b(?:healthcare|health\s+care|health|hospital|hospitals|medical|medicare|clinic|patients)\b/i,
+        skiing: /\b(?:skiing|ski|skis|skier|skiers|ski\s+area|ski\s+resort)\b/i,
+        water: /\b(?:water|watershed|water\s+supply|water\s+policy|water\s+rights|reservoir|aquifer|drought)\b/i,
+        grain: /\b(?:grain|grains|corn|soybean|soybeans|wheat)\b/i,
+        oncology: /\b(?:oncology|cancer|tumor|tumors|chemotherapy|immunotherapy)\b/i,
+        housing: /\b(?:housing|homebuyers|rent|renters|apartments|zoning|mortgage)\b/i,
+        agricultural: /\b(?:agricultural|agriculture|farm|farmer|farmers|farming|usda|ranch|ranchers)\b/i,
+        healthcare: /\b(?:healthcare|health\s+care|health\s+policy|health\s+system|medicare)\b/i,
         canadian: /\b(?:canada|canadian|ottawa|montr[eé]al|quebec|ontario)\b/i,
-        rtd: /\b(?:rtd|light\s+rail|regional\s+transportation\s+district)\b/i,
-        fda: /\b(?:fda|food\s+and\s+drug\s+administration|510\(k\)|clearance|clearances|pdufa|drug\s+approval)\b/i,
+        rtd: /\b(?:rtd|regional\s+transportation\s+district)\b/i,
+        rail: /\b(?:rail|light\s+rail|commuter\s+rail|a\s+line|b\s+line|e\s+line|w\s+line|train|trains|free\s+fares|fares)\b/i,
+        politics: /\b(?:politics|political|policy|veto|vetoes|legislation|lawmakers|governor|senate|congress|parliament)\b/i,
+        nz: /\b(?:nz|new\s+zealand|aotearoa)\b/i,
+        uk: /\b(?:uk|united\s+kingdom|britain|british)\b/i,
+        us: /\b(?:us|u\.s\.|united\s+states|america|american)\b/i,
+        eu: /\b(?:eu|european\s+union|european)\b/i,
+        fda: /\b(?:fda|food\s+and\s+drug\s+administration|510\(k\))\b/i,
         mayo: /\b(?:mayo|mayo\s+clinic)\b/i,
         precision: /\b(?:precision)\b/i,
-        climate: /\b(?:climate|emissions|carbon|net-zero|decarbonization|ets|warming|adaptation)\b/i,
-        quebec: /\b(?:quebec|montreal|quebecois)\b/i,
-        ocean: /\b(?:ocean|maritime|shipping|container|port|ports|sea|vessel|freight)\b/i,
+        climate: /\b(?:climate|climate\s+change|climate\s+adaptation|emissions\s+trading)\b/i,
+        quebec: /\b(?:quebec|quebecois)\b/i,
+        ocean: /\b(?:ocean|maritime|ocean\s+shipping|container\s+shipping|ocean\s+freight)\b/i,
       };
       if (synMap[w]) return synMap[w].test(hay);
       const s = stemOf(w);
@@ -496,20 +502,24 @@ function evaluateHardGates(
     detail: `dateMismatch=${dateMismatch} unlabeledStale=${unlabeledStale}`,
   });
 
-  // G12: Header = Body = Front parity + exact delivered story IDs in receipt & front_page citations
+  // G12: Header = Body = Front parity + unique valid delivered citations + exact delivered story IDs
   const deliveredUidSet = new Set(allArts.map(({ sec, art }) => `${sec.slug}:${art.index}`));
   const frontText = `${ed.editors_brief?.headline || ""} ${(ed.editors_brief?.paragraphs || []).join(" ")}`;
   const badFrontCites: string[] = [];
+  const dupFrontCites: string[] = [];
+  const seenFrontCites = new Set<string>();
   for (const m of frontText.matchAll(/\[\[([a-z0-9_]+):(\d+)\]\]/gi)) {
     const key = `${m[1]}:${m[2]}`;
     if (!deliveredUidSet.has(key)) badFrontCites.push(key);
+    else if (seenFrontCites.has(key)) dupFrontCites.push(key);
+    else seenFrontCites.add(key);
   }
   const receiptUniqueCovered = new Set(ed.coverage_receipt?.covered_interests || []);
   const receiptMatchesDelivered = Array.from(receiptUniqueCovered).every((c) => deliveredMatchedSet.has(c));
   gates.push({
     gate: "G12_header_body_front_parity",
-    pass: badFrontCites.length === 0 && receiptMatchesDelivered && counts.totalStories === deliveredSum,
-    detail: `badFrontCites=[${badFrontCites.join(",")}] receiptParity=${receiptMatchesDelivered} stories=${counts.totalStories}`,
+    pass: badFrontCites.length === 0 && dupFrontCites.length === 0 && receiptMatchesDelivered && counts.totalStories === deliveredSum,
+    detail: `badFrontCites=[${badFrontCites.join(",")}] dupFrontCites=[${dupFrontCites.join(",")}] receiptParity=${receiptMatchesDelivered} stories=${counts.totalStories}`,
   });
 
   // G13: Dual-city local honesty (every city in Local Pulse title/local_cities must be represented in delivered Local Pulse stories)
