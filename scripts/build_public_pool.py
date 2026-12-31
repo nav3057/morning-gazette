@@ -1806,6 +1806,35 @@ def build_public_pool(
         },
     }
 
+    # Drop any external RSS item/podcast whose URL itself embeds an email/Fediverse handle
+    # and scrub any residual email-like string from text fields before running the strict PII guard.
+    def _scrub_obj(val: Any) -> Any:
+        if isinstance(val, str):
+            return _EMAIL_RE.sub("[redacted]", val)
+        if isinstance(val, list):
+            return [_scrub_obj(v) for v in val]
+        if isinstance(val, dict):
+            return {k: (v if k == "url" else _scrub_obj(v)) for k, v in val.items()}
+        return val
+
+    pool_data["items"] = [
+        _scrub_obj(it)
+        for it in pool_data["items"]
+        if not _EMAIL_RE.search(str(it.get("url") or ""))
+    ]
+    for it in pool_data["items"]:
+        if isinstance(it.get("corroborating_sources"), list):
+            it["corroborating_sources"] = [
+                cs for cs in it["corroborating_sources"] if not _EMAIL_RE.search(str(cs.get("url") or ""))
+            ]
+    pool_data["podcasts"] = [
+        _scrub_obj(p)
+        for p in pool_data["podcasts"]
+        if not _EMAIL_RE.search(str(p.get("url") or ""))
+    ]
+    pool_data["stats"]["item_count"] = len(pool_data["items"])
+    pool_data["stats"]["podcast_count"] = len(pool_data["podcasts"])
+
     gzip_bytes = _enforce_size_budget(pool_data, max_gzip_bytes=480_000)
     if gzip_bytes >= 512_000:
         raise RuntimeError(f"Gzipped daily_pool.json exceeds 500 KB budget: {gzip_bytes} bytes")
