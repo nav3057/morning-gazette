@@ -1025,4 +1025,214 @@ describe("Next Wave Guards (Steps 2–5): Retrieval, Receipt, Extractor, Edition
     expect(dualLocal!.local_cities).toEqual(["Denver, CO"]);
     expect(dualEd.coverage_receipt?.quiet_interests).toContain("Albuquerque local");
   });
+
+  it("Mega Wave 3 Tracks A–E: live-like AI receipt truth (Korean/RTD/water/FDA/Mayo/precision/climate/Quebec/ocean), global rugby/speculation/gossip hard-drop, French Camille identity, Atlanta city vs metro/state label", async () => {
+    const nowMs = Date.parse("2026-12-31T21:00:00Z");
+    const freshIso = new Date(nowMs - 2 * 3_600_000).toISOString();
+
+    // 1. Track C: French Camille -> literal name "Camille Dubois" (NOT "Reader"), literal role (NOT "mid-career"), Montréal, CA
+    const frCamilleBio =
+      "Je m'appelle Camille Dubois, coordinatrice d'essais cliniques à Montréal, Québec. Je suis les essais en oncologie, la santé au Québec, et les nouvelles locales de Montréal.";
+    const frCamilleBp = inferBlueprintFromText(frCamilleBio).blueprint;
+    expect(frCamilleBp.profile.name).toBe("Camille Dubois");
+    expect(frCamilleBp.profile.name).not.toBe("Reader");
+    expect(frCamilleBp.profile.role).not.toMatch(/builder|mid-career/i);
+    expect(frCamilleBp.profile.cities.some((c) => /montr[eé]al/i.test(c.name))).toBe(true);
+    expect(frCamilleBp.sections.some((s) => s.slug === "local_news")).toBe(true);
+
+    // 2. Track B: Aroha global exclusions (sports/rugby, stock speculation, gossip) hard-dropped across front, local, outside & suggestions
+    const arohaBp = inferBlueprintFromText(
+      "Public-sector climate economist in Wellington, NZ tracking Pacific climate adaptation and central bank policy. No sports, no rugby, no stock speculation, no celebrity gossip."
+    ).blueprint;
+    const arohaSugs = generateInferredSuggestions(arohaBp);
+    expect(arohaSugs.some((s) => /\b(rugby|sports?|all blacks|meme stock|gossip|celebrity)\b/i.test(`${s.title} ${s.pitch}`))).toBe(false);
+
+    const arohaPool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-31",
+      generated_at: freshIso,
+      domains: {},
+      items: [
+        {
+          id: "nz-rugby-leak",
+          title: "All Blacks name new Super Rugby squad ahead of Wellington test",
+          url: "https://rnz.co.nz/rugby-1",
+          source: "RNZ News",
+          domain: "local_news",
+          topic_key: "local_wellington_rnz",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "New Zealand rugby selectors announced Wellington roster changes.",
+          geo_tag: "Wellington, NZ",
+        },
+        {
+          id: "nz-speculation",
+          title: "Meme stocks and day trading tips: 3 hot stocks to buy before 2027",
+          url: "https://ex.com/meme-stocks",
+          source: "MarketBuzz",
+          domain: "economics_macro",
+          topic_key: "economics_macro",
+          tier: "tier_2_trade",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Short squeeze and options trading speculation surges on WallStreetBets.",
+        },
+        {
+          id: "nz-gossip",
+          title: "Hollywood gossip: celebrity drama and breakup rumors hit red carpet",
+          url: "https://ex.com/gossip",
+          source: "TabloidWire",
+          domain: "culture",
+          topic_key: "culture",
+          tier: "tier_2_trade",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Paparazzi capture latest celebrity gossip and dating rumors.",
+        },
+        {
+          id: "nz-climate-1",
+          title: "New Zealand emissions trading scheme carbon price outlook for 2027",
+          url: "https://rnz.co.nz/climate-ets",
+          source: "RNZ Business",
+          domain: "economics_macro",
+          topic_key: "niche_nz_business",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Reserve Bank and climate economists review Pacific adaptation funding.",
+        },
+        {
+          id: "nz-local-1",
+          title: "Wellington regional council approves seawall climate adaptation plan",
+          url: "https://rnz.co.nz/wellington-seawall",
+          source: "RNZ News",
+          domain: "local_news",
+          topic_key: "local_wellington_rnz",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Wellington coastal infrastructure upgrades begin next quarter.",
+          geo_tag: "Wellington, NZ",
+        },
+        {
+          id: "nz-local-2",
+          title: "Wellington commuter rail timetable expands peak electric train capacity",
+          url: "https://rnz.co.nz/wellington-rail",
+          source: "RNZ News",
+          domain: "local_news",
+          topic_key: "local_wellington_rnz",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Metlink Wellington adds morning services across the Hutt Valley line.",
+          geo_tag: "Wellington, NZ",
+        },
+      ],
+      podcasts: [],
+      stats: { feed_count: 3, ok_feeds: 3, failed_feeds: 0, item_count: 6, podcast_count: 0, domain_count: 3 },
+    };
+    const arohaEd = await compileEditionFromPool(arohaPool, arohaBp, { nowMs, fetchWeather: false, retrievalMode: "off" });
+    const arohaAllText = [
+      ...arohaEd.sections.flatMap((s) => s.articles.map((a) => `${a.title} ${a.rss_summary}`)),
+      ...(arohaEd.major_world_events || []).map((w) => w.title),
+      arohaEd.editors_brief?.headline || "",
+      ...(arohaEd.editors_brief?.paragraphs || []),
+    ].join(" ");
+    expect(arohaAllText).not.toMatch(/All Blacks|Super Rugby|Meme stocks|WallStreetBets|Hollywood gossip|Paparazzi/i);
+    expect(arohaEd.coverage_receipt?.covered_interests).toContain("Pacific climate adaptation");
+
+    // 3. Track A: Receipt truth regression across Korean, RTD, water, FDA, Mayo, precision, climate, Quebec, ocean
+    const regBp = inferBlueprintFromText(
+      "Medical device and logistics researcher in Minneapolis, MN tracking Korean semiconductors, RTD light rail, water policy, FDA clearances, Mayo Clinic, precision medicine, climate adaptation, Quebec healthcare, and ocean shipping."
+    ).blueprint;
+    regBp.profile.checklist_interests = [
+      "Korean semiconductors",
+      "RTD light rail",
+      "Colorado water policy",
+      "FDA clearances",
+      "Mayo Clinic",
+      "precision medicine",
+      "climate adaptation",
+      "Quebec healthcare",
+      "ocean shipping",
+    ];
+    regBp.sections = [
+      { slug: "biotech_medicine", title: "Biotech & Medicine", source_domains: ["biotech_medicine"], stories: 6, include_podcasts: false, outside_bubble_slot: false, expires_at: null },
+      { slug: "supply_chain_mfg", title: "Supply Chain & Tech", source_domains: ["supply_chain_mfg", "semiconductors", "urbanism_transit"], stories: 6, include_podcasts: false, outside_bubble_slot: false, expires_at: null },
+    ];
+    const regPool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-31",
+      generated_at: freshIso,
+      domains: {},
+      items: [
+        { id: "r1", title: "Seoul chipmakers expand HBM wafer production", url: "https://ex.com/r1", source: "Wire", domain: "semiconductors", topic_key: "semiconductors", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "South Korea foundry investment rises for AI chips." },
+        { id: "r2", title: "Denver light rail corridor improves winter reliability", url: "https://ex.com/r2", source: "Wire", domain: "urbanism_transit", topic_key: "urbanism_transit", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Regional Transportation District updates Colorado river and reservoir snowpack water plans." },
+        { id: "r3", title: "FDA grants 510(k) clearance to Mayo Clinic precision oncology assay", url: "https://ex.com/r3", source: "Wire", domain: "biotech_medicine", topic_key: "biotech_medicine", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Precision medicine diagnostic approved for hospital use." },
+        { id: "r4", title: "Québec hospitals pilot climate resilience and decarbonization standards", url: "https://ex.com/r4", source: "CBC Health", domain: "biotech_medicine", topic_key: "biotech_medicine", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Montréal health network adopts emissions adaptation targets." },
+        { id: "r5", title: "Maritime container ports expand ocean vessel capacity", url: "https://ex.com/r5", source: "FreightWaves", domain: "supply_chain_mfg", topic_key: "supply_chain_mfg", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Global maritime freight shipping volumes recover." },
+      ],
+      podcasts: [],
+      stats: { feed_count: 2, ok_feeds: 2, failed_feeds: 0, item_count: 5, podcast_count: 0, domain_count: 4 },
+    };
+    const regEd = await compileEditionFromPool(regPool, regBp, { nowMs, fetchWeather: false, retrievalMode: "off" });
+    expect(regEd.coverage_receipt?.quiet_interests).toEqual([]);
+    expect(regEd.coverage_receipt?.covered_interests).toHaveLength(9);
+
+    // 4. Track D: Marcus Atlanta city dispatch ranked ahead of statewide Georgia story + labelled Metro / State
+    const marcusBp = inferBlueprintFromText(
+      "Supply chain manager in Atlanta, GA tracking freight logistics and Atlanta local news. No sports."
+    ).blueprint;
+    const atlGeoPool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-31",
+      generated_at: freshIso,
+      domains: {},
+      items: [
+        {
+          id: "ga-state",
+          title: "Georgia lawmakers debate rural bridge funding for 2027",
+          url: "https://georgiarecorder.com/ga-bridges",
+          source: "Georgia Recorder",
+          domain: "local_news",
+          topic_key: "local_atlanta_garecorder",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Statewide transportation budget faces review in the Georgia legislature.",
+          geo_tag: "Atlanta, GA",
+        },
+        {
+          id: "atl-city",
+          title: "Atlanta MARTA unveils new downtown bus rapid transit corridor",
+          url: "https://wabe.org/atlanta-marta",
+          source: "WABE",
+          domain: "local_news",
+          topic_key: "local_atlanta_wabe",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Metro Atlanta riders gain dedicated transit lanes in Fulton County.",
+          geo_tag: "Atlanta, GA",
+        },
+      ],
+      podcasts: [],
+      stats: { feed_count: 2, ok_feeds: 2, failed_feeds: 0, item_count: 2, podcast_count: 0, domain_count: 1 },
+    };
+    const atlEd = await compileEditionFromPool(atlGeoPool, marcusBp, { nowMs, fetchWeather: false, retrievalMode: "off" });
+    const atlLocal = atlEd.sections.find((s) => s.slug === "local_news");
+    expect(atlLocal).toBeDefined();
+    expect(atlLocal!.articles[0].title).toMatch(/Atlanta MARTA/i);
+    expect(atlLocal!.articles[0].why_selected).toMatch(/City dispatch/i);
+    expect(atlLocal!.articles[1].why_selected).toMatch(/Metro \/ State reporting/i);
+  });
 });

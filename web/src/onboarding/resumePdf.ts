@@ -429,7 +429,7 @@ const CITY_LOOKUP: Array<{ patterns: string[]; city: BlueprintCity }> = [
   { patterns: ["detroit"], city: { name: "Detroit, MI", lat: 42.3314, lon: -83.0458, expires_at: null, country_code: "US" } },
   { patterns: ["toronto", "waterloo"], city: { name: "Toronto, CA", lat: 43.6532, lon: -79.3832, expires_at: null, country_code: "CA" } },
   { patterns: ["vancouver"], city: { name: "Vancouver, CA", lat: 49.2827, lon: -123.1207, expires_at: null, country_code: "CA" } },
-  { patterns: ["montreal"], city: { name: "Montreal, CA", lat: 45.5017, lon: -73.5673, expires_at: null, country_code: "CA" } },
+  { patterns: ["montreal", "montréal", "quebec", "québec"], city: { name: "Montréal, CA", lat: 45.5017, lon: -73.5673, expires_at: null, country_code: "CA" } },
   { patterns: ["london"], city: { name: "London, UK", lat: 51.5072, lon: -0.1276, expires_at: null, country_code: "GB" } },
   { patterns: ["edinburgh"], city: { name: "Edinburgh, UK", lat: 55.9533, lon: -3.1883, expires_at: null, country_code: "GB" } },
   { patterns: ["dublin"], city: { name: "Dublin, IE", lat: 53.3498, lon: -6.2603, expires_at: null, country_code: "IE" } },
@@ -589,10 +589,10 @@ function guessNameFromText(rawText: string): string {
   const li = extractLinkedInHeader(rawText);
   if (li.name) return li.name;
 
-  // Explicit labeled or conversational self-introduction ("Name: Omar Haddad", "I'm Dr. Elena Rostova", "My name is David Kim")
+  // Explicit labeled or conversational self-introduction (English & French: "Name: Omar Haddad", "I'm Dr. Elena Rostova", "Je m'appelle Camille Dubois", "Je suis Camille Dubois")
   const explicitPatterns = [
-    /(?:^|\n)\s*(?:[Nn]ame|[Rr]eader|[Ff]ull\s+[Nn]ame)\s*[:=-]\s*(?:(?:Dr|Prof|Mr|Mrs|Ms)\.?\s+)?([A-Z][a-zA-Z'’-]+(?:\s+[A-Z][a-zA-Z'’-]+){0,2})/m,
-    /\b(?:[Mm]y\s+name\s+is|[Ii]['’]m|[Ii]\s+am)\s+(?:(?:Dr|Prof|Mr|Mrs|Ms)\.?\s+)?([A-Z][a-zA-Z'’-]+\s+[A-Z][a-zA-Z'’-]+)(?=[,.\s]|$)/,
+    /(?:^|\n)\s*(?:[Nn]ame|[Rr]eader|[Ff]ull\s+[Nn]ame|[Nn]om)\s*[:=-]\s*(?:(?:Dr|Prof|Mr|Mrs|Ms|Mme|M)\.?\s+)?([A-ZÀ-Ý][a-zA-ZÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ý][a-zA-ZÀ-ÿ'’-]+){0,2})/m,
+    /\b(?:[Mm]y\s+name\s+is|[Ii]['’]m|[Ii]\s+am|[Jj]e\s+m['’]appelle|[Jj]e\s+suis)\s+(?:(?:Dr|Prof|Mr|Mrs|Ms|Mme|M)\.?\s+)?([A-ZÀ-Ý][a-zA-ZÀ-ÿ'’-]+\s+[A-ZÀ-Ý][a-zA-ZÀ-ÿ'’-]+)(?=[,.\s]|$)/,
   ];
   for (const rx of explicitPatterns) {
     const m = rawText.match(rx);
@@ -715,10 +715,19 @@ function guessRoleAndField(rawText: string, topRules: DomainMatchRule[]): { role
     ) {
       role = titleCaseRole(literalRoleMatch[1]).slice(0, 72);
     } else {
-      for (const [rx, label] of rolePatterns) {
-        if (rx.test(lower)) {
-          role = label;
-          break;
+      // French literal role extraction (e.g. "coordinatrice d'essais cliniques", "chercheuse en oncologie", "ingénieur", "économiste")
+      const frRoleMatch = (rawText || "").match(
+        /\b(coordinat(?:rice|eur)\s+d['’]essais\s+cliniques|chercheu(?:se|r)(?:\s+en\s+[a-zà-ÿ-]+)?|ing[eé]nieur(?:e)?(?:\s+[a-zà-ÿ-]+){0,2}|[eé]conomiste(?:\s+[a-zà-ÿ-]+){0,2}|m[eé]decin(?:\s+[a-zà-ÿ-]+){0,2}|analyste(?:\s+[a-zà-ÿ-]+){0,2})\b/i
+      );
+      if (frRoleMatch) {
+        role = titleCaseRole(frRoleMatch[1]).slice(0, 72);
+      }
+      if (role === "Builder & Lifelong Learner") {
+        for (const [rx, label] of rolePatterns) {
+          if (rx.test(lower)) {
+            role = label;
+            break;
+          }
         }
       }
       if (role === "Builder & Lifelong Learner" && /\banalyst\b/i.test(lower)) {
@@ -1814,10 +1823,11 @@ export function inferSmartCitiesAndRoots(
     firstIndex: number;
   }> = [];
 
+  const lowerNoAccents = lower.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   for (const entry of CITY_LOOKUP) {
-    const entryShort = entry.city.name.split(",")[0].trim().toLowerCase();
+    const entryShort = entry.city.name.split(",")[0].trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     if (matchedExplicitShorts.has(entryShort)) continue;
-    const matchedPat = entry.patterns.find((p) => keywordMatches(lower, p));
+    const matchedPat = entry.patterns.find((p) => keywordMatches(lower, p) || keywordMatches(lowerNoAccents, p));
     if (!matchedPat) continue;
     const escapedPat = matchedPat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -2021,7 +2031,9 @@ export async function detectExactCityViaGeolocation(): Promise<BlueprintCity> {
 const EXCLUSION_DOMAIN_MAP: Array<{ re: RegExp; domains: string[]; muteLabel: string }> = [
   { re: /\btech(?:nology)?\b/i, domains: ["tech_ai", "software_systems", "data_ml_research", "semiconductors", "cybersecurity", "robotics_hardware"], muteLabel: "tech" },
   { re: /\b(?:politics|political|geopolitics)\b/i, domains: ["geopolitics", "law_policy"], muteLabel: "politics" },
-  { re: /\bsports?\b/i, domains: ["sports"], muteLabel: "sports" },
+  { re: /\b(?:sports?|rugby|all\s+blacks)\b/i, domains: ["sports"], muteLabel: "sports" },
+  { re: /\b(?:stock\s+speculation|meme\s+stocks?|day\s+trading|stock\s+tips?)\b/i, domains: [], muteLabel: "stock speculation" },
+  { re: /\b(?:gossip|celebrity|celebrities|tabloid|potins)\b/i, domains: [], muteLabel: "gossip" },
   { re: /\b(?:business|markets|finance|investing|economy|economics)\b/i, domains: ["world_markets", "finance_investing", "economics_macro", "supply_chain_mfg"], muteLabel: "business" },
   { re: /\bscience\b/i, domains: ["science_chem", "physics_space", "biotech_medicine"], muteLabel: "science" },
   { re: /\b(?:ai|artificial intelligence)\b/i, domains: ["tech_ai", "data_ml_research"], muteLabel: "ai" },
@@ -2487,7 +2499,7 @@ export function inferBlueprintFromText(
     !excludesLocal &&
     (localOnly ||
       hasCurrentCity ||
-      /\b(local\s+(?:[a-z]+\s+)?(?:news|politics|city|civic|community|transit|pulse|updates|coverage|stories|beat|reporting)|locally\b|city\s+politics|city\s+council|neighborhood|(?:san jose|nyc|new york|phoenix|iowa|denver|seattle|columbus|atlanta|portland|boston|chicago|austin|ames|tampa|bend)\s+local)\b/i.test(
+      /\b(local\s+(?:[a-z]+\s+)?(?:news|politics|city|civic|community|transit|pulse|updates|coverage|stories|beat|reporting)|locally\b|city\s+politics|city\s+council|neighborhood|nouvelles\s+locales|actualit[eé]s\s+locales|(?:san jose|nyc|new york|phoenix|iowa|denver|seattle|columbus|atlanta|portland|boston|chicago|austin|ames|tampa|bend|montr[eé]al)\s+local)\b/i.test(
         rawText
       ));
   for (const rule of selectedRules) {

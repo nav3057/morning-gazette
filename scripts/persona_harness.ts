@@ -330,6 +330,13 @@ function evaluateHardGates(
         agricultural: /\b(?:agricultural|agriculture|farm|farmer|farmers|farming|usda|ranch|ranchers|crop|crops)\b/i,
         healthcare: /\b(?:healthcare|health\s+care|health|hospital|hospitals|medical|medicare|clinic|patients)\b/i,
         canadian: /\b(?:canada|canadian|ottawa|montr[eé]al|quebec|ontario)\b/i,
+        rtd: /\b(?:rtd|light\s+rail|regional\s+transportation\s+district)\b/i,
+        fda: /\b(?:fda|food\s+and\s+drug\s+administration|510\(k\)|clearance|clearances|pdufa|drug\s+approval)\b/i,
+        mayo: /\b(?:mayo|mayo\s+clinic)\b/i,
+        precision: /\b(?:precision)\b/i,
+        climate: /\b(?:climate|emissions|carbon|net-zero|decarbonization|ets|warming|adaptation)\b/i,
+        quebec: /\b(?:quebec|montreal|quebecois)\b/i,
+        ocean: /\b(?:ocean|maritime|shipping|container|port|ports|sea|vessel|freight)\b/i,
       };
       if (synMap[w]) return synMap[w].test(hay);
       const s = stemOf(w);
@@ -340,13 +347,16 @@ function evaluateHardGates(
       .map((t) => t.trim())
       .filter((t) => t.length >= 3);
     const matched = allArts.some(({ sec, art }) => {
-      const hay = `${art.title} ${art.box_headline} ${art.rss_summary}`.toLowerCase();
+      const hay = `${art.title} ${art.box_headline} ${art.rss_summary} ${(art.summary_paragraphs || []).join(" ")} ${art.source || ""}`
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
       if (isLocal && (sec.slug === "local_news" || sec.slug.startsWith("local_"))) {
-        return !cityShort || hay.includes(cityShort) || (sec.local_cities || []).some((c) => c.toLowerCase().includes(cityShort));
+        return !cityShort || hay.includes(normCityStr(cityShort)) || (sec.local_cities || []).some((c) => normCityStr(c).includes(normCityStr(cityShort)));
       }
-      if (hay.includes(covLow)) return true;
+      if (hay.includes(normCityStr(covLow))) return true;
       return subTerms.some((term) => {
-        const rawWords = term.split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+        const rawWords = normCityStr(term).split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
         const words =
           rawWords.length >= 3
             ? rawWords.filter((w) => w !== "policy" && w !== "prices")
@@ -488,7 +498,7 @@ function evaluateHardGates(
 
   // G12: Header = Body = Front parity + exact delivered story IDs in receipt & front_page citations
   const deliveredUidSet = new Set(allArts.map(({ sec, art }) => `${sec.slug}:${art.index}`));
-  const frontText = (ed.front_page?.paragraphs || []).join(" ");
+  const frontText = `${ed.editors_brief?.headline || ""} ${(ed.editors_brief?.paragraphs || []).join(" ")}`;
   const badFrontCites: string[] = [];
   for (const m of frontText.matchAll(/\[\[([a-z0-9_]+):(\d+)\]\]/gi)) {
     const key = `${m[1]}:${m[2]}`;

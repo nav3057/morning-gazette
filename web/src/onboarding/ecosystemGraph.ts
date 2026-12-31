@@ -785,6 +785,15 @@ export function generateInferredSuggestions(bp: Blueprint): InferredSuggestion[]
       if (m.length < 2) continue;
       const escaped = m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       if (new RegExp(`\\b${escaped}\\b`, "i").test(text)) return true;
+      if (/\b(?:sports?|rugby)\b/i.test(m) && /\b(?:sports?|rugby|all\s+blacks|nfl|nba|mlb|nhl|soccer|cricket)\b/i.test(text)) {
+        return true;
+      }
+      if (/\b(?:stock\s+speculation|speculation)\b/i.test(m) && /\b(?:stock\s+speculation|meme\s+stock|day\s+trading|stock\s+tips?|hot\s+stocks?)\b/i.test(text)) {
+        return true;
+      }
+      if (/\b(?:gossip|celebrity)\b/i.test(m) && /\b(?:gossip|celebrity|tabloid|paparazzi)\b/i.test(text)) {
+        return true;
+      }
     }
     const tagLow = sug.interest_tag.toLowerCase();
     if (existingSignals.some((ex) => ex === tagLow || (tagLow.length >= 6 && ex.includes(tagLow)))) {

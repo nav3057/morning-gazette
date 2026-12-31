@@ -946,10 +946,16 @@ const BROAD_EXCLUSION_RULES: Array<{
       /\b(election|elections|congress|congressional|senate|senator|white house|trump|biden|harris|democrat|democrats|democratic|republican|republicans|gop|legislature|legislator|lawmakers|parliament|campaign|ballot|veto|political|politician|politicians|partisan|bipartisan|tariff|tariffs|sanction|sanctions|foreign policy|presidential|supreme court|governor|dei|diversity equity|immigration|immigrant|immigrants|deportation|border patrol|ice raid|federal ban|legislation|lobbying|lobbyist|tax bill|abortion|gun control|impeachment|cabinet|pentagon|nato|geopolitics|geopolitical|diplomacy|diplomatic|executive order|filibuster|pac|super pac|voter|voters|voting rights|redistricting|airstrike|airstrikes|air strikes?|military strikes?|embargo|regime|missile strikes?|warplanes?)\b/i,
   },
   {
-    trigger: /\bsports?\b/i,
+    trigger: /\b(?:sports?|rugby|all\s+blacks)\b/i,
     domains: ["sports"],
     contentCue:
-      /\b(nfl|nba|mlb|nhl|ncaa|wnba|mls|ufc|pga|nascar|f1|formula 1|quarterback|touchdown|playoffs|playoff|championship|varsity|basketball|football|baseball|hockey|soccer|cricket|ipl|tournament|athletics|cyclones|hawkeyes|buckeyes|lsu|blazers|trail blazers|knicks|stadium|roster|coach|coaching|bowl game|liberty bowl|rose bowl|sugar bowl|orange bowl|cotton bowl|fiesta bowl|peach bowl|draft pick|free agent|trade deadline|halftime|overtime|scoreboard|sportsbook|betting|espn|big ten|big 12|sec football|march madness|world series|super bowl|stanley cup|nba finals|\d+-point\s+outing|point\s+outing|tip-?off|rebounds?|assists?|men'?s\s+basketball|women'?s\s+basketball|box\s+score|double-double|triple-double|three-pointer|free\s+throws?|buzzer[- ]beater|all-conference)\b/i,
+      /\b(nfl|nba|mlb|nhl|ncaa|wnba|mls|ufc|pga|nascar|f1|formula 1|rugby|all\s+blacks|super\s+rugby|black\s+ferns|wallabies|six\s+nations|rugby\s+league|rugby\s+union|nrl|afl|netball|sport\s+nz|premier\s+league|champions\s+league|la\s+liga|fifa|olympics|quarterback|touchdown|playoffs|playoff|championship|varsity|basketball|football|baseball|hockey|soccer|cricket|ipl|tournament|athletics|cyclones|hawkeyes|buckeyes|lsu|blazers|trail blazers|knicks|stadium|roster|coach|coaching|bowl game|liberty bowl|rose bowl|sugar bowl|orange bowl|cotton bowl|fiesta bowl|peach bowl|draft pick|free agent|trade deadline|halftime|overtime|scoreboard|sportsbook|betting|espn|big ten|big 12|sec football|march madness|world series|super bowl|stanley cup|nba finals|\d+-point\s+outing|point\s+outing|tip-?off|rebounds?|assists?|men'?s\s+basketball|women'?s\s+basketball|box\s+score|double-double|triple-double|three-pointer|free\s+throws?|buzzer[- ]beater|all-conference)\b/i,
+  },
+  {
+    trigger: /\b(?:stock\s+speculation|stock\s+tips?|meme\s+stocks?|day\s+trading|speculation)\b/i,
+    domains: [],
+    contentCue:
+      /\b(stock\s+speculation|meme\s+stocks?|day\s+trading|stock\s+tips?|hot\s+stocks?|penny\s+stocks?|short\s+squeeze|options?\s+trading|wallstreetbets|stocks?\s+to\s+buy|buy\s+or\s+sell\s+stock|10x\s+stock|moonshot\s+stock)\b/i,
   },
   {
     trigger: /\b(?:business|markets|finance|investing|economy|economics)\b/i,
@@ -975,10 +981,10 @@ const BROAD_EXCLUSION_RULES: Array<{
       /\b(cricket|crictracker|espncricinfo|cricbuzz|ipl|bcci|ranji|vijay\s+hazare|red-ball|white-ball|test\s+match|t20|odi|wicket|wickets|batsman|bowler|innings|yashasvi\s+jaiswal|virat\s+kohli|rohit\s+sharma|jasprit\s+bumrah)\b/i,
   },
   {
-    trigger: /\b(?:bollywood|celebrity|celebrities|gossip)\b/i,
+    trigger: /\b(?:bollywood|celebrity|celebrities|gossip|tabloid)\b/i,
     domains: [],
     contentCue:
-      /\b(bollywood|tollywood|kollywood|filmfare|shah\s+rukh|salman\s+khan|alia\s+bhatt|ranbir\s+kapoor|deepika\s+padukone|kardashian|celebrity\s+gossip|paparazzi|red\s+carpet)\b/i,
+      /\b(bollywood|tollywood|kollywood|filmfare|shah\s+rukh|salman\s+khan|alia\s+bhatt|ranbir\s+kapoor|deepika\s+padukone|kardashian|celebrity\s+gossip|paparazzi|red\s+carpet|tabloid|dating\s+rumors?|celebrity\s+drama|hollywood\s+gossip|royal\s+gossip|tmz|page\s+six|people\s+magazine)\b/i,
   },
   {
     trigger: /\bscience\b/i,
@@ -2933,7 +2939,21 @@ const EXACT_WORD_SYNONYMS: Record<string, string[]> = {
   housing: ["housing", "homes", "homebuyers", "rent", "renters", "apartments", "zoning", "mortgage"],
   agricultural: ["agricultural", "agriculture", "farm", "farmer", "farmers", "farming", "usda", "ranch", "ranchers", "crop", "crops"],
   healthcare: ["healthcare", "health care", "health", "hospital", "hospitals", "medical", "medicare", "clinic", "patients"],
+  rtd: ["rtd", "light rail", "regional transportation district"],
+  fda: ["fda", "food and drug administration", "510(k)", "clearance", "clearances", "pdufa", "drug approval"],
+  mayo: ["mayo", "mayo clinic"],
+  precision: ["precision", "precision medicine", "precision agriculture", "precision farming", "precision manufacturing"],
+  climate: ["climate", "emissions", "carbon", "net-zero", "decarbonization", "ets", "warming", "adaptation"],
+  quebec: ["quebec", "montreal", "quebecois"],
+  ocean: ["ocean", "maritime", "shipping", "container", "port", "ports", "sea", "vessel", "freight"],
 };
+
+function stripDiacriticsLower(s: string): string {
+  return (s || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
 
 function wordMatchesWithMorphology(hayLower: string, word: string): boolean {
   if (keywordMatchesBounded(hayLower, word)) return true;
@@ -2957,21 +2977,22 @@ function wordMatchesWithMorphology(hayLower: string, word: string): boolean {
 }
 
 function matchesInterestText(hayLower: string, interest: string): boolean {
-  const clean = interest.trim().toLowerCase();
+  const hayNorm = stripDiacriticsLower(hayLower);
+  const clean = stripDiacriticsLower(interest).trim();
   if (clean.length < 2) return false;
   const localCityMatch = clean.match(/^(.+?)\s+local$/i);
   if (localCityMatch) {
     const cityBase = localCityMatch[1].split(",")[0].trim();
-    return cityBase.length >= 3 && keywordMatchesBounded(hayLower, cityBase);
+    return cityBase.length >= 3 && keywordMatchesBounded(hayNorm, cityBase);
   }
   // Exact tag guard: any humanoid interest REQUIRES an explicit humanoid mention (never generic robotics/autonomy)
   if (/\bhumanoids?\b/i.test(clean)) {
-    return /\bhumanoids?\b/i.test(hayLower);
+    return /\bhumanoids?\b/i.test(hayNorm);
   }
   // Guard "robotics & autonomy" from matching bare "autonomous" inside non-robotics chip/software stories
   if (clean === "robotics & autonomy") {
     return /\b(?:robotics?|humanoids?|embodied\s+ai|autonomous\s+(?:vehicle|car|robot|drone|mobile|system)|cobots?|actuator|lidar|manipulation)\b/i.test(
-      hayLower
+      hayNorm
     );
   }
   // Split only on explicit disjunctive separators (/, &, comma, "and")
@@ -2980,23 +3001,23 @@ function matchesInterestText(hayLower: string, interest: string): boolean {
     .map((t) => t.trim())
     .filter((t) => t.length >= 3);
   if (subTerms.length > 1) {
-    return subTerms.some((t) => matchesInterestText(hayLower, t));
+    return subTerms.some((t) => matchesInterestText(hayNorm, t));
   }
-  if (keywordMatchesBounded(hayLower, clean)) return true;
+  if (keywordMatchesBounded(hayNorm, clean)) return true;
   const words = clean.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOPWORDS.has(w));
   if (words.length >= 3) {
     // Strip generic trailing modifier ("policy", "prices") when >=2 specific subject words remain (e.g. "Colorado water policy" -> Colorado + water)
     const coreWords = words.filter((w) => w !== "policy" && w !== "prices");
     if (coreWords.length >= 2) {
-      return coreWords.every((w) => wordMatchesWithMorphology(hayLower, w));
+      return coreWords.every((w) => wordMatchesWithMorphology(hayNorm, w));
     }
   }
   if (words.length >= 2) {
     // STRICT conjunction: EVERY significant word must match (humanoid != general robotics; Korean semi requires Korea + semi)
-    return words.every((w) => wordMatchesWithMorphology(hayLower, w));
+    return words.every((w) => wordMatchesWithMorphology(hayNorm, w));
   }
   if (words.length === 1) {
-    return wordMatchesWithMorphology(hayLower, words[0]);
+    return wordMatchesWithMorphology(hayNorm, words[0]);
   }
   return false;
 }
@@ -3505,8 +3526,14 @@ export async function compileEditionFromPool(
           let combinedScore = textRes.score;
           let tier = textRes.tier;
           if (geoTagMatches) {
-            combinedScore = Math.max(combinedScore + 8, 16);
-            tier = "direct";
+            if (textRes.tier === "direct") {
+              combinedScore = Math.max(combinedScore + 8, 18);
+              tier = "direct";
+            } else {
+              // State/metro feed without direct city mention in text: keep "regional" so city dispatches rank first & label is honest!
+              combinedScore = Math.max(combinedScore + 4, 10);
+              tier = "regional";
+            }
           }
 
           if (combinedScore > 0) {
@@ -3525,8 +3552,8 @@ export async function compileEditionFromPool(
           const uniqueCities = Array.from(new Set(matchedCityNames)).slice(0, 2).join(" & ");
           cand.geo_match_label =
             bestTier === "direct"
-              ? `Local dispatch for ${uniqueCities} (${cand.source})`
-              : `Regional reporting for ${uniqueCities} (${cand.source})`;
+              ? `City dispatch for ${uniqueCities} (${cand.source})`
+              : `Metro / State reporting for ${uniqueCities} (${cand.source})`;
           perCityBuckets[bestIdx].push(cand);
         }
       }
@@ -4362,6 +4389,28 @@ export async function compileEditionFromPool(
         }
       }
     }
+    // Deduplicate any duplicate beat/section titles after final sweep (merging unique stories cleanly)
+    {
+      const seenSecTitleMap = new Map<string, EditionSection>();
+      for (let i = 0; i < editionSections.length; i += 1) {
+        const sec = editionSections[i];
+        const titleKey = stripDiacriticsLower(sec.title).replace(/[^a-z0-9]+/g, " ").trim();
+        const existing = seenSecTitleMap.get(titleKey);
+        if (existing && existing !== sec) {
+          for (const art of sec.articles) {
+            const nextIdx = existing.articles.length + 1;
+            const newUid = `${existing.slug}-${nextIdx}`;
+            const origCand = candidateOriginByUid.get(art.uid);
+            if (origCand) candidateOriginByUid.set(newUid, origCand);
+            existing.articles.push({ ...art, index: nextIdx, uid: newUid });
+          }
+          editionSections.splice(i, 1);
+          i -= 1;
+        } else {
+          seenSecTitleMap.set(titleKey, sec);
+        }
+      }
+    }
     if (poolHasAnyContent) {
       for (let i = editionSections.length - 1; i >= 0; i -= 1) {
         const sec = editionSections[i];
@@ -4766,32 +4815,34 @@ Return ONLY valid JSON:
           .filter((s) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section)
           .map((s) => s.title);
 
-  // Single-source receipt & stale-card truth:
+  // Single-source receipt & stale-card truth from final delivered story IDs ONLY:
   // 1) Guarantee every delivered story >72h carries visible freshness_window="120h" + developing_this_week=true.
-  // 2) Tag each delivered story with exact matched_interests from factual text ONLY (title + box_headline + rss_summary; NEVER AI commentary/why_selected).
-  // 3) Compute coverage_receipt.covered_interests / quiet_interests strictly by aggregating delivered story tags.
+  // 2) Tag each delivered story with exact matched_interests from delivered story text (title + box_headline + rss_summary + summary_paragraphs + source; NEVER why_selected).
+  // 3) Compute coverage_receipt.covered_interests / quiet_interests strictly by aggregating final delivered story IDs.
   const coveredTagSet = new Set<string>();
   for (const { sec, art, orig } of allSelectedArticles) {
     if (art.published_at && ageHoursFromIso(art.published_at, nowMs) > 72) {
       art.freshness_window = "120h";
       art.developing_this_week = true;
     }
-    const factualHay = `${art.title} ${art.box_headline} ${art.rss_summary}`.toLowerCase();
+    const factualHay = stripDiacriticsLower(
+      `${art.title} ${art.box_headline} ${art.rss_summary} ${(art.summary_paragraphs || []).join(" ")} ${art.source || ""}`
+    );
     const matchedForStory: string[] = [];
     for (const interest of interestsToAudit) {
-      const intLow = interest.trim().toLowerCase();
-      const isLocalInterest = /\blocal\b/i.test(intLow);
-      const cityShort = isLocalInterest ? intLow.replace(/\blocal\b/i, "").trim() : "";
+      const intNorm = stripDiacriticsLower(interest).trim();
+      const isLocalInterest = /\blocal\b/i.test(intNorm);
+      const cityShort = isLocalInterest ? intNorm.replace(/\blocal\b/i, "").trim() : "";
       let isHit = false;
       if (isLocalInterest) {
         if (sec.slug === "local_news" || sec.slug.startsWith("local_")) {
           if (!cityShort) {
             isHit = true;
           } else {
-            const localHay = `${factualHay} ${orig?.geo_tag || ""}`.toLowerCase();
+            const localHay = `${factualHay} ${stripDiacriticsLower(orig?.geo_tag || "")}`;
             isHit = keywordMatchesBounded(localHay, cityShort);
           }
-        } else if (cityShort && orig?.geo_tag && orig.geo_tag.toLowerCase().includes(cityShort)) {
+        } else if (cityShort && orig?.geo_tag && stripDiacriticsLower(orig.geo_tag).includes(cityShort)) {
           isHit = true;
         }
       } else {
