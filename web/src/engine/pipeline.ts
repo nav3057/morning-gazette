@@ -33,10 +33,12 @@ import {
 import {
   extractProfileGraphSummary,
   resolveRankerFlag,
+  resolveRetrievalFlag,
   resolveV0SelectionPolicy,
   type BeatCoverageEntry,
   type BuildTelemetry,
   type RankerFlag,
+  type RetrievalFlag,
   type V0SectionSelection,
   type V0SelectionPolicy,
 } from "./ranker/types";
@@ -681,25 +683,51 @@ function extractEarlierSourceDateIso(url: string, snippet: string, currentIso: s
   if (!Number.isFinite(curMs)) return currentIso;
   let earliestMs = curMs;
 
+  const tryEarlier = (candidateMs: number) => {
+    if (Number.isFinite(candidateMs) && candidateMs < earliestMs - 12 * 3_600_000) {
+      earliestMs = candidateMs;
+    }
+  };
+
+  // 1. Canonical URL dates: /YYYY/MM/DD/ or YYYY-MM-DD
   const urlMatch = (url || "").match(/\/(20\d{2})\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])(?:\/|$)/);
   if (urlMatch) {
-    const uMs = Date.UTC(Number(urlMatch[1]), Number(urlMatch[2]) - 1, Number(urlMatch[3]), 12, 0, 0);
-    if (Number.isFinite(uMs) && uMs < earliestMs - 12 * 3_600_000) {
-      earliestMs = uMs;
-    }
+    tryEarlier(Date.UTC(Number(urlMatch[1]), Number(urlMatch[2]) - 1, Number(urlMatch[3]), 12, 0, 0));
+  }
+  const urlIsoMatch = (url || "").match(/(?:\/|[?&](?:date|posted|d)=)(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?:\/|&|$|\b)/i);
+  if (urlIsoMatch) {
+    tryEarlier(Date.UTC(Number(urlIsoMatch[1]), Number(urlIsoMatch[2]) - 1, Number(urlIsoMatch[3]), 12, 0, 0));
   }
 
-  const snipMatch = (snippet || "").slice(0, 120).match(
-    /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2}),\s+(20\d{2})\b/i
+  // 2. Snippet datelines & job-listing posted dates (scan up to 400 chars)
+  const snipHead = (snippet || "").slice(0, 400);
+  const snipMatch = snipHead.match(
+    /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2}),?\s+(20\d{2})\b/i
   );
   if (snipMatch) {
     const mo = MONTH_NUM[snipMatch[1].toLowerCase()];
     if (mo) {
-      const sMs = Date.UTC(Number(snipMatch[3]), mo - 1, Number(snipMatch[2]), 12, 0, 0);
-      if (Number.isFinite(sMs) && sMs < earliestMs - 12 * 3_600_000) {
-        earliestMs = sMs;
-      }
+      tryEarlier(Date.UTC(Number(snipMatch[3]), mo - 1, Number(snipMatch[2]), 12, 0, 0));
     }
+  }
+  const dmyMatch = snipHead.match(
+    /\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(20\d{2})\b/i
+  );
+  if (dmyMatch) {
+    const mo = MONTH_NUM[dmyMatch[2].toLowerCase()];
+    if (mo) {
+      tryEarlier(Date.UTC(Number(dmyMatch[3]), mo - 1, Number(dmyMatch[1]), 12, 0, 0));
+    }
+  }
+  const isoSnipMatch = snipHead.match(/\b(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b/);
+  if (isoSnipMatch) {
+    tryEarlier(Date.UTC(Number(isoSnipMatch[1]), Number(isoSnipMatch[2]) - 1, Number(isoSnipMatch[3]), 12, 0, 0));
+  }
+  const mdyPostedMatch = snipHead.match(
+    /\b(?:posted|published|updated|date|listed)\s*:?\s*(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\/(20\d{2})\b/i
+  );
+  if (mdyPostedMatch) {
+    tryEarlier(Date.UTC(Number(mdyPostedMatch[3]), Number(mdyPostedMatch[1]) - 1, Number(mdyPostedMatch[2]), 12, 0, 0));
   }
 
   return earliestMs < curMs ? new Date(earliestMs).toISOString() : currentIso;
@@ -856,7 +884,7 @@ const PROMO_BOILERPLATE_PATTERNS = [
 ];
 
 const IRRELEVANT_ITEM_RE =
-  /\b(?:horoscope|astrology|red\s+carpet|celebrity\s+gossip|promo\s+code|coupon\s+code|gift\s+guide|wordle\s+hint|crossword\s+clue|sunday\s+puzzle|lottery\s+numbers|recipe\s+of\s+the\s+day|happy\s+holidays|merry\s+christmas|season'?s\s+greetings|holiday\s+break|holiday\s+greeting|best\s+of\s+20\d\d|year[- ]in[- ]review\s+replay|encore\s+episode|re-?broadcast|from\s+the\s+archive|support\s+streetsblog|donate\s+to\s+streetsblog|streetsblog\s+fundraiser|daily\s+deal|guitar\s+lessons|mukbang|obituary|obituaries|betting\s+sites?|betting\s+guide|best\s+betting|sportsbook|parlay\s+picks|odds\s+and\s+picks|prediction,?\s+pick,?\s+odds|odds,?\s+spread|best\s+bets|cbse\s+class|board\s+exam\s+date\s+sheet|sports\s+calendar|tv\s+schedule|top\s+\d+\s+best\s+real\s+estate|real\s+estate\s+agents?\s+in|best\s+online\s+casino|top\s+chef|future\s+of\s+math)\b|\b\d+\s+best\s+[a-z\s]{1,35}(?:cities|places|towns)\s+(?:on\s+\$|to\s+retire)|\breplay\s*:/i;
+  /\b(?:horoscope|astrology|red\s+carpet|celebrity\s+gossip|promo\s+code|coupon\s+code|gift\s+guide|wordle\s+hint|crossword\s+clue|sunday\s+puzzle|lottery\s+numbers|recipe\s+of\s+the\s+day|happy\s+holidays|merry\s+christmas|season'?s\s+greetings|holiday\s+break|holiday\s+greeting|best\s+of\s+20\d\d|year[- ]in[- ]review\s+replay|encore\s+episode|re-?broadcast|from\s+the\s+archive|support\s+streetsblog|donate\s+to\s+streetsblog|streetsblog\s+fundraiser|daily\s+deal|guitar\s+lessons|mukbang|obituary|obituaries|betting\s+sites?|betting\s+guide|best\s+betting|sportsbook|parlay\s+picks|odds\s+and\s+picks|prediction,?\s+pick,?\s+odds|odds,?\s+spread|best\s+bets|cbse\s+class|board\s+exam\s+date\s+sheet|sports\s+calendar|tv\s+schedule|top\s+\d+\s+best\s+real\s+estate|real\s+estate\s+agents?\s+in|best\s+online\s+casino|top\s+chef|future\s+of\s+math|job\s+listing|job\s+openings?|now\s+hiring|we(?:'re|\s+are)\s+hiring|apply\s+now\s+for|open\s+positions?\s+at\b|job\s+description\s*:)\b|\b\d+\s+best\s+[a-z\s]{1,35}(?:cities|places|towns)\s+(?:on\s+\$|to\s+retire)|\breplay\s*:/i;
 
 const IRRELEVANT_TITLE_START_RE = /^(?:steam\s+down\b|latest\s+polls\b|archive\s*:)/i;
 
@@ -873,7 +901,7 @@ const NON_US_TELECOM_ANTI_RE =
   /\b(?:trai\b|telecom\s+regulatory\s+authority\s+of\s+india|bsnl\b|bharti\s+airtel|reliance\s+jio|india'?s\s+(?:rural\s+)?broadband|ofcom\b|crtc\b)\b/i;
 
 const LOCAL_CRIME_BLOTTER_RE =
-  /\b(?:charged\s+in\b.*\b(?:shooting|murder|homicide|killing|stabbing|assault|robbery)|arrested\s+(?:in|for|after)\b.*\b(?:shooting|murder|homicide|stabbing|fatal)|indicted\s+(?:in|for)\b.*\b(?:murder|shooting|homicide)|police\s+identify\s+(?:victim|suspect)\s+in\b.*\b(?:shooting|homicide|murder)|man\s+(?:shot|killed|stabbed)\s+dead|fatal\s+shooting\s+investigation)\b/i;
+  /\b(?:charged\s+in\b.*\b(?:shooting|murder|homicide|killing|stabbing|assault|robbery)|arrested\s+(?:in|for|after)\b.*\b(?:shooting|murder|homicide|stabbing|fatal)|indicted\s+(?:in|for)\b.*\b(?:murder|shooting|homicide)|police\s+identify\s+(?:victim|suspect)\s+in\b.*\b(?:shooting|homicide|murder)|man\s+(?:shot|killed|stabbed)\s+dead|fatal\s+shooting\s+investigation|fatally\s+shot\s+by\b|who\s+shot\s+(?:a\s+)?(?:man|woman|person|officer))\b/i;
 
 const LOCAL_FOREIGN_POLICY_REACTION_RE =
   /\b(?:reacts?\s+to\b.*\b(?:airstrikes?|military\s+strikes?|sanctions?|embargo|foreign\s+policy)|u\.s\.\s+airstrikes?|military\s+strikes?\s+in\s+(?:cuba|venezuela|iran|syria|yemen|iraq|gaza|ukraine)|cuban\s+community\s+reacts?)\b/i;
@@ -1927,12 +1955,52 @@ Return ONLY valid JSON:
     // When AI succeeded, keep AI's picks and ONLY backfill candidates passing a real relevance check
     // (never force-fill empty slots with irrelevant finalists!). Allow a section to finish below its limit.
     if (picked.length < effectiveLimit) {
+      const hasPersonalizedChecklist = (blueprint.profile.checklist_interests?.length || 0) > 0;
+      const sectionTopicTerms = Array.from(
+        new Set([
+          ...sec.title
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .filter(
+              (w) =>
+                w.length >= 4 &&
+                !STOPWORDS.has(w) &&
+                !["pulse", "brief", "desk", "daily", "news", "world", "local", "macro", "science", "frontier", "culture", "ideas", "markets", "finance"].includes(w)
+            ),
+          ...(blueprint.profile.checklist_interests || [])
+            .filter((x) => !/\blocal\b/i.test(x))
+            .flatMap((x) => x.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOPWORDS.has(w))),
+          ...(blueprint.editorial.boost_entities || [])
+            .map((e) => e.toLowerCase().trim())
+            .filter((e) => e.length >= 3),
+          ...(blueprint.editorial.ecosystem_lenses || []).flatMap((l) =>
+            l.aspects
+              .filter((a) => a.enabled)
+              .flatMap((a) => a.keywords.map((k) => k.toLowerCase().trim()).filter((k) => k.length >= 3))
+          ),
+        ])
+      );
+      const cityLowerSet = new Set(
+        (blueprint.profile.cities || []).map((c) => c.name.split(",")[0].trim().toLowerCase()).filter(Boolean)
+      );
+      const topicalOnlyTerms = sectionTopicTerms.filter((t) => !cityLowerSet.has(t));
+
       if (!isPodcastOnlySec && !isDedicatedOutsideSec && pickedPodcasts === 0 && !stage3UsedAi) {
-        const pod = finalists.find(
-          (f) =>
-            f.content_type === "podcast_brief" &&
-            !globalUsedUrls.has(normalizeArticleKey(f.url, f.title))
-        );
+        const pod = finalists.find((f) => {
+          if (f.content_type !== "podcast_brief") return false;
+          if (globalUsedUrls.has(normalizeArticleKey(f.url, f.title))) return false;
+          if (!hasPersonalizedChecklist) return true;
+          const hasNonLocalTag = Boolean(
+            (f.interest_match_label && !/\blocal\b/i.test(f.interest_match_label)) ||
+            (f.interest_tag && !/\blocal\b/i.test(f.interest_tag))
+          );
+          if (hasNonLocalTag) return true;
+          const hay = `${f.title} ${f.snippet}`.toLowerCase();
+          return (
+            (topicalOnlyTerms.length > 0 && topicalOnlyTerms.some((t) => wordMatchesWithMorphology(hay, t))) ||
+            (f.relevance_signal || 0) >= 0.65
+          );
+        });
         if (pod) tryAdd(pod);
       }
       const fillPool = isDedicatedOutsideSec
@@ -1957,30 +2025,6 @@ Return ONLY valid JSON:
             return sortedOyb;
           })()
         : finalists;
-      const hasPersonalizedChecklist = (blueprint.profile.checklist_interests?.length || 0) > 0;
-      const sectionTopicTerms = Array.from(
-        new Set([
-          ...sec.title
-            .toLowerCase()
-            .split(/[^a-z0-9]+/)
-            .filter((w) => w.length >= 4 && !STOPWORDS.has(w) && !["pulse", "brief", "desk", "daily", "news", "world", "local"].includes(w)),
-          ...(blueprint.profile.checklist_interests || [])
-            .filter((x) => !/\blocal\b/i.test(x))
-            .flatMap((x) => x.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOPWORDS.has(w))),
-          ...(blueprint.editorial.boost_entities || [])
-            .map((e) => e.toLowerCase().trim())
-            .filter((e) => e.length >= 3),
-          ...(blueprint.editorial.ecosystem_lenses || []).flatMap((l) =>
-            l.aspects
-              .filter((a) => a.enabled)
-              .flatMap((a) => a.keywords.map((k) => k.toLowerCase().trim()).filter((k) => k.length >= 3))
-          ),
-        ])
-      );
-      const cityLowerSet = new Set(
-        (blueprint.profile.cities || []).map((c) => c.name.split(",")[0].trim().toLowerCase()).filter(Boolean)
-      );
-      const topicalOnlyTerms = sectionTopicTerms.filter((t) => !cityLowerSet.has(t));
 
       for (const f of fillPool) {
         if (picked.length >= effectiveLimit) break;
@@ -1992,15 +2036,20 @@ Return ONLY valid JSON:
             (f.interest_tag && !/\blocal\b/i.test(f.interest_tag))
           );
           if (isLocalSec) {
-            if (geo < 2.0 && !f.geo_tag) continue;
+            // Local Pulse purity: require direct city match (geo >= 10), explicit geo_tag, or explicit routed interest_tag; never pull >72h regional fluff
+            const ageH = ageHoursFromIso(f.published_at, refNowMs);
+            if (!f.geo_tag && !f.interest_tag && geo < 10) continue;
+            if (ageH > 72 && !f.geo_tag && !f.interest_tag && geo < 12) continue;
           } else if (hasPersonalizedChecklist) {
             const hay = `${f.title} ${f.snippet}`.toLowerCase();
             const hitsTopical =
               topicalOnlyTerms.length === 0 ||
               topicalOnlyTerms.some((t) => wordMatchesWithMorphology(hay, t));
-            // Never pad non-local sections with off-beat filler (e.g. Steelers/Arcade/SpaceX) just to hit quota,
-            // and never let city-name geo_bonus alone bypass topical relevance in non-local sections.
+            // Thin-honest filler floor (both AI and deterministic modes):
+            // Never pad non-local sections with off-beat filler just to hit quota.
             if (!hitsTopical && !hasNonLocalTag) continue;
+            if (picked.length >= 2 && rel < 0.45 && !hasNonLocalTag) continue;
+            if (picked.length >= 1 && rel < 0.25 && !hasNonLocalTag) continue;
             if (stage3UsedAi && rel < 0.55 && !hasNonLocalTag) continue;
           } else if (stage3UsedAi && rel < 0.55 && geo < 2.0) {
             continue;
@@ -2496,6 +2545,12 @@ const CITY_GEO_RULES: Record<string, { direct: string[]; regional: string[]; ant
   "atlanta": {
     direct: ["atlanta", "marta", "fulton county", "dekalb", "hartsfield", "metro atlanta"],
     regional: ["georgia", "savannah"],
+    anti: ["tbilisi", "caucasus", "south ossetia", "abkhazia", "black sea", "georgian dream"],
+  },
+  "edinburgh": {
+    direct: ["edinburgh", "lothian", "holyrood", "scottish parliament", "scotland", "scottish"],
+    regional: ["glasgow", "aberdeen", "north sea"],
+    anti: ["vancouver", "british airways", "anime", "manga"],
   },
   "portland, me": {
     direct: ["portland", "cumberland county", "casco bay", "south portland", "maine", "press herald", "maine public"],
@@ -2644,8 +2699,10 @@ function buildCityGeoProfiles(cities: Array<{ name: string; role?: string }>): C
     if (shortName.length >= 3) direct.add(shortName.toLowerCase());
     if (parts[1] && parts[1].length >= 4) regional.add(regionPartLow);
 
+    let matchedCityRule = false;
     for (const [key, rule] of Object.entries(CITY_GEO_RULES)) {
       if (low.includes(key) || normalizedLow.includes(key)) {
+        matchedCityRule = true;
         for (const d of rule.direct) direct.add(d);
         for (const r of rule.regional) regional.add(r);
         for (const a of rule.anti || []) anti.add(a);
@@ -2654,10 +2711,11 @@ function buildCityGeoProfiles(cities: Array<{ name: string; role?: string }>): C
     if (/\b(in|india)\b/i.test(parts[1] || "")) {
       regional.add("india");
       regional.add("indian");
-    } else if (/\b(uk|united kingdom)\b/i.test(parts[1] || "")) {
+    } else if (/\b(uk|united kingdom)\b/i.test(parts[1] || "") && !matchedCityRule) {
       regional.add("britain");
       regional.add("british");
       regional.add("uk");
+      anti.add("british airways");
     }
     return {
       cityName: raw,
@@ -2899,6 +2957,16 @@ function matchesInterestText(hayLower: string, interest: string): boolean {
     const cityBase = localCityMatch[1].split(",")[0].trim();
     return cityBase.length >= 3 && keywordMatchesBounded(hayLower, cityBase);
   }
+  // Exact tag guard: any humanoid interest REQUIRES an explicit humanoid mention (never generic robotics/autonomy)
+  if (/\bhumanoids?\b/i.test(clean)) {
+    return /\bhumanoids?\b/i.test(hayLower);
+  }
+  // Guard "robotics & autonomy" from matching bare "autonomous" inside non-robotics chip/software stories
+  if (clean === "robotics & autonomy") {
+    return /\b(?:robotics?|humanoids?|embodied\s+ai|autonomous\s+(?:vehicle|car|robot|drone|mobile|system)|cobots?|actuator|lidar|manipulation)\b/i.test(
+      hayLower
+    );
+  }
   // Split only on explicit disjunctive separators (/, &, comma, "and")
   const subTerms = clean
     .split(/[\/&,]|\band\b/i)
@@ -2919,6 +2987,19 @@ function matchesInterestText(hayLower: string, interest: string): boolean {
   return false;
 }
 
+export function mergeLocalPoolItems(dailyItems: PoolItem[], localItems: PoolItem[]): PoolItem[] {
+  const seen = new Set<string>();
+  const out: PoolItem[] = [];
+  for (const it of [...localItems, ...dailyItems]) {
+    const key = normalizeArticleKey(it.url, it.title);
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(it);
+    }
+  }
+  return out;
+}
+
 export async function compileEditionFromPool(
   pool: DailyPool,
   blueprint: Blueprint,
@@ -2930,12 +3011,15 @@ export async function compileEditionFromPool(
     nowMs?: number;
     rankerMode?: RankerFlag;
     rankerPolicy?: V0SelectionPolicy;
+    retrievalMode?: RetrievalFlag;
+    localPool?: { items?: PoolItem[] } | null;
     onProgress?: (msg: string) => void;
     onBuildEvent?: (ev: BuildProgressEvent) => void;
   }
 ): Promise<Edition> {
   const nowMs = options?.nowMs ?? Date.now();
   const rankerFlag = resolveRankerFlag(options?.rankerMode);
+  const retrievalFlag = resolveRetrievalFlag(options?.retrievalMode);
   const rankerPolicy = resolveV0SelectionPolicy(options?.rankerPolicy);
   beginBuildTelemetrySession();
   const todayStr = pool.date || new Date(nowMs).toISOString().slice(0, 10);
@@ -3050,11 +3134,15 @@ export async function compileEditionFromPool(
     prefetchedWeather = signals.weather;
   }
 
-  // Merge live-fetched items ahead of static pool items (deduped by URL)
+  // Merge live-fetched items ahead of optional local_pool (flag-gated, default OFF) and static pool items (deduped by URL)
+  const localPoolItems: PoolItem[] =
+    retrievalFlag === "local_pool" && Array.isArray(options?.localPool?.items)
+      ? options.localPool.items
+      : [];
   const seenPoolUrls = new Set<string>();
   const effectivePoolItems: PoolItem[] = [];
   let totalFilteredCount = 0;
-  for (const it of [...liveFetchedItems, ...pool.items]) {
+  for (const it of [...liveFetchedItems, ...localPoolItems, ...pool.items]) {
     const key = normalizeArticleKey(it.url, it.title);
     if (!seenPoolUrls.has(key)) {
       seenPoolUrls.add(key);
@@ -3366,9 +3454,13 @@ export async function compileEditionFromPool(
         if (UNREQUESTED_PRO_SPORTS_RE.test(hayLow)) {
           const teamMatchesReader = readerInterestTerms.some(
             (rt) =>
-              /\b(?:knicks|nuggets|broncos|rockies|avalanche|blazers|suns|cardinals|seahawks|mariners|falcons|braves|hawks|warriors|49ers|nba|nfl|mlb|nhl|basketball|football|baseball|hockey)\b/i.test(
+              /\b(?:knicks|nuggets|broncos|rockies|avalanche|blazers|suns|cardinals|seahawks|mariners|twins|vikings|timberwolves|wild|pirates|steelers|penguins|predators|titans|royals|chiefs|canadiens|falcons|braves|hawks|warriors|49ers|nba|nfl|mlb|nhl|basketball|football|baseball|hockey)\b/i.test(
                 rt
-              ) && keywordMatchesBounded(hayLow, rt.replace(/\bnew\s+york\s+/i, ""))
+              ) &&
+              keywordMatchesBounded(
+                hayLow,
+                rt.replace(/\b(?:new\s+york|seattle|minnesota|denver|atlanta|pittsburgh|kansas\s+city|nashville|montr[eé]al)\s+/i, "")
+              )
           );
           if (!teamMatchesReader) {
             totalFilteredCount += 1;
@@ -3709,7 +3801,10 @@ export async function compileEditionFromPool(
         }
         if (hasChecklist && isUmbrellaSec && f.content_type !== "podcast_brief") {
           const hay = `${f.title} ${f.snippet}`.toLowerCase();
-          const matchesSpecificTerm = specificReaderTerms.some((t) => keywordMatchesBounded(hay, t));
+          const hasExplicitTag = Boolean(f.interest_tag && !/\blocal\b/i.test(f.interest_tag));
+          const matchesSpecificTerm =
+            hasExplicitTag ||
+            specificReaderTerms.some((t) => keywordMatchesBounded(hay, t) || matchesInterestText(hay, t));
           if (
             !matchesSpecificTerm &&
             (!readerExplicitlyNamedBroadDomain || strongOrLiveMatches.length > 0 || rel < 0.35)
@@ -5105,6 +5200,34 @@ export async function runFreshOnOpen(
     getSeenKeys(14, true),
   ]);
 
+  // Lazy non-blocking fetch of curated local_pool.json when RETRIEVAL=local_pool (graceful null on 404/offline)
+  const retrievalFlag = resolveRetrievalFlag();
+  let localPool: { items?: PoolItem[] } | null = null;
+  if (retrievalFlag === "local_pool") {
+    try {
+      const baseLocalUrl = basePoolUrl.replace(/daily_pool\.json(?:\?.*)?$/i, "local_pool.json");
+      const localUrl =
+        baseLocalUrl === basePoolUrl
+          ? "./local_pool.json"
+          : options?.forceRebuild
+            ? `${baseLocalUrl}${baseLocalUrl.includes("?") ? "&" : "?"}t=${Date.now()}`
+            : baseLocalUrl;
+      const localResp = await fetchWithTimeout(
+        localUrl,
+        options?.forceRebuild ? { cache: "no-store" } : undefined,
+        4_000
+      );
+      if (localResp.ok) {
+        const parsed = (await localResp.json()) as { items?: PoolItem[] };
+        if (Array.isArray(parsed?.items) && parsed.items.length > 0) {
+          localPool = parsed;
+        }
+      }
+    } catch {
+      localPool = null;
+    }
+  }
+
   // If an AI key is configured and caller wants an immediate readable draft, emit fast local edition first (<50ms)
   if (hasKey && options?.onInterimEdition) {
     try {
@@ -5112,6 +5235,8 @@ export async function runFreshOnOpen(
         tasteProfile,
         seenKeys,
         fetchWeather: false,
+        retrievalMode: retrievalFlag,
+        localPool,
       });
       interim.pool_generated_at = pool.generated_at;
       options.onInterimEdition(interim);
@@ -5125,6 +5250,8 @@ export async function runFreshOnOpen(
     tasteProfile,
     seenKeys,
     fetchWeather: true,
+    retrievalMode: retrievalFlag,
+    localPool,
     onProgress: options?.onProgress,
     onBuildEvent: options?.onBuildEvent,
   });

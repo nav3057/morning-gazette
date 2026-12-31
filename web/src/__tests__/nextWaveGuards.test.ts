@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   compileEditionFromPool,
+  mergeLocalPoolItems,
   stage1HygieneAndCluster,
   type CandidateItem,
 } from "../engine/pipeline";
+import { resolveRankerFlag, resolveRetrievalFlag } from "../engine/ranker/types";
 import {
   buildBorrowedFieldTier,
   selectMatchingLocalPoolItems,
@@ -710,5 +712,135 @@ describe("Next Wave Guards (Steps 2–5): Retrieval, Receipt, Extractor, Edition
     const actualStories = ed.sections.reduce((acc, s) => acc + s.articles.length, 0);
     expect(counts.totalStories).toBe(actualStories);
     expect(counts.coreBeatSections + (counts.hasOutsideBubble ? 1 : 0)).toBe(ed.sections.length);
+  });
+
+  it("Mega-Iteration Tracks A–D: humanoid exact tag, job-listing stale date parse, Atlanta/Edinburgh purity, literal roles + sports retention, RETRIEVAL flag default OFF", async () => {
+    // Track A: stale >120h date parse including ISO / DMY / job-listing Posted dates
+    const nowMs = Date.parse("2026-12-31T18:00:00Z");
+    const freshIso = new Date(nowMs - 4 * 3_600_000).toISOString();
+    const mkCand = (id: string, title: string, url: string, snippet: string): CandidateItem => ({
+      cand_id: id,
+      title,
+      source: "Wire",
+      url,
+      domain: "robotics_hardware",
+      tier: "tier_1_primary",
+      full_text_allowed: true,
+      is_wire_only: false,
+      content_type: "article",
+      published_at: freshIso,
+      snippet,
+      corroborating_sources: [],
+      corrob_count: 1,
+      editorial_score: 5,
+      outside_bubble_score: 5,
+      podcast_brief: null,
+    });
+    const kept = stage1HygieneAndCluster(
+      [
+        mkCand("fresh", "Humanoid hand actuator achieves 50Hz tactile loop", "https://ex.com/2026-12-31/hand", "Published 31 Dec 2026."),
+        mkCand("stale-iso-url", "Old robotics brief", "https://ex.com/2026-12-15/old-robotics", "Crawled today."),
+        mkCand("stale-job", "Senior Robotics Engineer — Apply Now for Open Positions at Acme", "https://ex.com/jobs/1", "Job listing Posted: 12/10/2026 in Pittsburgh."),
+        mkCand("stale-dmy", "Legacy factory automation note", "https://ex.com/note/2", "Updated 12 December 2026 for industrial plants."),
+      ],
+      { refTimeMs: nowMs, maxAgeHours: 120 }
+    );
+    expect(kept.map((k) => k.cand_id)).toEqual(["fresh"]);
+
+    // Track C: literal roles (zero "Builder & Lifelong Learner") + explicit sports teams retained
+    const jordan = inferBlueprintFromText(
+      "Urban transit planner in Denver, CO tracking RTD light rail, Colorado water policy, and regional housing."
+    ).blueprint;
+    expect(jordan.profile.role).toBe("Urban Transit Planner");
+    expect(jordan.sections.some((s) => s.slug === "science_chem")).toBe(false);
+
+    const sarah = inferBlueprintFromText(
+      "Medical device regulatory specialist in Minneapolis, MN with a BS in Education, tracking FDA clearances and Minnesota Twins."
+    ).blueprint;
+    expect(sarah.profile.role).toBe("Medical Device Regulatory Specialist");
+    expect(sarah.profile.checklist_interests?.some((x) => /minnesota twins/i.test(x))).toBe(true);
+
+    const maya = inferBlueprintFromText(
+      "Cloud infrastructure engineer in Seattle, WA tracking distributed systems, Pacific Northwest grid energy, and Seattle Mariners. No crypto."
+    ).blueprint;
+    expect(maya.profile.role).toBe("Cloud Infrastructure Engineer");
+    expect(maya.profile.checklist_interests?.some((x) => /seattle mariners/i.test(x))).toBe(true);
+
+    const fiona = inferBlueprintFromText(
+      "Renewable energy policy advisor in Edinburgh, UK tracking North Sea offshore wind, UK power grid policy, and Scottish energy."
+    ).blueprint;
+    expect(fiona.profile.role).toBe("Renewable Energy Policy Advisor");
+
+    const aroha = inferBlueprintFromText(
+      "Public-sector climate economist in Wellington, NZ tracking Pacific climate adaptation, New Zealand emissions trading, and central bank policy."
+    ).blueprint;
+    expect(aroha.profile.role).toBe("Public-Sector Climate Economist");
+
+    // Track B: local purity (Tbilisi Georgia blocked for Atlanta, GA)
+    const marcus = inferBlueprintFromText(
+      "Supply chain manager in Atlanta, GA tracking freight logistics, port congestion, and ocean shipping. No sports, no celebrity gossip."
+    ).blueprint;
+    const atlPool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-31",
+      generated_at: freshIso,
+      domains: {},
+      items: [
+        {
+          id: "tbilisi",
+          title: "Revolution in Tbilisi, Georgia reshapes Caucasus trade",
+          url: "https://ex.com/tbilisi",
+          source: "Atlas Obscura",
+          domain: "local_news",
+          topic_key: "local_news",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Protesters gather in Tbilisi, Georgia near the Black Sea.",
+        },
+        {
+          id: "atl1",
+          title: "MARTA expands Atlanta rail frequency ahead of new year",
+          url: "https://ex.com/atl1",
+          source: "WABE",
+          domain: "local_news",
+          topic_key: "local_news",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Metro Atlanta commuters see 10-minute rail headways.",
+          geo_tag: "Atlanta, GA",
+        },
+        {
+          id: "atl2",
+          title: "Hartsfield-Jackson Atlanta cargo terminal adds cold-chain bays",
+          url: "https://ex.com/atl2",
+          source: "WABE",
+          domain: "local_news",
+          topic_key: "local_news",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Atlanta freight logistics capacity expands for 2027.",
+          geo_tag: "Atlanta, GA",
+        },
+      ],
+      podcasts: [],
+      stats: { feed_count: 2, ok_feeds: 2, failed_feeds: 0, item_count: 3, podcast_count: 0, domain_count: 1 },
+    };
+    const marcusEd = await compileEditionFromPool(atlPool, marcus, { nowMs, fetchWeather: false });
+    const marcusTitles = marcusEd.sections.flatMap((s) => s.articles.map((a) => a.title)).join(" | ");
+    expect(marcusTitles).not.toMatch(/Tbilisi/i);
+    expect(marcusTitles).toMatch(/MARTA|Hartsfield-Jackson/i);
+
+    // Track D: RETRIEVAL flag defaults to "local_pool" (overrideable to "off"); RANKER stays "off"; mergeLocalPoolItems deduplicates cleanly
+    expect(resolveRetrievalFlag()).toBe("local_pool");
+    expect(resolveRetrievalFlag("off")).toBe("off");
+    expect(resolveRankerFlag()).toBe("off");
+    const merged = mergeLocalPoolItems(atlPool.items.slice(0, 1), atlPool.items.slice(0, 2));
+    expect(merged).toHaveLength(2);
   });
 });

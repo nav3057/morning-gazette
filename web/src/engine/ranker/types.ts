@@ -7,6 +7,8 @@ import type { Blueprint } from "../../schema/blueprint";
 
 export type RankerFlag = "off" | "v0" | "shadow" | "live";
 
+export type RetrievalFlag = "off" | "local_pool";
+
 export type V0SelectionPolicy = "per_pole_topk" | "threshold";
 
 export type RankerReasonCode =
@@ -225,6 +227,31 @@ export function resolveV0SelectionPolicy(explicit?: V0SelectionPolicy): V0Select
 
 function isValidRankerFlag(v: string): v is RankerFlag {
   return v === "off" || v === "v0" || v === "shadow" || v === "live";
+}
+
+function isValidRetrievalFlag(v: string): v is RetrievalFlag {
+  return v === "off" || v === "local_pool";
+}
+
+export function resolveRetrievalFlag(explicit?: RetrievalFlag): RetrievalFlag {
+  if (explicit && isValidRetrievalFlag(explicit)) return explicit;
+  const g = globalThis as { __MG_RETRIEVAL__?: string; process?: { env?: Record<string, string | undefined> } };
+  if (g.__MG_RETRIEVAL__ && isValidRetrievalFlag(g.__MG_RETRIEVAL__)) {
+    return g.__MG_RETRIEVAL__;
+  }
+  const envVal = g.process?.env?.RETRIEVAL;
+  if (envVal && isValidRetrievalFlag(envVal)) {
+    return envVal;
+  }
+  try {
+    if (typeof localStorage !== "undefined") {
+      const ls = localStorage.getItem("RETRIEVAL") || localStorage.getItem("mg_retrieval_mode");
+      if (ls && isValidRetrievalFlag(ls)) return ls;
+    }
+  } catch {
+    // Ignore restricted storage environments
+  }
+  return "local_pool";
 }
 
 export function extractProfileGraphSummary(blueprint: Blueprint): BuildTelemetry["profile_graph"] {

@@ -16,6 +16,7 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         navigateFallbackDenylist: [
           /daily_pool\.json/,
+          /local_pool\.json/,
           /sources_catalog\.json/,
           /morning-gazette-chrome-extension\.zip/,
           /\/demos\//,
@@ -23,11 +24,11 @@ export default defineConfig({
           /workbox-.*\.js$/,
         ],
         globPatterns: ["**/*.{js,css,html,svg,png,woff2,json,mjs}"],
-        globIgnores: ["**/daily_pool.json"],
+        globIgnores: ["**/daily_pool.json", "**/local_pool.json"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         runtimeCaching: [
           {
-            urlPattern: /daily_pool\.json$/,
+            urlPattern: /(?:daily|local)_pool\.json$/,
             handler: "NetworkFirst",
             options: {
               cacheName: "morning-gazette-daily-pool",

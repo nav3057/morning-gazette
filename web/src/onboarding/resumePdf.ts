@@ -389,6 +389,9 @@ const DOMAIN_RULES: DomainMatchRule[] = [
     keywords: [
       "sports", "cricket", "ipl", "football", "soccer", "nba", "basketball", "tennis",
       "f1", "formula 1", "running", "marathon", "fitness", "athletics", "olympics", "nfl",
+      "mlb", "baseball", "nhl", "hockey", "mariners", "seattle mariners", "twins", "minnesota twins",
+      "seahawks", "vikings", "timberwolves", "pirates", "steelers", "penguins", "nuggets", "broncos",
+      "rockies", "predators", "royals", "chiefs", "canadiens",
       "knicks", "hawkeyes", "iowa hawkeyes", "ohio state", "ohio state football", "ncaa",
       "college football", "skiing", "cycling", "hiking", "desert hiking",
     ],
@@ -685,10 +688,32 @@ function guessRoleAndField(rawText: string, topRules: DomainMatchRule[]): { role
     const literalAnalystMatch = (rawText || "").match(
       /\b([a-z][a-z0-9-]{2,22}(?:\s+[a-z][a-z0-9-]{2,22}){0,2}\s+analyst)\b/i
     );
-    if (literalAnalystMatch && !/\b(?:investor|portfolio|equity|credit|muni(?:cipal)?\s+bond|fixed\s+income)\b/i.test(literalAnalystMatch[1])) {
-      role = literalAnalystMatch[1]
+    // Preserve literal leading role phrase (e.g. "Urban transit planner", "Medical device regulatory specialist",
+    // "Renewable energy policy advisor", "Biotech clinical trial coordinator", "Public-sector climate economist")
+    const literalRoleMatch = (rawText || "").trim().match(
+      /^(?:I(?:'m|\s+am)\s+(?:a|an)\s+)?([A-Za-z][A-Za-z0-9&/\s-]{2,52}?(?:\s+(?:planner|specialist|advisor|adviser|coordinator|economist|researcher|scientist|engineer|developer|architect|designer|manager|director|analyst|consultant|officer|attorney|lawyer|counsel|physician|nurse|therapist|pharmacist|teacher|professor|educator|journalist|editor|writer|producer|farmer|pilot|operator|founder|technician|administrator|strategist|auditor|broker|underwriter|banker|investor|trader|student|fellow|postdoc|clinician|surgeon|dentist|veterinarian|chef|librarian|curator|biologist|chemist|physicist|geologist|meteorologist|epidemiologist|statistician|actuary|accountant)))\b(?=\s+(?:in|at|based|from|working|who|with|tracking|covering|focused|interested|following)\b|[,.;]|$)/i
+    );
+    const titleCaseRole = (s: string): string =>
+      s
         .trim()
-        .replace(/\b\w/g, (ch) => ch.toUpperCase());
+        .replace(/\s+/g, " ")
+        .split(" ")
+        .map((w) => {
+          if (/^(?:phd|ai|ml|er|vp|cto|cfo|ceo|coo|cio|ciso|lng|rn|np|dpt|mba|uk|us|fda|rtd|esg|ev|sre|qa|ux|ui)$/i.test(w)) {
+            return w.toLowerCase() === "phd" ? "PhD" : w.toUpperCase();
+          }
+          return w.replace(/(^|-)([a-z])/g, (_m, p1: string, p2: string) => `${p1}${p2.toUpperCase()}`);
+        })
+        .join(" ");
+
+    if (literalAnalystMatch && !/\b(?:investor|portfolio|equity|credit|muni(?:cipal)?\s+bond|fixed\s+income)\b/i.test(literalAnalystMatch[1])) {
+      role = titleCaseRole(literalAnalystMatch[1]);
+    } else if (
+      literalRoleMatch &&
+      literalRoleMatch[1].trim().split(/\s+/).length <= 6 &&
+      !/\b(?:tracking|following|interested|originally|based)\b/i.test(literalRoleMatch[1])
+    ) {
+      role = titleCaseRole(literalRoleMatch[1]).slice(0, 72);
     } else {
       for (const [rx, label] of rolePatterns) {
         if (rx.test(lower)) {
@@ -2162,7 +2187,8 @@ const CANONICAL_INTEREST_PATTERNS: Array<{ re: RegExp; label: string; domain: st
   { re: /\b(antitrust|tech\s+policy|ai\s+regulation)\b/i, label: "antitrust & policy", domain: "law_policy" },
   { re: /\b(neuroscience|longevity|healthspan)\b/i, label: "neuroscience & longevity", domain: "longevity_neuro" },
   { re: /\b(climate\s+tech|nuclear|smr|fusion)\b/i, label: "climate & energy tech", domain: "climate_energy" },
-  { re: /\b(robotics|humanoid|autonomous)\b/i, label: "robotics & autonomy", domain: "robotics_hardware" },
+  { re: /\bhumanoids?(?:\s+robots?|\s+robotics)?\b/i, label: "humanoid robotics", domain: "robotics_hardware" },
+  { re: /\b(robotics|autonomous)\b/i, label: "robotics & autonomy", domain: "robotics_hardware" },
   { re: /\b(cybersecurity|infosec|zero\s+trust)\b/i, label: "cybersecurity", domain: "cybersecurity" },
 ];
 
@@ -2227,11 +2253,53 @@ export function extractChecklistInterests(
     out.push(clean);
   };
 
-  // 1. Canonical named beats, teams, hobbies & niches from non-excluded text
+  // 1. Capture concrete user-stated phrases FIRST from explicit tracking/following lists so literal beats
+  //    (e.g. "Seattle Mariners", "Minnesota Twins", "streaming royalties", "industrial robotics", "agricultural policy")
+  //    are preserved verbatim instead of being overwritten or dropped by generic canonical labels!
+  const EXPLICIT_SPORTS_TEAM_RE =
+    /\b(?:mariners|twins|knicks|nuggets|broncos|rockies|avalanche|blazers|suns|cardinals|seahawks|vikings|timberwolves|wild|pirates|steelers|penguins|predators|titans|royals|chiefs|canadiens|falcons|braves|hawks|warriors|49ers|dodgers|yankees|mets|red\s+sox|cubs|celtics|lakers|eagles|cowboys|packers|bears|astros|phillies|padres|orioles|rangers|blue\s+jays|maple\s+leafs|oilers|bruins|kraken|sounders|inter\s+miami|arsenal|liverpool|chelsea|manchester|real\s+madrid|barcelona)\b/i;
+
   if (!localOnly) {
+    const listTriggerRe =
+      /\b(?:follow(?:ing)?|interested\s+in|track(?:ing)?|focus(?:ed|ing)?\s+on|care\s+about|love|into|hobbies\s*:|beats\s*:|topics\s*:)\s+([^.!?\n]{3,160})/gi;
+    for (const m of cleanText.matchAll(listTriggerRe)) {
+      if (out.length >= 8) break;
+      const parts = (m[1] || "")
+        .split(/[,;/]|\band\b/i)
+        .map((p) =>
+          p
+            .replace(/^(?:the|a|an|my|our|some|local|all|especially|also|plus|closely|deep|practical)\s+/i, "")
+            .replace(/\s+(?:closely|debates|updates|news|stories|coverage|releases|tours|openings|sports|expansion|practices)$/i, "")
+            .replace(/[.!?]+$/, "")
+            .trim()
+        )
+        .filter((p) => p.length >= 3 && p.length <= 42 && p.split(/\s+/).length <= 5);
+      for (const p of parts) {
+        if (out.length >= 8) break;
+        if (isGarbageInterestFragment(p)) continue;
+        // Skip bare "<city> local" here — handled cleanly in step 3
+        if (/\blocal\b/i.test(p)) continue;
+        const isSportsTeam = EXPLICIT_SPORTS_TEAM_RE.test(p);
+        const matchedRule = isSportsTeam
+          ? { domain: "sports" }
+          : DOMAIN_RULES.find((r) => r.keywords.some((kw) => keywordMatches(p.toLowerCase(), kw)));
+        // Retain concrete multi-word user-stated beats even when not in hardcoded DOMAIN_RULES (e.g. "streaming royalties", "independent labels", "Colorado water policy")
+        if (matchedRule) {
+          push(p, matchedRule.domain);
+        } else if (p.split(/\s+/).length >= 2) {
+          push(p);
+        }
+      }
+    }
+
+    // 2. Canonical named beats, teams, hobbies & niches from non-excluded text
     for (const pat of CANONICAL_INTEREST_PATTERNS) {
       if (out.length >= 9) break;
       if (pat.re.test(cleanText)) {
+        // Never inject generic "robotics & autonomy" when a literal robotics/humanoid beat is already captured
+        if (pat.label === "robotics & autonomy" && out.some((x) => /\b(?:robotics?|humanoids?)\b/i.test(x))) {
+          continue;
+        }
         let label = pat.label;
         if (label === "desert hiking" && !/\bdesert\b/i.test(cleanText)) label = "hiking";
         if (label === "New England food scene" && !/\bnew\s+england\b/i.test(cleanText)) label = "food scene";
@@ -2242,34 +2310,6 @@ export function extractChecklistInterests(
           label = `${curCityShort} transit & housing`;
         }
         push(label, pat.domain);
-      }
-    }
-
-    // 2. Capture additional concrete user-stated phrases ONLY if we haven't already matched >= 5 canonical interests
-    if (out.length < 5) {
-      const listTriggerRe =
-        /\b(?:follow(?:ing)?|interested\s+in|track(?:ing)?|focus(?:ed|ing)?\s+on|care\s+about|love|into|hobbies\s*:|beats\s*:|topics\s*:)\s+([^.!?\n]{3,140})/gi;
-      for (const m of cleanText.matchAll(listTriggerRe)) {
-        if (out.length >= 8) break;
-        const parts = (m[1] || "")
-          .split(/[,;/]|\band\b/i)
-          .map((p) =>
-            p
-              .replace(/^(?:the|a|an|my|our|some|local|all|especially|also|plus|closely|deep|practical)\s+/i, "")
-              .replace(/\s+(?:closely|debates|updates|news|stories|coverage|releases|tours|openings)$/i, "")
-              .replace(/[.!?]+$/, "")
-              .trim()
-          )
-          .filter((p) => p.length >= 3 && p.length <= 36 && p.split(/\s+/).length <= 4);
-        for (const p of parts) {
-          if (out.length >= 8) break;
-          if (isGarbageInterestFragment(p)) continue;
-          const matchedRule = DOMAIN_RULES.find((r) =>
-            r.keywords.some((kw) => keywordMatches(p.toLowerCase(), kw))
-          );
-          if (!matchedRule) continue;
-          push(p, matchedRule.domain);
-        }
       }
     }
   }
@@ -2464,30 +2504,42 @@ export function inferBlueprintFromText(
     });
   }
 
-  // Only pad with World & Macro / Science if NOT local-only AND NOT excluded AND fewer than 3 core (non-local) sections matched
+  // If user-stated checklist interests explicitly require a domain (e.g. "rural broadband" -> economics_macro,
+  // "Seattle Mariners" / "Iowa Hawkeyes" -> sports) not yet covered by selectedRules, add its domain cleanly!
+  const coveredDomains = new Set(sections.flatMap((s) => s.source_domains));
+  if (!localOnly && sections.filter((s) => s.slug !== "local_news").length < 3) {
+    for (const pat of CANONICAL_INTEREST_PATTERNS) {
+      if (sections.filter((s) => s.slug !== "local_news").length >= 3) break;
+      if (excludedDomains.has(pat.domain) || coveredDomains.has(pat.domain)) continue;
+      if (pat.re.test(stripExclusionClausesFromText(rawText))) {
+        const rule = DOMAIN_RULES.find((r) => r.domain === pat.domain);
+        if (rule && !usedSlugs.has(rule.sectionSlug)) {
+          usedSlugs.add(rule.sectionSlug);
+          coveredDomains.add(rule.domain);
+          sections.push({
+            slug: rule.sectionSlug,
+            title: rule.sectionTitle,
+            source_domains: filterAllowedDomains([rule.domain], catalog),
+            stories: 6,
+            include_podcasts: includePodcastsDefault,
+            outside_bubble_slot: false,
+            expires_at: null,
+          });
+        }
+      }
+    }
+  }
+
+  // Only fall back to World & Macro if NOT local-only AND zero core (non-local) sections matched!
+  // Never pad specific personas (e.g. transit planner, farmer, music analyst) with unrequested World & Macro or Science & Frontier sections.
   const coreNonLocalCount = () => sections.filter((s) => s.slug !== "local_news").length;
-  if (!localOnly && coreNonLocalCount() < 3 && !usedSlugs.has("world_markets") && !excludedDomains.has("world_markets")) {
+  if (!localOnly && coreNonLocalCount() === 0 && !usedSlugs.has("world_markets") && !excludedDomains.has("world_markets")) {
     usedSlugs.add("world_markets");
     sections.push({
       slug: "world_markets",
       title: "World & Macro",
       source_domains: filterAllowedDomains(
         ["world_markets", "economics_macro"].filter((d) => !excludedDomains.has(d)),
-        catalog
-      ),
-      stories: 6,
-      include_podcasts: includePodcastsDefault,
-      outside_bubble_slot: false,
-      expires_at: null,
-    });
-  }
-  if (!localOnly && coreNonLocalCount() < 3 && !usedSlugs.has("science_chem") && !excludedDomains.has("science_chem")) {
-    usedSlugs.add("science_chem");
-    sections.push({
-      slug: "science_chem",
-      title: "Science & Frontier",
-      source_domains: filterAllowedDomains(
-        ["science_chem", "physics_space"].filter((d) => !excludedDomains.has(d)),
         catalog
       ),
       stories: 6,
