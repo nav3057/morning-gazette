@@ -1610,6 +1610,7 @@ export async function stage3ManagingEditor(
   stage3Model?: string;
 }> {
   const result: Record<string, CandidateItem[]> = {};
+  const refNowMs = refTimeMs ?? Date.now();
   let stage3UsedAi = false;
   let stage3Error: string | undefined;
   let stage3Provider: string | undefined;
@@ -1742,7 +1743,6 @@ Return ONLY valid JSON:
   const globalUsedUrls = new Set<string>();
   const globalUsedTitleKeys = new Set<string>();
   const globalPickedEvents: Array<{ tokens: Set<string>; item: CandidateItem }> = [];
-  const refNowMs = refTimeMs ?? Date.now();
   const hasDedicatedOutsideBubble = Object.entries(sectionFinalists).some(
     ([slug, s]) => slug === "outside_bubble" || s.isOutsideBubbleSection
   );

@@ -832,6 +832,7 @@ export const App: React.FC = () => {
           }
 
           void (async () => {
+            let showedInterim = false;
             try {
               const bootAiKey = resolveEffectiveApiKey(effectiveBootKey);
               const { edition: fresh, fromCache, poolError } = await runFreshOnOpen(savedBp, {
@@ -845,13 +846,14 @@ export const App: React.FC = () => {
                 },
                 onInterimEdition: (interim) => {
                   if (compileRunIdRef.current !== runId) return;
+                  showedInterim = true;
                   if (!cachedLatest) {
                     setEdition(interim);
                     setShowStudio(false);
                     setBooting(false);
                   }
                   setStatusMsg(
-                    "✨ Showing fast local draft — AI Editor polishing today's briefing in the background…"
+                    "✨ Showing fast local draft — AI Editor polishing today's briefing in the background (~15–35s)…"
                   );
                 },
               });
@@ -866,17 +868,20 @@ export const App: React.FC = () => {
                   fresh.llm_enhanced
                     ? `Compiled fresh AI-edited edition (${fresh.date}).`
                     : fresh.llm_error
-                      ? `Key issue: ${fresh.llm_error}`
+                      ? `Showing local draft — AI polish unavailable: ${fresh.llm_error}`
                       : `Compiled fresh edition (${fresh.date}) locally.`
                 );
               }
-            } catch {
+            } catch (err) {
               if (compileRunIdRef.current !== runId) return;
-              if (!cachedLatest) {
+              const reason = err instanceof Error && err.message ? err.message : "connection interrupted";
+              if (!cachedLatest && !showedInterim) {
                 setShowStudio(true);
                 setBooting(false);
               } else {
-                setStatusMsg("Offline — showing your latest local edition.");
+                setStatusMsg(
+                  `Showing local draft — background AI polish did not finish (${reason}). Tap Refresh to retry.`
+                );
               }
             } finally {
               if (compileRunIdRef.current === runId) {

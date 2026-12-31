@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { HOUSE_PROXY_SENTINEL } from "../engine/geminiClient";
 import {
   compileEditionFromPool,
   detectMajorWorldEvents,
   getLastBuildTelemetry,
+  stage3ManagingEditor,
+  type CandidateItem,
 } from "../engine/pipeline";
 import type { DailyPool, PoolItem } from "../schema/blueprint";
 import { extractCandidateFeatures } from "../engine/ranker/features";
@@ -556,5 +559,72 @@ describe("Thu Sprint Hard Gates + V0 Ranker + BuildTelemetry", () => {
     const allKept = [...map.tech_ai.selected_ids, ...map.world_markets.selected_ids];
     const megaspeedKept = allKept.filter((id) => id === "m1" || id === "m3");
     expect(megaspeedKept).toHaveLength(1);
+  });
+
+  it("Regression (TDZ refNowMs): stage3ManagingEditor with AI key + >=2 outside_bubble finalists never throws ReferenceError", async () => {
+    const bp = inferBlueprintFromText(
+      "Robotics systems engineer in Pittsburgh, PA tracking industrial automation and macro economics."
+    ).blueprint;
+    const mkCand = (id: string, title: string, domain: string, score: number): CandidateItem => ({
+      cand_id: id,
+      title,
+      source: "Reuters",
+      url: `https://reuters.com/${id}`,
+      domain,
+      tier: "tier_1_primary",
+      full_text_allowed: true,
+      is_wire_only: false,
+      content_type: "article",
+      published_at: H2,
+      snippet: "Concrete reporting snippet for test.",
+      corroborating_sources: [],
+      corrob_count: 1,
+      editorial_score: score,
+      outside_bubble_score: score,
+      podcast_brief: null,
+    });
+
+    const origFetch = globalThis.fetch;
+    vi.stubEnv("VITE_HOUSE_AI_PROXY_URL", "https://mock-proxy.example.com");
+    globalThis.fetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          model: "gemini-3.5-flash-lite",
+          json: {
+            sections: {
+              outside_bubble: [
+                { cand_id: "ob1", why_selected: "Broadening perspective outside robotics.", is_outside_bubble: true },
+              ],
+            },
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    ) as unknown as typeof fetch;
+
+    try {
+      const res = await stage3ManagingEditor(
+        {
+          outside_bubble: {
+            title: "Outside Your Bubble",
+            limit: 1,
+            isOutsideBubbleSection: true,
+            finalists: [
+              mkCand("ob1", "Global ocean treaty enters force with 60 signatory nations", "climate_energy", 7.2),
+              mkCand("ob2", "Archaeologists map Bronze Age trade route across Anatolia", "culture", 6.8),
+            ],
+          },
+        },
+        bp,
+        HOUSE_PROXY_SENTINEL,
+        undefined,
+        NOW_MS
+      );
+      expect(res.stage3UsedAi).toBe(true);
+      expect(res.selectedBySlug.outside_bubble).toHaveLength(1);
+    } finally {
+      globalThis.fetch = origFetch;
+      vi.unstubAllEnvs();
+    }
   });
 });
