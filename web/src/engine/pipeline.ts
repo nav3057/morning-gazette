@@ -42,6 +42,7 @@ import {
 } from "./ranker/types";
 import {
   applyGlobalCapToV0Selections,
+  areNearDuplicateEvents,
   rankSectionWithV0,
   V0_GLOBAL_CAP,
   V0_PER_POLE_FLOOR,
@@ -1041,12 +1042,15 @@ export function stage1HygieneAndCluster(
           return false;
         }
 
-        // Strict <= 72h freshness cap for ALL items selected into news sections (articles, papers, and podcasts)
+        // Strict freshness gate: reject undated, future-dated (>1h ahead), and stale (>maxAgeHours)
         const maxAgeHours = newsMaxHours;
         const ageH = ageHoursFromIso(item.published_at, refMs);
-        if (!Number.isFinite(ageH) || ageH > maxAgeHours) {
+        if (!Number.isFinite(ageH) || ageH < -1.0 || ageH > maxAgeHours) {
           filteredCount += 1;
           return false;
+        }
+        if (!item.freshness_window) {
+          item.freshness_window = ageH > 72 ? "120h" : "72h";
         }
 
         const key = normalizeArticleKey(item.url, item.title);
@@ -2776,7 +2780,7 @@ function matchesInterestText(hayLower: string, interest: string): boolean {
     .map((t) => t.trim())
     .filter((t) => t.length >= 3);
   if (subTerms.some((t) => keywordMatchesBounded(hayLower, t))) return true;
-  const words = clean.split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOPWORDS.has(w));
+  const words = clean.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOPWORDS.has(w));
   if (words.length >= 2) {
     const hitCount = words.filter((w) => keywordMatchesBounded(hayLower, w)).length;
     if (hitCount >= Math.min(2, words.length)) return true;
@@ -3756,11 +3760,23 @@ export async function compileEditionFromPool(
   const candidateOriginByUid = new Map<string, CandidateItem>();
 
   const editionSections: EditionSection[] = [];
+  const editionSeenUrlKeys = new Set<string>();
+  const editionSeenTitles: string[] = [];
   for (const sec of sectionsToBuild) {
     const isLocalSec = sec.slug === "local_news" || sec.slug.startsWith("local_");
     const isPodcastPulseSec = sec.slug === "podcast_pulse";
     const isOutsideBubbleSec = sec.slug === "outside_bubble" || Boolean(sec.is_outside_bubble_section);
-    const chosen = selectedBySlug[sec.slug] || [];
+    const rawChosen = selectedBySlug[sec.slug] || [];
+    // Edition-wide cross-section dedupe: never deliver the same URL or near-duplicate event in two sections
+    const chosen: CandidateItem[] = [];
+    for (const cand of rawChosen) {
+      const uKey = normalizeArticleKey(cand.url, cand.title);
+      if (editionSeenUrlKeys.has(uKey)) continue;
+      if (editionSeenTitles.some((prev) => areNearDuplicateEvents(prev, cand.title))) continue;
+      editionSeenUrlKeys.add(uKey);
+      editionSeenTitles.push(cand.title);
+      chosen.push(cand);
+    }
 
     if (isLocalSec && chosen.length < 2) {
       const cityLabel = activeCitiesForGeo[0]?.name.split(",")[0].trim() || "Local";
@@ -4340,40 +4356,23 @@ Return ONLY valid JSON:
           .filter((s) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section)
           .map((s) => s.title);
 
-  const INTEREST_TO_DOMAIN_RE: Array<{ re: RegExp; domains: string[] }> = [
-    { re: /\b(?:geopolitics|foreign\s+policy|diplomacy|world\s+affairs|international)\b/i, domains: ["geopolitics", "law_policy"] },
-    { re: /\b(?:markets|finance|investing|macro|economy|equities|stocks|wall\s+street)\b/i, domains: ["markets_finance"] },
-    { re: /\b(?:semiconductors?|chips?|fab|foundry|eda|lithography)\b/i, domains: ["semiconductors"] },
-    { re: /\b(?:ai|artificial\s+intelligence|machine\s+learning|tech|software)\b/i, domains: ["tech_ai"] },
-    { re: /\b(?:biotech|pharma|medicine|health|healthcare|clinical)\b/i, domains: ["biotech_health"] },
-    { re: /\b(?:energy|climate|clean\s+tech|oil|solar|grid)\b/i, domains: ["energy_climate"] },
-    { re: /\b(?:law|policy|regulation|antitrust|politics)\b/i, domains: ["law_policy", "geopolitics"] },
-    { re: /\b(?:science|physics|chemistry|space|research)\b/i, domains: ["science_research"] },
-    { re: /\b(?:sports|cricket|football|soccer|tennis|nba|nfl|f1)\b/i, domains: ["sports"] },
-    { re: /\b(?:crypto|web3|bitcoin|blockchain)\b/i, domains: ["crypto_web3"] },
-  ];
-
+  // Step 3: Honest Coverage Receipt strictly from DELIVERED stories only (no domain-only false positives!)
   const coveredInterests: string[] = [];
   const quietInterests: string[] = [];
   for (const interest of interestsToAudit) {
     const intLow = interest.trim().toLowerCase();
     const isLocalInterest = /\blocal\b/i.test(intLow);
-    const mappedDomains = INTEREST_TO_DOMAIN_RE.find((m) => m.re.test(intLow))?.domains || [];
+    const cityShort = isLocalInterest ? intLow.replace(/\blocal\b/i, "").trim() : "";
     const hasMatch = allSelectedArticles.some(({ sec, art, orig }) => {
-      if (isLocalInterest && (sec.slug === "local_news" || sec.slug.startsWith("local_"))) {
-        return true;
+      if (isLocalInterest) {
+        if (sec.slug === "local_news" || sec.slug.startsWith("local_")) {
+          if (!cityShort) return true;
+          const localHay = `${art.title} ${art.box_headline} ${art.rss_summary} ${orig?.geo_tag || ""}`.toLowerCase();
+          return keywordMatchesBounded(localHay, cityShort);
+        }
+        if (cityShort && orig?.geo_tag && orig.geo_tag.toLowerCase().includes(cityShort)) return true;
       }
-      if (isLocalInterest && orig?.geo_tag) {
-        const cityShort = intLow.replace(/\blocal\b/i, "").trim();
-        if (cityShort && orig.geo_tag.toLowerCase().includes(cityShort)) return true;
-      }
-      if (
-        mappedDomains.length > 0 &&
-        (mappedDomains.includes(sec.slug) || (orig?.domain && mappedDomains.includes(orig.domain)))
-      ) {
-        return true;
-      }
-      // Honest coverage receipt: judge strictly from printed title + headline + snippet (NEVER why_selected!)
+      // Strictly judge from delivered title + box_headline + rss_summary (NEVER why_selected, NEVER generic domain!)
       const hay = `${art.title} ${art.box_headline} ${art.rss_summary}`.toLowerCase();
       return matchesInterestText(hay, interest);
     });
@@ -4388,7 +4387,17 @@ Return ONLY valid JSON:
     !quietInterests.some((q) => q.toLowerCase() === droppedLocalNewsReason.toLowerCase()) &&
     !coveredInterests.some((c) => c.toLowerCase() === droppedLocalNewsReason.toLowerCase())
   ) {
-    quietInterests.push(droppedLocalNewsReason);
+    // Only claim local quiet if no delivered story in any section mentions the city
+    const droppedCity = droppedLocalNewsReason.replace(/\blocal\b/i, "").trim().toLowerCase();
+    const deliveredCityHit =
+      droppedCity.length >= 3 &&
+      allSelectedArticles.some(({ art, orig }) => {
+        const hay = `${art.title} ${art.box_headline} ${art.rss_summary} ${orig?.geo_tag || ""}`.toLowerCase();
+        return keywordMatchesBounded(hay, droppedCity);
+      });
+    if (!deliveredCityHit) {
+      quietInterests.push(droppedLocalNewsReason);
+    }
   }
 
   const coverageReceipt: CoverageReceipt = {

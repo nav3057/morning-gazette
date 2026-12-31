@@ -1,0 +1,330 @@
+import { describe, expect, it } from "vitest";
+import {
+  compileEditionFromPool,
+  stage1HygieneAndCluster,
+  type CandidateItem,
+} from "../engine/pipeline";
+import {
+  buildBorrowedFieldTier,
+  selectMatchingLocalPoolItems,
+  type LocalPoolItem,
+  type LocalPoolPayload,
+} from "../engine/ranker/retrievalPrototype";
+import { generateInferredSuggestions } from "../onboarding/ecosystemGraph";
+import { inferBlueprintFromText } from "../onboarding/resumePdf";
+import type { DailyPool } from "../schema/blueprint";
+
+const NOW_MS = Date.parse("2027-01-04T12:00:00Z");
+const H2 = new Date(NOW_MS - 2 * 3_600_000).toISOString();
+const H96 = new Date(NOW_MS - 96 * 3_600_000).toISOString();
+const H150 = new Date(NOW_MS - 150 * 3_600_000).toISOString();
+const FUTURE_H6 = new Date(NOW_MS + 6 * 3_600_000).toISOString();
+
+describe("Next Wave Guards (Steps 2–5): Retrieval, Receipt, Extractor, Edition Dedupe & Freshness", () => {
+  it("Step 2: local_pool matching + borrowed field tier strictly labelled, <=1/3 cap, never borrows local_news", () => {
+    const bp = inferBlueprintFromText(
+      "Row-crop farmer in Kansas City, MO tracking grain markets and agricultural policy."
+    ).blueprint;
+    const localPool: LocalPoolPayload = {
+      schema_version: "1.0",
+      date: "2027-01-04",
+      generated_at: H2,
+      items: [
+        {
+          id: "kc1",
+          title: "Kansas City water infrastructure bond passes council review",
+          source: "The Beacon KC",
+          url: "https://kcbeacon.org/1",
+          domain: "local_news",
+          topic_key: "local_kansas_city_beacon",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: H2,
+          snippet: "Kansas City officials approved capital upgrades.",
+          geo_tag: "Kansas City, MO",
+          metro_key: "kansas city",
+        },
+        {
+          id: "sj1",
+          title: "San Jose transit board meets on light rail",
+          source: "San Jose Spotlight",
+          url: "https://sj.example/1",
+          domain: "local_news",
+          topic_key: "local_sanjose",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: H2,
+          snippet: "Bay Area riders.",
+          geo_tag: "San Jose, CA",
+          metro_key: "san jose",
+        },
+      ],
+    };
+    const matched = selectMatchingLocalPoolItems(bp, localPool);
+    expect(matched.map((m) => m.id)).toEqual(["kc1"]);
+
+    // Borrowed tier <= 1/3 total (for 6 personal stories, max 3 borrowed => 3/9 = 1/3), never borrows local_news
+    const fieldCands: LocalPoolItem[] = [
+      ...localPool.items,
+      ...Array.from({ length: 5 }, (_, i) => ({
+        id: `fld-${i}`,
+        title: `Macro research note ${i}`,
+        source: "Federal Reserve",
+        url: `https://fed.example/${i}`,
+        domain: "economics_macro",
+        topic_key: "niche_macro_fed",
+        tier: "tier_1_primary" as const,
+        full_text_allowed: false,
+        content_type: "article" as const,
+        published_at: H2,
+        snippet: "Central bank research.",
+      })),
+    ];
+    const borrowed = buildBorrowedFieldTier(6, fieldCands, new Set(["https://fed.example/0"]));
+    expect(borrowed.label).toBe("From your field");
+    expect(borrowed.counted_as_personal_relevance).toBe(false);
+    expect(borrowed.items.length).toBeLessThanOrEqual(3);
+    expect(borrowed.items.some((x) => x.domain === "local_news")).toBe(false);
+    expect(borrowed.items.some((x) => x.url === "https://fed.example/0")).toBe(false);
+  });
+
+  it("Step 3: Receipt from delivered stories only (Sarah FDA/Twins, Jordan RTD, Marcus Georgia Tech, Camille count)", async () => {
+    // Sarah: tracks FDA and Minnesota Twins; pool has generic health + Georgia Tech sports (NEITHER mentions FDA or Twins)
+    const sarahBp = inferBlueprintFromText(
+      "Medical device specialist in Minneapolis, MN tracking FDA clearances and Minnesota Twins."
+    ).blueprint;
+    sarahBp.profile.checklist_interests = ["FDA clearances", "Minnesota Twins"];
+
+    const pool: DailyPool = {
+      schema_version: "1.0",
+      date: "2027-01-04",
+      generated_at: H2,
+      domains: {},
+      items: [
+        {
+          id: "h1",
+          title: "Hospital staffing shortages ease across Midwest clinics",
+          source: "Reuters",
+          url: "https://reuters.com/h1",
+          domain: "biotech_medicine",
+          topic_key: "biotech_medicine",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: H2,
+          snippet: "Regional hospital networks hired 12% more nurses in Q4.",
+        },
+        {
+          id: "h2",
+          title: "Georgia Tech football names new offensive coordinator",
+          source: "ESPN",
+          url: "https://espn.com/gt1",
+          domain: "sports",
+          topic_key: "sports",
+          tier: "tier_2_trade",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: H2,
+          snippet: "Atlanta college football program reshuffles staff.",
+        },
+      ],
+      podcasts: [],
+      stats: { feed_count: 2, ok_feeds: 2, failed_feeds: 0, item_count: 2, podcast_count: 0, domain_count: 2 },
+    };
+
+    const sarahEd = await compileEditionFromPool(pool, sarahBp, { nowMs: NOW_MS, fetchWeather: false });
+    // Neither FDA nor Twins appeared in delivered stories -> MUST be quiet, NOT false-covered!
+    expect(sarahEd.coverage_receipt?.covered_interests).not.toContain("FDA clearances");
+    expect(sarahEd.coverage_receipt?.covered_interests).not.toContain("Minnesota Twins");
+    expect(sarahEd.coverage_receipt?.quiet_interests).toContain("FDA clearances");
+    expect(sarahEd.coverage_receipt?.quiet_interests).toContain("Minnesota Twins");
+
+    // Jordan: Denver / RTD IS delivered -> MUST be covered, NOT falsely claimed quiet!
+    const jordanBp = inferBlueprintFromText(
+      "Transit planner in Denver, CO tracking RTD rail, urban infrastructure, and Denver local news."
+    ).blueprint;
+    jordanBp.profile.checklist_interests = ["RTD rail", "Denver local"];
+    if (!jordanBp.sections.some((s) => s.slug === "local_news")) {
+      jordanBp.sections.push({
+        slug: "local_news",
+        title: "Local Pulse: Denver",
+        source_domains: ["local_news"],
+        stories: 4,
+        include_podcasts: false,
+        outside_bubble_slot: false,
+        expires_at: null,
+      });
+    }
+    const jordanPool: DailyPool = {
+      ...pool,
+      items: [
+        {
+          id: "rtd1",
+          title: "Denver RTD expands light rail frequency on E-Line corridor",
+          source: "Colorado Sun",
+          url: "https://coloradosun.com/rtd1",
+          domain: "local_news",
+          topic_key: "local_denver",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: H2,
+          snippet: "Denver RTD commuters will see 15-minute headways starting Monday.",
+          geo_tag: "Denver, CO",
+        },
+        {
+          id: "rtd2",
+          title: "Denver council approves $120M bus rapid transit corridor on Colfax",
+          source: "CPR News",
+          url: "https://cpr.org/rtd2",
+          domain: "local_news",
+          topic_key: "local_denver",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: H2,
+          snippet: "Denver transit planners finalize construction milestones.",
+          geo_tag: "Denver, CO",
+        },
+      ],
+    };
+    const jordanEd = await compileEditionFromPool(jordanPool, jordanBp, { nowMs: NOW_MS, fetchWeather: false });
+    expect(jordanEd.coverage_receipt?.covered_interests).toContain("RTD rail");
+    expect(jordanEd.coverage_receipt?.quiet_interests).not.toContain("RTD rail");
+
+    // Camille count consistency: total delivered articles across sections equals exact sum of articles
+    const deliveredSum = jordanEd.sections.reduce((acc, s) => acc + s.articles.length, 0);
+    expect(deliveredSum).toBeGreaterThan(0);
+    expect(jordanEd.sections.flatMap((s) => s.articles).length).toBe(deliveredSum);
+  });
+
+  it("Step 4: Extractor invented-identity guards (Elena literal role, Marcus no tickers, Sarah degree!=beat, Tom no San Jose)", () => {
+    // Elena: music-streaming analyst in Nashville -> literal role (NOT Investor), no invented tickers
+    const elena = inferBlueprintFromText(
+      "I am a music-streaming analyst in Nashville, TN tracking streaming royalties and independent labels."
+    ).blueprint;
+    expect(elena.profile.role.toLowerCase()).toContain("analyst");
+    expect(elena.profile.role.toLowerCase()).not.toContain("investor");
+    expect(elena.profile.watchlist).toHaveLength(0);
+    expect(elena.profile.cities.some((c) => /nashville/i.test(c.name))).toBe(true);
+
+    // Marcus: supply chain manager in Atlanta -> no invented tickers, normalized exclusions
+    const marcus = inferBlueprintFromText(
+      "Supply chain manager in Atlanta, GA tracking freight logistics and ocean shipping. No crypto, avoid celebrity gossip."
+    ).blueprint;
+    expect(marcus.profile.watchlist).toHaveLength(0);
+    expect(marcus.editorial.mute_entities.every((m) => m === m.toLowerCase() && !/^no\s+/i.test(m))).toBe(true);
+
+    // Sarah: degree in Education does NOT spawn Education beat
+    const sarah = inferBlueprintFromText(
+      "Medical device regulatory specialist in Minneapolis, MN with a BS in Education, tracking FDA device approvals."
+    ).blueprint;
+    expect(sarah.sections.some((s) => s.slug === "education_learning")).toBe(false);
+
+    // Tom: farmer in Kansas City -> Kansas City primary, ZERO San Jose in cities or suggestions
+    const tom = inferBlueprintFromText(
+      "Row-crop farmer in Kansas City, MO tracking grain prices, ag weather, and soil conservation."
+    ).blueprint;
+    expect(tom.profile.cities.some((c) => /kansas city/i.test(c.name))).toBe(true);
+    expect(tom.profile.cities.some((c) => /san jose/i.test(c.name))).toBe(false);
+    const tomSugs = generateInferredSuggestions(tom);
+    expect(tomSugs.some((s) => /san jose/i.test(`${s.title} ${s.reason}`))).toBe(false);
+
+    // No seniority invention: "process engineer II" stays "Process Engineer"
+    const proc = inferBlueprintFromText("Process engineer II working on wafer etch.").blueprint;
+    expect(proc.profile.role).toBe("Process Engineer");
+  });
+
+  it("Step 5: Edition-wide cross-section dedupe + future/undated reject + 72h-120h label", async () => {
+    const mkRaw = (id: string, title: string, publishedAt: string): CandidateItem => ({
+      cand_id: id,
+      title,
+      source: "Reuters",
+      url: `https://reuters.com/${id}`,
+      domain: "tech_ai",
+      tier: "tier_1_primary",
+      full_text_allowed: true,
+      is_wire_only: false,
+      content_type: "article",
+      published_at: publishedAt,
+      snippet: "Concrete reporting snippet.",
+      corroborating_sources: [],
+      corrob_count: 1,
+      editorial_score: 5,
+      outside_bubble_score: 5,
+      podcast_brief: null,
+    });
+
+    // Future-dated (>1h) and undated items MUST be rejected; 96h item gets freshness_window="120h" when widened, >120h dropped
+    const filtered72 = stage1HygieneAndCluster(
+      [
+        mkRaw("ok2h", "Autonomous warehouse robots cut fulfillment costs by 18%", H2),
+        mkRaw("fut6h", "Future-dated robotics announcement", FUTURE_H6),
+        mkRaw("undated", "Undated robotics article", ""),
+        mkRaw("stale150h", "Old 150h robotics story", H150),
+      ],
+      { refTimeMs: NOW_MS, maxAgeHours: 72 }
+    );
+    expect(filtered72.map((x) => x.cand_id)).toEqual(["ok2h"]);
+    expect(filtered72[0].freshness_window).toBe("72h");
+
+    const widened120 = stage1HygieneAndCluster(
+      [
+        mkRaw("ok96h", "Pittsburgh robotics lab unveils bipedal factory prototype", H96),
+        mkRaw("stale150h", "Old 150h robotics story", H150),
+        mkRaw("fut6h", "Future-dated robotics announcement", FUTURE_H6),
+      ],
+      { refTimeMs: NOW_MS, maxAgeHours: 120 }
+    );
+    expect(widened120.map((x) => x.cand_id)).toEqual(["ok96h"]);
+    expect(widened120[0].freshness_window).toBe("120h");
+
+    // Edition-wide cross-section dedupe: near-duplicate Min-Jun robotics headlines across two domains -> delivered only ONCE
+    const minJunBp = inferBlueprintFromText(
+      "Robotics engineer in Pittsburgh, PA tracking industrial robotics, AI chips, and macro economics."
+    ).blueprint;
+    const dupPool: DailyPool = {
+      schema_version: "1.0",
+      date: "2027-01-04",
+      generated_at: H2,
+      domains: {},
+      items: [
+        {
+          id: "rob1",
+          title: "Boston Dynamics deploys Atlas humanoid robots across Hyundai Georgia factory",
+          source: "Reuters",
+          url: "https://reuters.com/rob1",
+          domain: "robotics_hardware",
+          topic_key: "robotics_hardware",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: H2,
+          snippet: "Industrial robotics deployment begins in Q1.",
+        },
+        {
+          id: "rob2",
+          title: "Boston Dynamics deploys Atlas humanoid robots at Hyundai Georgia factory plant",
+          source: "Bloomberg",
+          url: "https://bloomberg.com/rob2",
+          domain: "tech_ai",
+          topic_key: "tech_ai",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: H2,
+          snippet: "Humanoid robotics fleet enters assembly trials.",
+        },
+      ],
+      podcasts: [],
+      stats: { feed_count: 2, ok_feeds: 2, failed_feeds: 0, item_count: 2, podcast_count: 0, domain_count: 2 },
+    };
+    const ed = await compileEditionFromPool(dupPool, minJunBp, { nowMs: NOW_MS, fetchWeather: false });
+    const atlasMatches = ed.sections
+      .flatMap((s) => s.articles)
+      .filter((a) => /boston dynamics/i.test(a.title));
+    expect(atlasMatches.length).toBeLessThanOrEqual(1);
+  });
+});

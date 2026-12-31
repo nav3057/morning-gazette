@@ -283,3 +283,82 @@ export function buildPerBeatRetrievalQueries(blueprint: Blueprint): PerBeatQuery
 
   return queries;
 }
+
+export interface LocalPoolItem {
+  id: string;
+  title: string;
+  source: string;
+  url: string;
+  domain: string;
+  topic_key: string;
+  tier: "tier_1_primary" | "tier_2_trade" | "tier_3_wire";
+  full_text_allowed: boolean;
+  content_type: "article";
+  published_at: string;
+  snippet: string;
+  geo_tag?: string;
+  metro_key?: string;
+}
+
+export interface LocalPoolPayload {
+  schema_version: string;
+  date: string;
+  generated_at: string;
+  items: LocalPoolItem[];
+}
+
+export interface BorrowedFieldTierResult {
+  label: "From your field";
+  max_allowed: number;
+  items: LocalPoolItem[];
+  counted_as_personal_relevance: false;
+}
+
+/**
+ * Selects matching city + thin-beat items from lazy-loaded local_pool.json
+ * (zero API calls, zero Worker DO RPCs, zero reader-facing change when RETRIEVAL_PROTO=off).
+ */
+export function selectMatchingLocalPoolItems(
+  blueprint: Blueprint,
+  localPool: LocalPoolPayload | null | undefined
+): LocalPoolItem[] {
+  if (!localPool || !Array.isArray(localPool.items) || localPool.items.length === 0) return [];
+  const cityKeys = new Set(
+    (blueprint.profile.cities || [])
+      .map((c) => normalizeCityKey(c.name))
+      .filter((k) => k.length >= 3)
+  );
+  const sectionDomains = new Set(
+    (blueprint.sections || [])
+      .filter((s) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section)
+      .flatMap((s) => s.source_domains || [])
+  );
+  return localPool.items.filter((it) => {
+    if (it.domain === "local_news") {
+      return Boolean(it.metro_key && cityKeys.has(it.metro_key.toLowerCase()));
+    }
+    return sectionDomains.has(it.domain);
+  });
+}
+
+/**
+ * Borrowed field-research tier: strictly labelled "From your field", capped at <= 1/3 of total edition stories,
+ * never borrowing identity facts or other-city local news, and NEVER counted as personal relevance in receipts.
+ */
+export function buildBorrowedFieldTier(
+  totalPersonalStories: number,
+  fieldCandidates: LocalPoolItem[],
+  excludeUrls: Set<string>
+): BorrowedFieldTierResult {
+  const maxAllowed = Math.max(0, Math.floor(totalPersonalStories / 2)); // ensures borrowed / (personal + borrowed) <= 1/3
+  const safeCandidates = fieldCandidates.filter(
+    (it) => it.domain !== "local_news" && !it.geo_tag && !excludeUrls.has(it.url)
+  );
+  return {
+    label: "From your field",
+    max_allowed: maxAllowed,
+    items: safeCandidates.slice(0, maxAllowed),
+    counted_as_personal_relevance: false,
+  };
+}
+

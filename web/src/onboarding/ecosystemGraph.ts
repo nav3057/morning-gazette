@@ -733,7 +733,7 @@ export function generateInferredSuggestions(bp: Blueprint): InferredSuggestion[]
     .join(" ")
     .toLowerCase();
 
-  const curCity = bp.profile.cities.find((c) => c.role === "current") || bp.profile.cities[0];
+  const curCity = bp.profile.cities.find((c) => c.role === "current");
   const rootsCity = bp.profile.cities.find((c) => c.role === "roots");
   const curCityShort = curCity?.name.split(",")[0].trim() || "";
   const rootsCountry = (bp.profile.roots_country || "").trim();

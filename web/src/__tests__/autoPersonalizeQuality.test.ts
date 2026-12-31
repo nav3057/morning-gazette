@@ -39,7 +39,8 @@ describe("Auto-personalization quality across all 27 domains & live daily_pool",
     expect(matchedDomains).toContain("economics_macro");
     expect(blueprint.profile.cities.map((c) => c.name)).toContain("San Jose, CA");
     expect(blueprint.profile.cities.map((c) => c.name)).toContain("Sangli, IN");
-    expect(blueprint.profile.watchlist).toContain("LRCX");
+    // Step 4 invariant: never invent tickers unless explicitly written in reader text
+    expect(blueprint.profile.watchlist).toEqual([]);
   });
 
   it("compiles clean, readable key-free editions from live daily_pool without robot metadata or sponsor/timestamp noise", async () => {

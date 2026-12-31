@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "description": "Curated official public RSS/Atom feeds for top city tiers and thin niche beats (pool-side true fetching; headline + short RSS snippet + canonical link-out only; full_text_allowed=false).",
+  "feeds": [
+    { "key": "local_kansas_city_beacon", "source": "The Beacon KC", "url": "https://kcbeacon.org/feed/", "domain": "local_news", "geo_tag": "Kansas City, MO", "metro_key": "kansas city", "tier": "tier_1_primary" },
+    { "key": "local_kansas_city_moind", "source": "Missouri Independent", "url": "https://missouriindependent.com/feed/", "domain": "local_news", "geo_tag": "Kansas City, MO", "metro_key": "kansas city", "tier": "tier_1_primary" },
+    { "key": "local_wellington_rnz", "source": "RNZ News", "url": "https://www.rnz.co.nz/rss/national.xml", "domain": "local_news", "geo_tag": "Wellington, NZ", "metro_key": "wellington", "tier": "tier_1_primary" },
+    { "key": "local_nashville_wpln", "source": "WPLN News", "url": "https://wpln.org/feed/", "domain": "local_news", "geo_tag": "Nashville, TN", "metro_key": "nashville", "tier": "tier_1_primary" },
+    { "key": "local_pittsburgh_publicsource", "source": "PublicSource", "url": "https://www.publicsource.org/feed/", "domain": "local_news", "geo_tag": "Pittsburgh, PA", "metro_key": "pittsburgh", "tier": "tier_1_primary" },
+    { "key": "local_denver_cosun", "source": "Colorado Sun", "url": "https://coloradosun.com/feed/", "domain": "local_news", "geo_tag": "Denver, CO", "metro_key": "denver", "tier": "tier_1_primary" },
+    { "key": "local_denver_cpr", "source": "CPR News", "url": "https://www.cpr.org/feed/", "domain": "local_news", "geo_tag": "Denver, CO", "metro_key": "denver", "tier": "tier_1_primary" },
+    { "key": "local_minneapolis_minnpost", "source": "MinnPost", "url": "https://www.minnpost.com/feed/", "domain": "local_news", "geo_tag": "Minneapolis, MN", "metro_key": "minneapolis", "tier": "tier_1_primary" },
+    { "key": "local_seattle_geekwire", "source": "GeekWire", "url": "https://www.geekwire.com/feed/", "domain": "local_news", "geo_tag": "Seattle, WA", "metro_key": "seattle", "tier": "tier_2_trade" },
+    { "key": "local_atlanta_garecorder", "source": "Georgia Recorder", "url": "https://georgiarecorder.com/feed/", "domain": "local_news", "geo_tag": "Atlanta, GA", "metro_key": "atlanta", "tier": "tier_1_primary" },
+    { "key": "local_sanjose_spotlight", "source": "San Jose Spotlight", "url": "https://sanjosespotlight.com/feed/", "domain": "local_news", "geo_tag": "San Jose, CA", "metro_key": "san jose", "tier": "tier_1_primary" },
+    { "key": "local_chicago_blockclub", "source": "Block Club Chicago", "url": "https://blockclubchicago.org/feed/", "domain": "local_news", "geo_tag": "Chicago, IL", "metro_key": "chicago", "tier": "tier_1_primary" },
+    { "key": "local_austin_kut", "source": "KUT 90.5", "url": "https://www.kut.org/index.rss", "domain": "local_news", "geo_tag": "Austin, TX", "metro_key": "austin", "tier": "tier_1_primary" },
+    { "key": "local_edinburgh_bbc", "source": "BBC Scotland", "url": "https://feeds.bbci.co.uk/news/scotland/rss.xml", "domain": "local_news", "geo_tag": "Edinburgh, UK", "metro_key": "edinburgh", "tier": "tier_1_primary" },
+    { "key": "local_london_bbc", "source": "BBC London", "url": "https://feeds.bbci.co.uk/news/england/london/rss.xml", "domain": "local_news", "geo_tag": "London, UK", "metro_key": "london", "tier": "tier_1_primary" },
+    { "key": "local_montreal_cbc", "source": "CBC Montreal", "url": "https://www.cbc.ca/webfeed/rss/rss-canada-montreal", "domain": "local_news", "geo_tag": "Montréal, CA", "metro_key": "montreal", "tier": "tier_1_primary" },
+    { "key": "local_sydney_abc", "source": "ABC News Australia", "url": "https://www.abc.net.au/news/feed/51120/rss.xml", "domain": "local_news", "geo_tag": "Sydney, AU", "metro_key": "sydney", "tier": "tier_1_primary" },
+    { "key": "local_singapore_cna", "source": "Channel NewsAsia", "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10416", "domain": "local_news", "geo_tag": "Singapore", "metro_key": "singapore", "tier": "tier_1_primary" },
+    { "key": "local_india_hindu", "source": "The Hindu", "url": "https://www.thehindu.com/news/national/feeder/default.rss", "domain": "local_news", "geo_tag": "Mumbai, IN", "metro_key": "mumbai", "tier": "tier_1_primary" },
+    { "key": "local_zurich_swissinfo", "source": "SWI swissinfo.ch", "url": "https://www.swissinfo.ch/eng/rss/top-news", "domain": "local_news", "geo_tag": "Zurich, CH", "metro_key": "zurich", "tier": "tier_1_primary" },
+    { "key": "niche_urbanism_streetsblog", "source": "Streetsblog USA", "url": "https://usa.streetsblog.org/feed/", "domain": "urbanism_transit", "geo_tag": "", "metro_key": "", "tier": "tier_2_trade" },
+    { "key": "niche_urbanism_smartcities", "source": "Smart Cities Dive", "url": "https://www.smartcitiesdive.com/feeds/news/", "domain": "urbanism_transit", "geo_tag": "", "metro_key": "", "tier": "tier_2_trade" },
+    { "key": "niche_arch_dezeen", "source": "Dezeen", "url": "https://www.dezeen.com/feed/", "domain": "architecture_design", "geo_tag": "", "metro_key": "", "tier": "tier_2_trade" },
+    { "key": "niche_macro_fed", "source": "Federal Reserve", "url": "https://www.federalreserve.gov/feeds/press_all.xml", "domain": "economics_macro", "geo_tag": "", "metro_key": "", "tier": "tier_1_primary" },
+    { "key": "niche_macro_ecb", "source": "European Central Bank", "url": "https://www.ecb.europa.eu/rss/press.html", "domain": "economics_macro", "geo_tag": "", "metro_key": "", "tier": "tier_1_primary" }
+  ]
+}

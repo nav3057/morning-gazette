@@ -3,6 +3,7 @@
 
 # Generated public pool & static bundles (query with python3/jq, never grep)
 web/public/daily_pool.json
+web/public/local_pool.json
 web/public/sources_catalog.json
 web/public/demos/
 web/public/*.zip

@@ -666,7 +666,7 @@ function guessRoleAndField(rawText: string, topRules: DomainMatchRule[]): { role
       [/freight\s+(?:logistics\s+)?manager|logistics\s+manager|supply\s+chain\s+manager/i, "Freight & Logistics Manager"],
       [/(high\s+school\s+teacher|teacher|educator|professor)/i, "Educator"],
       [/beekeeper/i, "Beekeeper & Small Producer"],
-      [/process\s+engineer\s*[-–]?\s*[ivx0-9]+/i, "Senior Process Engineer"],
+      [/process\s+engineer\s*[-–]?\s*[ivx0-9]+/i, "Process Engineer"],
       [/staff\s+[\w\s-]{2,26}engineer/i, "Staff Engineer"],
       [/principal\s+[\w\s-]{2,26}engineer/i, "Principal Engineer"],
       [/senior\s+[\w\s-]{2,26}engineer/i, "Senior Engineer"],
@@ -679,12 +679,25 @@ function guessRoleAndField(rawText: string, topRules: DomainMatchRule[]): { role
       [/\b(building architect|interior designer|industrial designer|creative director)\b/i, "Design & Architecture Leader"],
       [/\b(data scientist|ml engineer)\b/i, "ML & Data Scientist"],
       [/\bengineer\b/i, "Engineer"],
-      [/\b(analyst|investor|partner|portfolio)\b/i, "Investor & Analyst"],
+      [/\b(investor|venture\s+partner|general\s+partner|portfolio\s+manager)\b/i, "Investor & Portfolio Manager"],
     ];
-    for (const [rx, label] of rolePatterns) {
-      if (rx.test(lower)) {
-        role = label;
-        break;
+    // Preserve literal "<domain> analyst" role (e.g. "Music-Streaming Analyst", "Data Analyst") — never misread as Investor!
+    const literalAnalystMatch = (rawText || "").match(
+      /\b([a-z][a-z0-9-]{2,22}(?:\s+[a-z][a-z0-9-]{2,22}){0,2}\s+analyst)\b/i
+    );
+    if (literalAnalystMatch && !/\b(?:investor|portfolio|equity|credit|muni(?:cipal)?\s+bond|fixed\s+income)\b/i.test(literalAnalystMatch[1])) {
+      role = literalAnalystMatch[1]
+        .trim()
+        .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    } else {
+      for (const [rx, label] of rolePatterns) {
+        if (rx.test(lower)) {
+          role = label;
+          break;
+        }
+      }
+      if (role === "Builder & Lifelong Learner" && /\banalyst\b/i.test(lower)) {
+        role = "Analyst";
       }
     }
   }
@@ -2338,11 +2351,17 @@ export function inferBlueprintFromText(
   const { excludedDomains, muteEntities, localOnly } = extractHardExclusions(rawText);
   const requestedLanguage = detectNonEnglishRequest(rawText);
 
-  // Strip résumé EDUCATION block before scoring topic sections so alma mater / degrees never spawn a K-12 Education section
-  const textWithoutResumeEducation = stripExclusionClausesFromText(rawText).replace(
-    /(?:^|\n)\s*EDUCATION\b[\s\S]*?(?=\n\s*(?:SKILLS|EXPERIENCE|INTERESTS|PROJECTS|PUBLICATIONS|AWARDS|CERTIFICATIONS|WATCHLIST|SUMMARY|WORK\s+EXPERIENCE)\b|$)/gi,
-    "\n"
-  );
+  // Strip résumé EDUCATION block AND inline degree clauses ("BS in Education", "degree in ...") before scoring beats
+  // so a reader's past degree never invents a beat/section.
+  const textWithoutResumeEducation = stripExclusionClausesFromText(rawText)
+    .replace(
+      /(?:^|\n)\s*EDUCATION\b[\s\S]*?(?=\n\s*(?:SKILLS|EXPERIENCE|INTERESTS|PROJECTS|PUBLICATIONS|AWARDS|CERTIFICATIONS|WATCHLIST|SUMMARY|WORK\s+EXPERIENCE)\b|$)/gi,
+      "\n"
+    )
+    .replace(
+      /\b(?:with\s+an?\s+|holds?\s+an?\s+|earned\s+an?\s+)?(?:B\.?S\.?|B\.?A\.?|M\.?S\.?|M\.?A\.?|M\.?Ed\.?|Ph\.?D\.?|MBA|bachelor(?:'s)?|master(?:'s)?|degree|majored)\s+(?:in|of)\s+[a-z\s,&/-]{2,36}(?=[.,;\n]|$)/gi,
+      " "
+    );
   const scoringLower = textWithoutResumeEducation.toLowerCase();
   // Primary role/beat lead (first sentence or top 180 chars) gets 2x weight so core profession beats trailing "I also follow..." keywords
   const primaryLeadLower = (textWithoutResumeEducation.split(/(?<=[.!?])\s+/)[0] || textWithoutResumeEducation.slice(0, 180)).toLowerCase();
@@ -2504,46 +2523,31 @@ export function inferBlueprintFromText(
     });
   }
 
-  // Extract explicit uppercase stock tickers from labeled Watchlist/Tickers clauses or parenthesized exchange tags.
-  // Only fall back to domain default tickers when the reader explicitly mentions stocks/investing/equities/markets/trading.
+  // Step 4 Guard: NEVER invent tickers/watchlist unless explicitly stated in reader text.
   const watchlistSet = new Set<string>();
   const explicitLabeledTickers = extractExplicitWatchlistTickers(rawText);
   const explicitKnownTickers =
     rawText.match(/\b(?:NVDA|LRCX|ASML|TSM|AMAT|KLAC|AAPL|MSFT|GOOGL|META|AMZN|TSLA|LLY|NVO|INTC|AMD|AVGO|ARM|CRWD|PANW|SHEL|TTE|WDS|KKR|REGN|KAI|APO|JPM|BLK|GS)\b/g) ||
     [];
-  const explicitlyMentionsMarkets =
-    explicitLabeledTickers.length > 0 ||
-    /\b(watchlist|tickers?|stocks?|equities|portfolio|investing|investor\s+relations|trading\s+desk|commodity\s+trading|private\s+credit|hedge\s+fund|capital\s+markets|m&a|investment\s+bank)\b/i.test(
-      rawText
-    );
-  // Also map explicitly named public employers to their exact ticker (without inventing unrelated sector tickers)
-  const EMPLOYER_TICKER_MAP: Array<[RegExp, string]> = [
-    [/\blam\s+research\b/i, "LRCX"],
-    [/\bapplied\s+materials\b/i, "AMAT"],
-    [/\basml\b/i, "ASML"],
-    [/\bnvidia\b/i, "NVDA"],
-    [/\btsmc\b/i, "TSM"],
-    [/\bkadant\b/i, "KAI"],
-    [/\bregeneron\b/i, "REGN"],
-    [/\bcheniere\b/i, "LNG"],
-    [/\bshell\b/i, "SHEL"],
-    [/\btotalenergies\b/i, "TTE"],
-    [/\bwoodside\b/i, "WDS"],
-  ];
   if (!excludedDomains.has("finance_investing") && !localOnly) {
     for (const t of explicitLabeledTickers) watchlistSet.add(t);
     for (const t of explicitKnownTickers) watchlistSet.add(t);
-    for (const [re, sym] of EMPLOYER_TICKER_MAP) {
-      if (re.test(rawText)) watchlistSet.add(sym);
-    }
-    if (explicitlyMentionsMarkets && watchlistSet.size === 0) {
-      for (const r of selectedRules) {
-        for (const t of r.tickers) {
-          if (watchlistSet.size < 5) watchlistSet.add(t);
-        }
-      }
-    }
   }
+
+  // Normalize exclusions: trim, lowercase, strip leading "no "/"avoid "/"skip ", deduplicate
+  const normalizedMuteEntities = Array.from(
+    new Set(
+      muteEntities
+        .map((m) =>
+          String(m || "")
+            .trim()
+            .replace(/^(?:no|avoid|skip|exclude|without)\s+/i, "")
+            .trim()
+            .toLowerCase()
+        )
+        .filter((m) => m.length >= 2)
+    )
+  );
 
   const boostEntities = Array.from(
     new Set([
@@ -2735,7 +2739,7 @@ export function inferBlueprintFromText(
       news_vs_growth_ratio:
         tone === "academic_rigorous" || educationLevel === "phd" ? 0.5 : 0.7,
       boost_entities: mergedBoosts,
-      mute_entities: muteEntities.slice(0, 10),
+      mute_entities: normalizedMuteEntities.slice(0, 10),
       mute_sources: [],
       ...(ecosystemLenses.length > 0 ? { ecosystem_lenses: ecosystemLenses } : {}),
       politics_vs_business: inferredBias,
@@ -3174,7 +3178,7 @@ Return a focused JSON patch tailoring the reader's profile & sections:
 - profile.requested_language: non-English reading language if explicitly requested (otherwise omit)
 - profile.checklist_interests: up to 10 concrete named beats, teams, hobbies, employers, and cities from the user text (NEVER include excluded/muted topics or bare 1-word fragments like "civic", "tours", "policy", "scene"!)
 - profile.cities: exact cities mentioned with accurate lat/lon and role ("current" or "roots")
-- profile.watchlist: auto-suggest relevant uppercase market tickers from the reader's employer, industry, key customers, and suppliers ONLY when markets/corporate equities apply (otherwise [])
+- profile.watchlist: ONLY include uppercase market tickers explicitly written by the reader; NEVER invent or auto-suggest tickers (return [] if none stated)
 - profile.growth_goals: 3-5 crisp goals
 - sections: 3-4 core sections tailored specifically to their interests using ONLY allowed source_domains (ALWAYS keep slug "local_news" when the reader asks for local news for a named city — NEVER rename it to urbanism_transit; NEVER add broad law_policy or world_markets unless explicitly requested; respect any "no X" exclusions strictly; do NOT include outside_bubble, the system appends it automatically!)
 - editorial.interest_ladder: for each key interest (up to 8), return a 3-level context ladder with crisp news search queries and target_section_slug:
