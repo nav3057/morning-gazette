@@ -483,6 +483,74 @@ describe("Next Wave Guards (Steps 2–5): Retrieval, Receipt, Extractor, Edition
     if (localSec) {
       expect(localSec.articles.some((a) => /seoul/i.test(a.title))).toBe(false);
       expect((localSec.local_cities || []).some((c) => /seoul/i.test(c))).toBe(false);
+      expect(localSec.subtitle).not.toMatch(/seoul/i);
     }
+  });
+
+  it("Smoke Batch Regression: receipt false-quiet=0 (humanoid robots / Korean semiconductors), Local Pulse subtitle pure, Dec23 URL re-dated Dec30 dropped", async () => {
+    const bp = inferBlueprintFromText(
+      "Robotics PhD student in Pittsburgh, PA originally from Seoul, tracking humanoid robots and Korean semiconductors."
+    ).blueprint;
+    bp.profile.checklist_interests = ["humanoid robots", "Korean semiconductors"];
+
+    const dec30Ms = Date.parse("2026-12-30T16:00:00Z");
+    const dec30Iso = "2026-12-30T14:00:00Z";
+    const pool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-30",
+      generated_at: dec30Iso,
+      domains: {},
+      items: [
+        {
+          id: "hum1",
+          title: "Boston Dynamics expands Atlas humanoid robotics testing for assembly plants",
+          source: "Reuters",
+          url: "https://reuters.com/2026/12/30/atlas-humanoid",
+          domain: "robotics_hardware",
+          topic_key: "robotics_hardware",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: dec30Iso,
+          snippet: "Humanoid robotics deployment accelerates.",
+        },
+        {
+          id: "kr1",
+          title: "South Korea semiconductor exports surge 22% on HBM memory demand",
+          source: "Bloomberg",
+          url: "https://bloomberg.com/2026/12/30/korea-semi",
+          domain: "semiconductors",
+          topic_key: "semiconductors",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: dec30Iso,
+          snippet: "Seoul chipmakers led quarterly semiconductor export growth.",
+        },
+        {
+          id: "hitachi_dec23",
+          title: "Hitachi Rail unveils new signaling automation suite",
+          source: "Rail News",
+          url: "https://railnews.example/2026/12/23/hitachi-rail-signaling",
+          domain: "robotics_hardware",
+          topic_key: "robotics_hardware",
+          tier: "tier_2_trade",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: dec30Iso, // Aggregator crawl date Dec 30, true source URL is Dec 23 (>120h old!)
+          snippet: "Dec 23, 2026 — Hitachi Rail announced signaling upgrades.",
+        },
+      ],
+      podcasts: [],
+      stats: { feed_count: 3, ok_feeds: 3, failed_feeds: 0, item_count: 3, podcast_count: 0, domain_count: 2 },
+    };
+
+    const ed = await compileEditionFromPool(pool, bp, { nowMs: dec30Ms, fetchWeather: false });
+    expect(ed.coverage_receipt?.covered_interests).toContain("humanoid robots");
+    expect(ed.coverage_receipt?.covered_interests).toContain("Korean semiconductors");
+    expect(ed.coverage_receipt?.quiet_interests).not.toContain("humanoid robots");
+    expect(ed.coverage_receipt?.quiet_interests).not.toContain("Korean semiconductors");
+    // Dec 23 source re-dated Dec 30 by aggregator MUST be reconciled to Dec 23 and dropped (>120h)
+    expect(ed.sections.flatMap((s) => s.articles).some((a) => /hitachi rail/i.test(a.title))).toBe(false);
   });
 });

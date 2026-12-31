@@ -243,6 +243,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
     const tickers = existingBlueprint?.profile.watchlist || [];
     return Array.from(new Set([...beats, ...favs, ...tickers])).join(", ");
   });
+  const [userEditedQuickBoosters, setUserEditedQuickBoosters] = useState(false);
   const [autoFillNotice, setAutoFillNotice] = useState<string | null>(null);
   const [parsedLocationHints, setParsedLocationHints] = useState<string[]>([]);
   const contextPanelRef = useRef<HTMLElement | null>(null);
@@ -463,11 +464,12 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
         ...(parsedBp.profile.watchlist || []),
       ])
     )
-      .filter((x) => x.length >= 2 && !/\blocal$/i.test(x))
-      .slice(0, 10);
+      .filter((x) => x.length >= 2)
+      .slice(0, 12);
     if (extractedBeats.length > 0) {
       setInterestsQuick(extractedBeats.join(", "));
     }
+    setUserEditedQuickBoosters(false);
 
     // Collect grounded secondary city/roots hints parsed from the user's own text
     const locHints = Array.from(
@@ -673,13 +675,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
       description: bioText.trim().length > 0,
       aiPrompt: aiText.trim().length > 0,
       resumePdf: Boolean(pdfName || pdfText.trim()),
-      quickBoosters: Boolean(
-        roleQuick.trim() ||
-          cityQuick.trim() ||
-          homeCountryQuick.trim() ||
-          almaMaterQuick.trim() ||
-          interestsQuick.trim()
-      ),
+      quickBoosters: userEditedQuickBoosters,
     };
     try {
       onThemeChange(selectedTheme);
@@ -879,9 +875,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
             description: Boolean(bioText.trim()),
             aiPrompt: Boolean(aiText.trim()),
             resumePdf: Boolean(pdfName || pdfBusy),
-            quickBoosters: Boolean(
-              roleQuick.trim() || cityQuick.trim() || homeCountryQuick.trim() || almaMaterQuick.trim() || interestsQuick.trim()
-            ),
+            quickBoosters: userEditedQuickBoosters,
           }}
           events={[
             {
@@ -1192,7 +1186,10 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
               aria-label="Role and company"
               placeholder="Role & company (e.g. LNG Trading Head, Nurse Practitioner)"
               value={roleQuick}
-              onChange={(e) => setRoleQuick(e.target.value)}
+              onChange={(e) => {
+                setRoleQuick(e.target.value);
+                setUserEditedQuickBoosters(true);
+              }}
             />
             <input
               type="text"
@@ -1200,7 +1197,10 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
               aria-label="Industry or core field"
               placeholder="Industry / field (e.g. Semiconductors, Fintech, Healthcare)"
               value={industryQuick}
-              onChange={(e) => setIndustryQuick(e.target.value)}
+              onChange={(e) => {
+                setIndustryQuick(e.target.value);
+                setUserEditedQuickBoosters(true);
+              }}
             />
             <div style={{ position: "relative" }}>
               <input
@@ -1213,6 +1213,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
                 onBlur={() => window.setTimeout(() => setShowCityQuickDropdown(false), 180)}
                 onChange={(e) => {
                   setCityQuick(e.target.value);
+                  setUserEditedQuickBoosters(true);
                   setShowCityQuickDropdown(true);
                 }}
               />
@@ -1253,6 +1254,7 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
                       onMouseDown={(e) => {
                         e.preventDefault();
                         setCityQuick(opt.city.name);
+                        setUserEditedQuickBoosters(true);
                         setShowCityQuickDropdown(false);
                         setCityQuickOptions([]);
                       }}
@@ -1272,7 +1274,10 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
               aria-label="Home country or roots city"
               placeholder="Home country / roots (optional, e.g. India, UK, Lebanon)"
               value={homeCountryQuick}
-              onChange={(e) => setHomeCountryQuick(e.target.value)}
+              onChange={(e) => {
+                setHomeCountryQuick(e.target.value);
+                setUserEditedQuickBoosters(true);
+              }}
             />
             <input
               type="text"
@@ -1280,7 +1285,10 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
               aria-label="Alma mater or academic roots"
               placeholder="Alma mater (optional, e.g. Stanford, IIT)"
               value={almaMaterQuick}
-              onChange={(e) => setAlmaMaterQuick(e.target.value)}
+              onChange={(e) => {
+                setAlmaMaterQuick(e.target.value);
+                setUserEditedQuickBoosters(true);
+              }}
             />
             <input
               type="text"
@@ -1288,7 +1296,10 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
               aria-label="Key beats, interests and stock tickers"
               placeholder="Key beats & tickers (e.g. LNG, SHEL, EU sanctions)"
               value={interestsQuick}
-              onChange={(e) => setInterestsQuick(e.target.value)}
+              onChange={(e) => {
+                setInterestsQuick(e.target.value);
+                setUserEditedQuickBoosters(true);
+              }}
             />
           </div>
 

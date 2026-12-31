@@ -666,6 +666,45 @@ function isSameEvent(a: Set<string>, b: Set<string>): boolean {
   return unionSize > 0 && shared / unionSize >= 0.36 && shared >= 2;
 }
 
+const MONTH_NUM: Record<string, number> = {
+  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4,
+  may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8,
+  sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12,
+};
+
+/**
+ * Extracts an explicit publication date from a canonical URL path (e.g. /2026/12/23/)
+ * or leading dateline when an RSS aggregator stamps crawl date instead of source date.
+ */
+function extractEarlierSourceDateIso(url: string, snippet: string, currentIso: string): string {
+  const curMs = Date.parse(currentIso || "");
+  if (!Number.isFinite(curMs)) return currentIso;
+  let earliestMs = curMs;
+
+  const urlMatch = (url || "").match(/\/(20\d{2})\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])(?:\/|$)/);
+  if (urlMatch) {
+    const uMs = Date.UTC(Number(urlMatch[1]), Number(urlMatch[2]) - 1, Number(urlMatch[3]), 12, 0, 0);
+    if (Number.isFinite(uMs) && uMs < earliestMs - 12 * 3_600_000) {
+      earliestMs = uMs;
+    }
+  }
+
+  const snipMatch = (snippet || "").slice(0, 120).match(
+    /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2}),\s+(20\d{2})\b/i
+  );
+  if (snipMatch) {
+    const mo = MONTH_NUM[snipMatch[1].toLowerCase()];
+    if (mo) {
+      const sMs = Date.UTC(Number(snipMatch[3]), mo - 1, Number(snipMatch[2]), 12, 0, 0);
+      if (Number.isFinite(sMs) && sMs < earliestMs - 12 * 3_600_000) {
+        earliestMs = sMs;
+      }
+    }
+  }
+
+  return earliestMs < curMs ? new Date(earliestMs).toISOString() : currentIso;
+}
+
 function ageHoursFromIso(iso: string, refTimeMs: number): number {
   if (!iso || !iso.trim()) return Number.POSITIVE_INFINITY;
   const ts = Date.parse(iso);
@@ -1042,6 +1081,11 @@ export function stage1HygieneAndCluster(
           return false;
         }
 
+        // Reconcile aggregator crawl date vs explicit earlier source URL/dateline BEFORE freshness gate
+        if (item.published_at) {
+          item.published_at = extractEarlierSourceDateIso(item.url, item.snippet, item.published_at);
+        }
+
         // Strict freshness gate: reject undated, future-dated (>1h ahead), and stale (>maxAgeHours)
         const maxAgeHours = newsMaxHours;
         const ageH = ageHoursFromIso(item.published_at, refMs);
@@ -1049,9 +1093,7 @@ export function stage1HygieneAndCluster(
           filteredCount += 1;
           return false;
         }
-        if (!item.freshness_window) {
-          item.freshness_window = ageH > 72 ? "120h" : "72h";
-        }
+        item.freshness_window = ageH > 72 ? "120h" : "72h";
 
         const key = normalizeArticleKey(item.url, item.title);
         const tKey = `t:${item.title.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 64)}`;
@@ -2767,6 +2809,39 @@ const UMBRELLA_DOMAINS = new Set([
   "clean_materials",
 ]);
 
+const DEMONYM_TO_STEM: Record<string, string[]> = {
+  korean: ["korea", "korean", "south korea", "seoul"],
+  japanese: ["japan", "japanese", "tokyo"],
+  chinese: ["china", "chinese", "beijing"],
+  indian: ["india", "indian", "new delhi"],
+  taiwanese: ["taiwan", "taiwanese", "taipei"],
+  american: ["america", "american", "u.s.", "us"],
+  european: ["europe", "european", "eu", "eurozone"],
+  scottish: ["scotland", "scottish", "edinburgh"],
+  canadian: ["canada", "canadian", "ottawa"],
+  british: ["britain", "british", "uk"],
+  french: ["france", "french", "paris"],
+  german: ["germany", "german", "berlin"],
+};
+
+function wordMatchesWithMorphology(hayLower: string, word: string): boolean {
+  if (keywordMatchesBounded(hayLower, word)) return true;
+  if (DEMONYM_TO_STEM[word]) {
+    if (DEMONYM_TO_STEM[word].some((v) => keywordMatchesBounded(hayLower, v))) return true;
+  }
+  // Safe morphological stems (e.g. robots <-> robotics, semiconductors <-> semiconductor/chips)
+  if (word.length >= 5) {
+    const stem = word
+      .replace(/(?:ics|ic|ies|es|s)$/i, "")
+      .trim();
+    if (stem.length >= 4) {
+      const stemRe = new RegExp(`(?<![a-z0-9])${escapeRegExp(stem)}[a-z]{0,4}(?![a-z0-9])`, "i");
+      if (stemRe.test(hayLower)) return true;
+    }
+  }
+  return false;
+}
+
 function matchesInterestText(hayLower: string, interest: string): boolean {
   const clean = interest.trim().toLowerCase();
   if (clean.length < 2) return false;
@@ -2782,8 +2857,10 @@ function matchesInterestText(hayLower: string, interest: string): boolean {
   if (subTerms.some((t) => keywordMatchesBounded(hayLower, t))) return true;
   const words = clean.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOPWORDS.has(w));
   if (words.length >= 2) {
-    const hitCount = words.filter((w) => keywordMatchesBounded(hayLower, w)).length;
+    const hitCount = words.filter((w) => wordMatchesWithMorphology(hayLower, w)).length;
     if (hitCount >= Math.min(2, words.length)) return true;
+  } else if (words.length === 1) {
+    return wordMatchesWithMorphology(hayLower, words[0]);
   }
   return false;
 }
@@ -3912,10 +3989,22 @@ export async function compileEditionFromPool(
       };
     }
 
+    const localCitiesForSec = isLocalSec
+      ? (() => {
+          const secTitleLow = (sec.title || "").toLowerCase();
+          const named = activeCitiesForGeo.filter((c) =>
+            secTitleLow.includes(c.name.split(",")[0].trim().toLowerCase())
+          );
+          if (named.length > 0) return named;
+          const cur = activeCitiesForGeo.filter((c) => c.role === "current");
+          return cur.length > 0 ? cur : activeCitiesForGeo.slice(0, 1);
+        })()
+      : activeCitiesForGeo;
+
     const builtSec: EditionSection = {
       slug: sec.slug,
       title: sec.title,
-      subtitle: buildHumanSectionSubtitle(sec, articles.length, activeCitiesForGeo),
+      subtitle: buildHumanSectionSubtitle(sec, articles.length, localCitiesForSec),
       hub_teaser: hubTeaser,
       editorial_headline: isPodcastPulseSec
         ? `Podcast Pulse: ${cleanHeadlineFragment(leadArt?.box_headline || "Key Takes & Voices", 8)}`
@@ -3925,18 +4014,8 @@ export async function compileEditionFromPool(
       stories_limit: isOutsideBubbleSec ? 1 : sec.stories,
       articles,
       ...(isOutsideBubbleSec ? { is_outside_bubble_section: true } : {}),
-      ...(isLocalSec && activeCitiesForGeo.length > 0
-        ? {
-            local_cities: (() => {
-              const secTitleLow = (sec.title || "").toLowerCase();
-              const named = activeCitiesForGeo.filter((c) =>
-                secTitleLow.includes(c.name.split(",")[0].trim().toLowerCase())
-              );
-              if (named.length > 0) return named.map((c) => c.name);
-              const cur = activeCitiesForGeo.filter((c) => c.role === "current");
-              return (cur.length > 0 ? cur : activeCitiesForGeo.slice(0, 1)).map((c) => c.name);
-            })(),
-          }
+      ...(isLocalSec && localCitiesForSec.length > 0
+        ? { local_cities: localCitiesForSec.map((c) => c.name) }
         : {}),
       ...(podcastPulseDigest ? { podcast_pulse_digest: podcastPulseDigest } : {}),
     };
@@ -4447,8 +4526,8 @@ Return ONLY valid JSON:
         }
         if (cityShort && orig?.geo_tag && orig.geo_tag.toLowerCase().includes(cityShort)) return true;
       }
-      // Strictly judge from delivered title + box_headline + rss_summary (NEVER why_selected, NEVER generic domain!)
-      const hay = `${art.title} ${art.box_headline} ${art.rss_summary}`.toLowerCase();
+      // Strictly judge from delivered story fields (title + box_headline + rss_summary + summary_paragraphs; NEVER why_selected)
+      const hay = `${art.title} ${art.box_headline} ${art.rss_summary} ${(art.summary_paragraphs || []).join(" ")}`.toLowerCase();
       return matchesInterestText(hay, interest);
     });
     if (hasMatch) {

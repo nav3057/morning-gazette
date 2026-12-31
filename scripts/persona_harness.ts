@@ -294,13 +294,27 @@ function evaluateHardGates(
     const isLocal = /\blocal\b/i.test(covLow);
     const cityShort = covLow.replace(/\blocal\b/i, "").trim();
     const words = covLow.split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+    const stemOf = (w: string): string => {
+      if (w === "korean") return "korea";
+      if (w === "japanese") return "japan";
+      if (w === "chinese") return "china";
+      if (w === "indian") return "india";
+      if (w === "american") return "america";
+      if (w === "european") return "europe";
+      if (w === "taiwanese") return "taiwan";
+      if (w.length >= 5) return w.replace(/(?:ics|ic|ies|es|s)$/i, "");
+      return w;
+    };
     const matched = allArts.some(({ sec, art }) => {
-      const hay = `${art.title} ${art.box_headline} ${art.rss_summary}`.toLowerCase();
+      const hay = `${art.title} ${art.box_headline} ${art.rss_summary} ${(art.summary_paragraphs || []).join(" ")}`.toLowerCase();
       if (isLocal && (sec.slug === "local_news" || sec.slug.startsWith("local_"))) {
         return !cityShort || hay.includes(cityShort) || (sec.local_cities || []).some((c) => c.toLowerCase().includes(cityShort));
       }
       if (hay.includes(covLow)) return true;
-      return words.some((w) => new RegExp(`\\b${w}\\b`, "i").test(hay));
+      return words.some((w) => {
+        const s = stemOf(w);
+        return new RegExp(`\\b${s}[a-z]{0,4}\\b`, "i").test(hay);
+      });
     });
     if (!matched) falseCovered.push(cov);
   }
@@ -370,6 +384,62 @@ function evaluateHardGates(
     gate: "G8_sections_counts",
     pass: g8Pass,
     detail: `sections=${ed.sections.length} delivered=${deliveredSum}`,
+  });
+
+  // G9: Receipt false-quiet = 0 (no quiet interest may clearly appear in delivered stories)
+  const falseQuiet: string[] = [];
+  for (const q of ed.coverage_receipt?.quiet_interests || []) {
+    const qLow = q.trim().toLowerCase();
+    if (/\blocal\b/i.test(qLow)) continue;
+    const words = qLow.split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+    if (words.length === 0) continue;
+    const hitInDelivered = allArts.some(({ art }) => {
+      const hay = `${art.title} ${art.box_headline} ${art.rss_summary}`.toLowerCase();
+      return words.every((w) => hay.includes(w.replace(/(?:ics|ic|es|s)$/i, "")));
+    });
+    if (hitInDelivered) falseQuiet.push(q);
+  }
+  gates.push({
+    gate: "G9_receipt_false_quiet",
+    pass: falseQuiet.length === 0,
+    detail: `false_quiet=[${falseQuiet.join(", ")}]`,
+  });
+
+  // G10: Local Pulse header/subtitle purity (must not name roots/foreign city when current city is primary)
+  let localHeaderPure = true;
+  if (localSec && curCity) {
+    const curShort = normCityStr(curCity.split(",")[0]);
+    const rootsCities = bp.profile.cities
+      .filter((c) => c.role === "roots")
+      .map((c) => normCityStr(c.name.split(",")[0]))
+      .filter((c) => c && c !== curShort);
+    const headerText = normCityStr(`${localSec.title} ${localSec.subtitle || ""}`);
+    if (rootsCities.some((rc) => headerText.includes(rc))) {
+      localHeaderPure = false;
+    }
+  }
+  gates.push({
+    gate: "G10_local_header_purity",
+    pass: localHeaderPure,
+    detail: localSec ? `title="${localSec.title}" subtitle="${localSec.subtitle || ""}"` : "no_local_section",
+  });
+
+  // G11: Date truth (card published_at matches source URL date; no >72h card missing 120h label)
+  let dateMismatch = 0;
+  for (const { art } of allArts) {
+    const uMatch = (art.url || "").match(/\/(20\d{2})\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])(?:\/|$)/);
+    if (uMatch && art.published_at) {
+      const urlMs = Date.UTC(Number(uMatch[1]), Number(uMatch[2]) - 1, Number(uMatch[3]), 12, 0, 0);
+      const artMs = Date.parse(art.published_at);
+      if (Number.isFinite(artMs) && artMs - urlMs > 36 * 3_600_000) {
+        dateMismatch += 1;
+      }
+    }
+  }
+  gates.push({
+    gate: "G11_date_truth",
+    pass: dateMismatch === 0 && unlabeledStale === 0,
+    detail: `dateMismatch=${dateMismatch} unlabeledStale=${unlabeledStale}`,
   });
 
   // Strict relevant count (articles matching persona field/interests/city)
