@@ -843,4 +843,186 @@ describe("Next Wave Guards (Steps 2–5): Retrieval, Receipt, Extractor, Edition
     const merged = mergeLocalPoolItems(atlPool.items.slice(0, 1), atlPool.items.slice(0, 2));
     expect(merged).toHaveLength(2);
   });
+
+  it("Mega Wave 2 Tracks A–C: Jordan RTD final-sweep dedupe (exact+near=0), water/skiing receipt tags + header=body=front parity, dual-city Denver/Albuquerque title honesty", async () => {
+    const nowMs = Date.parse("2026-12-31T20:00:00Z");
+    const freshIso = new Date(nowMs - 3 * 3_600_000).toISOString();
+
+    // 1. Track A (Jordan RTD class) + Track B (water & skiing receipt tags + header=body=front)
+    const jordanBp = inferBlueprintFromText(
+      "Urban transit planner in Denver, CO tracking RTD light rail, Colorado water policy, and skiing."
+    ).blueprint;
+    const dailyPool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-31",
+      generated_at: freshIso,
+      domains: {},
+      items: [
+        {
+          id: "rtd-daily-1",
+          title: "Denver RTD light rail expands winter East Corridor train frequency",
+          url: "https://cpr.org/2026/12/31/rtd-east-corridor/?utm_source=rss",
+          source: "CPR News",
+          domain: "urbanism_transit",
+          topic_key: "urbanism_transit",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Denver RTD light rail trains add 10-minute peak headways along East Corridor.",
+        },
+        {
+          id: "water-1",
+          title: "Colorado River snowpack and reservoir water storage drop below average",
+          url: "https://coloradosun.com/2026/12/31/colorado-water-reservoirs",
+          source: "Colorado Sun",
+          domain: "urbanism_transit",
+          topic_key: "urbanism_transit",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Colorado water managers weigh drought contingency plans for Front Range basins.",
+        },
+        {
+          id: "ski-1",
+          title: "Front Range ski areas report 18 inches of fresh powder for holiday skiers",
+          url: "https://coloradosun.com/2026/12/31/front-range-ski-areas",
+          source: "Colorado Sun",
+          domain: "sports",
+          topic_key: "sports",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Loveland and Winter Park ski resorts open upper bowls.",
+          interest_tag: "skiing",
+        },
+      ],
+      podcasts: [],
+      stats: { feed_count: 2, ok_feeds: 2, failed_feeds: 0, item_count: 3, podcast_count: 0, domain_count: 2 },
+    };
+    const localPool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-31",
+      generated_at: freshIso,
+      domains: {},
+      items: [
+        // Exact URL dup with different query params + near-duplicate RTD event in local_news!
+        {
+          id: "rtd-local-dup-url",
+          title: "Denver RTD light rail expands winter East Corridor train frequency",
+          url: "https://www.cpr.org/2026/12/31/rtd-east-corridor",
+          source: "CPR News",
+          domain: "local_news",
+          topic_key: "local_denver_cpr",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Denver RTD light rail trains add 10-minute peak headways along East Corridor.",
+          geo_tag: "Denver, CO",
+        },
+        {
+          id: "rtd-local-near-dup",
+          title: "RTD light rail expands winter East Corridor train frequency in Denver",
+          url: "https://coloradosun.com/2026/12/31/denver-rtd-east-corridor",
+          source: "Colorado Sun",
+          domain: "local_news",
+          topic_key: "local_denver_cosun",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Denver RTD expands East Corridor light rail train service this winter.",
+          geo_tag: "Denver, CO",
+        },
+        {
+          id: "den-local-2",
+          title: "Denver City Council approves South Platte greenway zoning update",
+          url: "https://coloradosun.com/2026/12/31/denver-south-platte",
+          source: "Colorado Sun",
+          domain: "local_news",
+          topic_key: "local_denver_cosun",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Denver planners approve mixed-use housing along the South Platte corridor.",
+          geo_tag: "Denver, CO",
+        },
+      ],
+      podcasts: [],
+      stats: { feed_count: 2, ok_feeds: 2, failed_feeds: 0, item_count: 3, podcast_count: 0, domain_count: 1 },
+    };
+
+    const jordanEd = await compileEditionFromPool(dailyPool, jordanBp, {
+      nowMs,
+      fetchWeather: false,
+      retrievalMode: "local_pool",
+      localPool,
+    });
+    const allJordanArts = jordanEd.sections.flatMap((s) => s.articles);
+    const rtdHits = allJordanArts.filter((a) => /rtd\s+light\s+rail/i.test(a.title));
+    expect(rtdHits).toHaveLength(1); // 0 exact + 0 near-duplicate RTD stories across the entire edition!
+    expect(jordanEd.coverage_receipt?.covered_interests).toContain("Colorado water policy");
+    expect(jordanEd.coverage_receipt?.covered_interests).toContain("skiing");
+    expect(getEditionCounts(jordanEd).totalStories).toBe(allJordanArts.length);
+
+    // 2. Track C: Dual-city local honesty — Denver-only stories MUST NOT keep "Denver & Albuquerque" title!
+    const dualBp = inferBlueprintFromText(
+      "Urban transit planner in Denver, CO tracking Denver local news."
+    ).blueprint;
+    dualBp.profile.cities = [
+      { name: "Denver, CO", lat: 39.7392, lon: -104.9903, role: "current", expires_at: null, country_code: "US" },
+      { name: "Albuquerque, NM", lat: 35.0844, lon: -106.6504, role: "roots", expires_at: null, country_code: "US" },
+    ];
+    const localSecCfg = dualBp.sections.find((s) => s.slug === "local_news");
+    if (localSecCfg) localSecCfg.title = "Local Pulse: Denver & Albuquerque";
+    const dualPool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-31",
+      generated_at: freshIso,
+      domains: {},
+      items: [
+        {
+          id: "den-1",
+          title: "Denver opens new downtown transit plaza",
+          url: "https://cpr.org/2026/12/31/denver-plaza",
+          source: "CPR News",
+          domain: "local_news",
+          topic_key: "local_denver_cpr",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Denver commuters gain sheltered bus rapid transit bays.",
+          geo_tag: "Denver, CO",
+        },
+        {
+          id: "den-2",
+          title: "Denver housing authority breaks ground on 400 affordable units",
+          url: "https://coloradosun.com/2026/12/31/denver-housing",
+          source: "Colorado Sun",
+          domain: "local_news",
+          topic_key: "local_denver_cosun",
+          tier: "tier_1_primary",
+          full_text_allowed: false,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Denver expands transit-oriented housing near rail stations.",
+          geo_tag: "Denver, CO",
+        },
+      ],
+      podcasts: [],
+      stats: { feed_count: 1, ok_feeds: 1, failed_feeds: 0, item_count: 2, podcast_count: 0, domain_count: 1 },
+    };
+    const dualEd = await compileEditionFromPool(dualPool, dualBp, { nowMs, fetchWeather: false, retrievalMode: "off" });
+    const dualLocal = dualEd.sections.find((s) => s.slug === "local_news");
+    expect(dualLocal).toBeDefined();
+    expect(dualLocal!.title).toBe("Local Pulse: Denver");
+    expect(dualLocal!.title).not.toMatch(/Albuquerque/i);
+    expect(dualLocal!.local_cities).toEqual(["Denver, CO"]);
+    expect(dualEd.coverage_receipt?.quiet_interests).toContain("Albuquerque local");
+  });
 });

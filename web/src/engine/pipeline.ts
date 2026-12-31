@@ -1390,7 +1390,7 @@ export function stage2ScoreFinalists(
         .split(/[\/&,]|\band\b/i)
         .map((t) => t.trim())
         .filter((t) => t.length >= 3 && !/^local$/i.test(t));
-      const matchedSub = subTerms.find((t) => keywordMatchesBounded(hay, t));
+      const matchedSub = subTerms.find((t) => keywordMatchesBounded(hay, t) || matchesInterestText(hay, t));
       if (matchedSub) {
         interestBonus += 2.1;
         if (!matchedInterestLabel) matchedInterestLabel = ci;
@@ -2926,6 +2926,13 @@ const DEMONYM_TO_STEM: Record<string, string[]> = {
 const EXACT_WORD_SYNONYMS: Record<string, string[]> = {
   semiconductor: ["semiconductor", "semiconductors", "chipmaker", "chipmakers", "chips", "foundry", "wafer", "wafers", "hbm", "dram"],
   semiconductors: ["semiconductor", "semiconductors", "chipmaker", "chipmakers", "chips", "foundry", "wafer", "wafers", "hbm", "dram"],
+  skiing: ["skiing", "ski", "skis", "skier", "skiers", "snowpack", "ski area", "ski resort"],
+  water: ["water", "watershed", "river", "reservoir", "aquifer", "drought", "snowpack", "groundwater"],
+  grain: ["grain", "grains", "corn", "soybean", "soybeans", "wheat", "crop", "crops"],
+  oncology: ["oncology", "cancer", "tumor", "tumors", "chemotherapy", "chemo", "immunotherapy"],
+  housing: ["housing", "homes", "homebuyers", "rent", "renters", "apartments", "zoning", "mortgage"],
+  agricultural: ["agricultural", "agriculture", "farm", "farmer", "farmers", "farming", "usda", "ranch", "ranchers", "crop", "crops"],
+  healthcare: ["healthcare", "health care", "health", "hospital", "hospitals", "medical", "medicare", "clinic", "patients"],
 };
 
 function wordMatchesWithMorphology(hayLower: string, word: string): boolean {
@@ -2977,6 +2984,13 @@ function matchesInterestText(hayLower: string, interest: string): boolean {
   }
   if (keywordMatchesBounded(hayLower, clean)) return true;
   const words = clean.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOPWORDS.has(w));
+  if (words.length >= 3) {
+    // Strip generic trailing modifier ("policy", "prices") when >=2 specific subject words remain (e.g. "Colorado water policy" -> Colorado + water)
+    const coreWords = words.filter((w) => w !== "policy" && w !== "prices");
+    if (coreWords.length >= 2) {
+      return coreWords.every((w) => wordMatchesWithMorphology(hayLower, w));
+    }
+  }
   if (words.length >= 2) {
     // STRICT conjunction: EVERY significant word must match (humanoid != general robotics; Korean semi requires Korea + semi)
     return words.every((w) => wordMatchesWithMorphology(hayLower, w));
@@ -4010,6 +4024,38 @@ export async function compileEditionFromPool(
   const editionSections: EditionSection[] = [];
   const editionSeenUrlKeys = new Set<string>();
   const editionSeenTitles: string[] = [];
+  const unrepresentedLocalCities: string[] = [];
+  const filterRepresentedLocalCities = (
+    candidateCities: typeof activeCitiesForGeo,
+    arts: EditionArticle[]
+  ): { represented: typeof activeCitiesForGeo; missing: typeof activeCitiesForGeo } => {
+    if (candidateCities.length <= 1 || arts.length === 0) {
+      return { represented: candidateCities, missing: [] };
+    }
+    const represented: typeof activeCitiesForGeo = [];
+    const missing: typeof activeCitiesForGeo = [];
+    for (const c of candidateCities) {
+      const shortName = c.name.split(",")[0].trim();
+      const shortLow = shortName.toLowerCase();
+      const prof = cityGeoProfiles.find((p) => p.cityName.toLowerCase() === c.name.toLowerCase());
+      const hasStory = arts.some((art) => {
+        const orig = candidateOriginByUid.get(art.uid);
+        const geoLow = (orig?.geo_tag || "").toLowerCase();
+        if (geoLow && (geoLow.includes(shortLow) || c.name.toLowerCase().includes(geoLow))) return true;
+        const hay = `${art.title} ${art.box_headline} ${art.rss_summary}`.toLowerCase();
+        if (shortLow.length >= 3 && keywordMatchesBounded(hay, shortLow)) return true;
+        if (prof && scoreItemForCityProfile(hay, prof).tier === "direct") return true;
+        return false;
+      });
+      if (hasStory) {
+        represented.push(c);
+      } else {
+        missing.push(c);
+      }
+    }
+    return represented.length > 0 ? { represented, missing } : { represented: candidateCities.slice(0, 1), missing: candidateCities.slice(1) };
+  };
+
   for (const sec of sectionsToBuild) {
     const isLocalSec = sec.slug === "local_news" || sec.slug.startsWith("local_");
     const isPodcastPulseSec = sec.slug === "podcast_pulse";
@@ -4138,7 +4184,7 @@ export async function compileEditionFromPool(
       };
     }
 
-    const localCitiesForSec = isLocalSec
+    const rawLocalCitiesForSec = isLocalSec
       ? (() => {
           const secTitleLow = (sec.title || "").toLowerCase();
           const named = activeCitiesForGeo.filter((c) =>
@@ -4150,9 +4196,25 @@ export async function compileEditionFromPool(
         })()
       : activeCitiesForGeo;
 
+    // Track C: Dual-city local honesty — every city named in Local Pulse title MUST have >=1 delivered story!
+    const dualCityCheck = isLocalSec
+      ? filterRepresentedLocalCities(rawLocalCitiesForSec, articles)
+      : { represented: rawLocalCitiesForSec, missing: [] };
+    const localCitiesForSec = dualCityCheck.represented;
+    for (const miss of dualCityCheck.missing) {
+      const label = `${miss.name.split(",")[0].trim()} local`;
+      if (!unrepresentedLocalCities.some((x) => x.toLowerCase() === label.toLowerCase())) {
+        unrepresentedLocalCities.push(label);
+      }
+    }
+    const honestSecTitle =
+      isLocalSec && dualCityCheck.missing.length > 0 && localCitiesForSec.length > 0
+        ? `Local Pulse: ${localCitiesForSec.map((c) => c.name.split(",")[0].trim()).join(" & ")}`
+        : sec.title;
+
     const builtSec: EditionSection = {
       slug: sec.slug,
-      title: sec.title,
+      title: honestSecTitle,
       subtitle: buildHumanSectionSubtitle(sec, articles.length, localCitiesForSec),
       hub_teaser: hubTeaser,
       editorial_headline: isPodcastPulseSec
@@ -4234,22 +4296,40 @@ export async function compileEditionFromPool(
     }
   }
 
-  // Final edition-wide dedupe sweep (guarantees 0 duplicate URLs or near-duplicate events across all sections)
+  // Track A: Final edition-wide dedupe sweep AFTER local_pool merge & orphan section merge
+  // Guarantees 0 exact URL duplicates (ignoring tracking params/www/trailing slash) and 0 near-duplicate events across all sections.
   {
+    const canonicalUrlKey = (rawUrl: string): string => {
+      try {
+        const u = new URL((rawUrl || "").trim());
+        const host = u.hostname.replace(/^www\./i, "").toLowerCase();
+        const pathname = u.pathname.replace(/\/+$/, "").toLowerCase();
+        return `${host}${pathname}`;
+      } catch {
+        return (rawUrl || "").trim().toLowerCase().replace(/\/+$/, "");
+      }
+    };
     const finalSeenKeys = new Set<string>();
+    const finalSeenCanonicalUrls = new Set<string>();
     const finalSeenTitles: string[] = [];
-    for (let sIdx = editionSections.length - 1; sIdx >= 0; sIdx -= 1) {
-      // Sweep forward in section order by rebuilding from index 0
-      void sIdx;
-    }
+    const finalSeenTokenSets: Set<string>[] = [];
+
     for (const sec of editionSections) {
       const kept: EditionArticle[] = [];
       for (const art of sec.articles) {
         const key = normalizeArticleKey(art.url, art.title);
+        const canonUrl = art.url ? canonicalUrlKey(art.url) : "";
+        const toks = titleTokens(art.title);
         if (finalSeenKeys.has(key)) continue;
+        if (canonUrl && finalSeenCanonicalUrls.has(canonUrl)) continue;
         if (finalSeenTitles.some((t) => areNearDuplicateEvents(t, art.title))) continue;
+        if (finalSeenTokenSets.some((prevToks) => isSameEvent(prevToks, toks))) continue;
+
         finalSeenKeys.add(key);
+        if (canonUrl) finalSeenCanonicalUrls.add(canonUrl);
         finalSeenTitles.push(art.title);
+        finalSeenTokenSets.push(toks);
+
         const newIdx = kept.length + 1;
         const oldUid = art.uid;
         const newUid = `${sec.slug}-${newIdx}`;
@@ -4260,10 +4340,37 @@ export async function compileEditionFromPool(
         kept.push({ ...art, index: newIdx, uid: newUid });
       }
       sec.articles = kept;
+
+      // Re-verify dual-city local honesty after final dedupe sweep
+      if ((sec.slug === "local_news" || sec.slug.startsWith("local_")) && sec.local_cities && sec.local_cities.length > 1) {
+        const curCityObjs = activeCitiesForGeo.filter((c) => sec.local_cities!.includes(c.name));
+        const recheck = filterRepresentedLocalCities(curCityObjs, sec.articles);
+        if (recheck.missing.length > 0 && recheck.represented.length > 0) {
+          sec.local_cities = recheck.represented.map((c) => c.name);
+          sec.title = `Local Pulse: ${recheck.represented.map((c) => c.name.split(",")[0].trim()).join(" & ")}`;
+          sec.subtitle = buildHumanSectionSubtitle(
+            { slug: sec.slug, source_domains: ["local_news"] },
+            sec.articles.length,
+            recheck.represented
+          );
+          for (const miss of recheck.missing) {
+            const label = `${miss.name.split(",")[0].trim()} local`;
+            if (!unrepresentedLocalCities.some((x) => x.toLowerCase() === label.toLowerCase())) {
+              unrepresentedLocalCities.push(label);
+            }
+          }
+        }
+      }
     }
     if (poolHasAnyContent) {
       for (let i = editionSections.length - 1; i >= 0; i -= 1) {
-        if (editionSections[i].articles.length === 0) {
+        const sec = editionSections[i];
+        const isLocal = sec.slug === "local_news" || sec.slug.startsWith("local_");
+        if (sec.articles.length === 0 || (isLocal && sec.articles.length < 2)) {
+          if (isLocal && sec.articles.length < 2 && !droppedLocalNewsReason) {
+            const cityLabel = (sec.local_cities?.[0] || activeCitiesForGeo[0]?.name || "Local").split(",")[0].trim();
+            droppedLocalNewsReason = `${cityLabel} local`;
+          }
           editionSections.splice(i, 1);
         }
       }
@@ -4722,6 +4829,15 @@ Return ONLY valid JSON:
       });
     if (!deliveredCityHit) {
       quietInterests.push(droppedLocalNewsReason);
+    }
+  }
+
+  for (const unrepCity of unrepresentedLocalCities) {
+    if (
+      !quietInterests.some((q) => q.toLowerCase() === unrepCity.toLowerCase()) &&
+      !coveredInterests.some((c) => c.toLowerCase() === unrepCity.toLowerCase())
+    ) {
+      quietInterests.push(unrepCity);
     }
   }
 

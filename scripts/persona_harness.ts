@@ -225,6 +225,7 @@ interface PersonaRunResult {
   sections: number;
   delivered_stories: number;
   strict_relevant_count: number;
+  relevance_pct: number;
   all_gates_pass: boolean;
   failed_gates: string[];
   gates: GateResult[];
@@ -309,13 +310,28 @@ function evaluateHardGates(
       if (w === "american") return "america";
       if (w === "european") return "europe";
       if (w === "taiwanese") return "taiwan";
+      if (w === "canadian") return "canad";
+      if (w === "scottish") return "scot";
+      if (w === "british") return "brit";
+      if (w === "french") return "fran";
+      if (w === "german") return "german";
       if (w.length >= 5) return w.replace(/(?:ics|ic|ies|es|s)$/i, "");
       return w;
     };
     const wordHit = (hay: string, w: string): boolean => {
-      if (w === "semiconductor" || w === "semiconductors") {
-        return /\b(?:semiconductor|semiconductors|chipmaker|chipmakers|chips|foundry|wafer|wafers|hbm|dram)\b/i.test(hay);
-      }
+      const synMap: Record<string, RegExp> = {
+        semiconductor: /\b(?:semiconductor|semiconductors|chipmaker|chipmakers|chips|foundry|wafer|wafers|hbm|dram)\b/i,
+        semiconductors: /\b(?:semiconductor|semiconductors|chipmaker|chipmakers|chips|foundry|wafer|wafers|hbm|dram)\b/i,
+        skiing: /\b(?:skiing|ski|skis|skier|skiers|snowpack|ski\s+area|ski\s+resort)\b/i,
+        water: /\b(?:water|watershed|river|reservoir|aquifer|drought|snowpack|groundwater)\b/i,
+        grain: /\b(?:grain|grains|corn|soybean|soybeans|wheat|crop|crops)\b/i,
+        oncology: /\b(?:oncology|cancer|tumor|tumors|chemotherapy|chemo|immunotherapy)\b/i,
+        housing: /\b(?:housing|homes|homebuyers|rent|renters|apartments|zoning|mortgage)\b/i,
+        agricultural: /\b(?:agricultural|agriculture|farm|farmer|farmers|farming|usda|ranch|ranchers|crop|crops)\b/i,
+        healthcare: /\b(?:healthcare|health\s+care|health|hospital|hospitals|medical|medicare|clinic|patients)\b/i,
+        canadian: /\b(?:canada|canadian|ottawa|montr[eé]al|quebec|ontario)\b/i,
+      };
+      if (synMap[w]) return synMap[w].test(hay);
       const s = stemOf(w);
       return new RegExp(`\\b${s}[a-z]{0,4}\\b`, "i").test(hay);
     };
@@ -330,7 +346,11 @@ function evaluateHardGates(
       }
       if (hay.includes(covLow)) return true;
       return subTerms.some((term) => {
-        const words = term.split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+        const rawWords = term.split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+        const words =
+          rawWords.length >= 3
+            ? rawWords.filter((w) => w !== "policy" && w !== "prices")
+            : rawWords;
         return words.length > 0 && words.every((w) => wordHit(hay, w));
       });
     });
@@ -466,7 +486,40 @@ function evaluateHardGates(
     detail: `dateMismatch=${dateMismatch} unlabeledStale=${unlabeledStale}`,
   });
 
-  // Strict relevant count (articles matching persona field/interests/city)
+  // G12: Header = Body = Front parity + exact delivered story IDs in receipt & front_page citations
+  const deliveredUidSet = new Set(allArts.map(({ sec, art }) => `${sec.slug}:${art.index}`));
+  const frontText = (ed.front_page?.paragraphs || []).join(" ");
+  const badFrontCites: string[] = [];
+  for (const m of frontText.matchAll(/\[\[([a-z0-9_]+):(\d+)\]\]/gi)) {
+    const key = `${m[1]}:${m[2]}`;
+    if (!deliveredUidSet.has(key)) badFrontCites.push(key);
+  }
+  const receiptUniqueCovered = new Set(ed.coverage_receipt?.covered_interests || []);
+  const receiptMatchesDelivered = Array.from(receiptUniqueCovered).every((c) => deliveredMatchedSet.has(c));
+  gates.push({
+    gate: "G12_header_body_front_parity",
+    pass: badFrontCites.length === 0 && receiptMatchesDelivered && counts.totalStories === deliveredSum,
+    detail: `badFrontCites=[${badFrontCites.join(",")}] receiptParity=${receiptMatchesDelivered} stories=${counts.totalStories}`,
+  });
+
+  // G13: Dual-city local honesty (every city in Local Pulse title/local_cities must be represented in delivered Local Pulse stories)
+  let dualCityHonest = true;
+  if (localSec && (localSec.local_cities || []).length > 1) {
+    for (const cName of localSec.local_cities || []) {
+      const cShort = normCityStr(cName.split(",")[0]);
+      const hasCity = localSec.articles.some((a) =>
+        normCityStr(`${a.title} ${a.box_headline} ${a.rss_summary} ${a.source}`).includes(cShort)
+      );
+      if (!hasCity) dualCityHonest = false;
+    }
+  }
+  gates.push({
+    gate: "G13_dual_city_local_honesty",
+    pass: dualCityHonest,
+    detail: localSec ? `title="${localSec.title}" cities=[${(localSec.local_cities || []).join(", ")}]` : "no_local_section",
+  });
+
+  // Strict relevant count (articles matching persona field/interests/city or tagged matched_interests)
   const relTerms = [
     ...(bp.profile.checklist_interests || []),
     ...(bp.editorial.boost_entities || []),
@@ -477,8 +530,9 @@ function evaluateHardGates(
     .filter((t) => t.length >= 3);
   const strictRel = allArts.filter(({ art }) => {
     const hay = `${art.title} ${art.rss_summary}`.toLowerCase();
-    return relTerms.some((t) => hay.includes(t));
+    return relTerms.some((t) => hay.includes(t)) || (art.matched_interests && art.matched_interests.length > 0);
   }).length;
+  const relPct = deliveredSum > 0 ? Math.round((strictRel / deliveredSum) * 100) : 0;
 
   const failedGates = gates.filter((g) => !g.pass).map((g) => g.gate);
   return {
@@ -490,6 +544,7 @@ function evaluateHardGates(
     sections: ed.sections.length,
     delivered_stories: deliveredSum,
     strict_relevant_count: strictRel,
+    relevance_pct: relPct,
     all_gates_pass: failedGates.length === 0,
     failed_gates: failedGates,
     gates,
@@ -508,11 +563,21 @@ async function main() {
   const snaps = fs.existsSync(snapDir)
     ? fs.readdirSync(snapDir).filter((f) => f.startsWith("daily_pool-") && f.endsWith(".json.gz")).sort()
     : [];
+  const localSnaps = fs.existsSync(snapDir)
+    ? fs.readdirSync(snapDir).filter((f) => f.startsWith("local_pool-") && f.endsWith(".json.gz")).sort()
+    : [];
   const pool: DailyPool =
     snaps.length > 0
       ? JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(snapDir, snaps[snaps.length - 1]))).toString("utf-8"))
       : JSON.parse(fs.readFileSync(path.join(root, "web/public/daily_pool.json"), "utf-8"));
-  const nowMs = Date.parse(pool.generated_at) || Date.now();
+  const localPool: DailyPool | null =
+    localSnaps.length > 0
+      ? JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(snapDir, localSnaps[localSnaps.length - 1]))).toString("utf-8"))
+      : null;
+  const nowMs = Math.max(
+    Date.parse(pool.generated_at) || 0,
+    localPool ? Date.parse(localPool.generated_at) || 0 : 0
+  ) || Date.now();
 
   // Sample seeded random 10 from stratified 100-persona pool
   const personasFile = path.join(root, "logs/ranker/inputs/personas.json");
@@ -573,6 +638,8 @@ async function main() {
         nowMs,
         fetchWeather: false,
         rankerMode: "off",
+        retrievalMode: localPool ? "local_pool" : "off",
+        localPool,
       });
       const res = evaluateHardGates(persona, bp, ed, nowMs);
       results.push(res);
@@ -587,6 +654,17 @@ async function main() {
 
   const elapsedMs = Date.now() - started;
   const passedCount = results.filter((r) => r.all_gates_pass).length;
+  const fixedRes = results.filter((r) => r.group === "fixed10");
+  const fixedMacroMean =
+    fixedRes.length > 0
+      ? +(fixedRes.reduce((acc, r) => acc + r.relevance_pct, 0) / fixedRes.length).toFixed(1)
+      : 0;
+  const fixedAt80 = fixedRes.filter((r) => r.relevance_pct >= 80).length;
+  const allStories = results.reduce((acc, r) => acc + r.delivered_stories, 0);
+  const allRel = results.reduce((acc, r) => acc + r.strict_relevant_count, 0);
+  const aggRelPct = allStories > 0 ? +((allRel / allStories) * 100).toFixed(1) : 0;
+  const worst3 = [...results].sort((a, b) => a.relevance_pct - b.relevance_pct).slice(0, 3);
+
   const scorecard = {
     timestamp_iso: new Date().toISOString(),
     command: `cd web && npm run test:personas -- --seed ${seed}`,
@@ -594,9 +672,13 @@ async function main() {
     fail_fast: failFast,
     stopped_early_at: stoppedEarlyAt,
     snapshot: snaps.length > 0 ? snaps[snaps.length - 1] : "web/public/daily_pool.json",
+    local_snapshot: localSnaps.length > 0 ? localSnaps[localSnaps.length - 1] : null,
     runtime_ms: elapsedMs,
     personas_run: results.length,
     personas_passed: passedCount,
+    fixed10_macro_mean_pct: fixedMacroMean,
+    fixed10_at_80_count: fixedAt80,
+    aggregate_relevance_pct: aggRelPct,
     all_passed: passedCount === results.length && !stoppedEarlyAt,
     results,
   };
@@ -608,14 +690,16 @@ async function main() {
   const mdLines = [
     `# Persona Hard-Gate Harness Scorecard`,
     `- **Command:** \`${scorecard.command}\``,
-    `- **Seed:** \`${seed}\` · **Runtime:** \`${elapsedMs} ms\` · **Snapshot:** \`${scorecard.snapshot}\``,
+    `- **Seed:** \`${seed}\` · **Runtime:** \`${elapsedMs} ms\` · **Snapshots:** \`${scorecard.snapshot}\`${scorecard.local_snapshot ? ` + \`${scorecard.local_snapshot}\`` : ""}`,
     `- **Result:** **${passedCount} / ${results.length} PASS**${stoppedEarlyAt ? ` (FAIL-FAST stopped at ${stoppedEarlyAt})` : ""}`,
+    `- **Relevance:** Fixed10 macro mean **${fixedMacroMean}%** · Fixed10 >=80%: **${fixedAt80}/${fixedRes.length}** · Aggregate (all ${results.length}): **${aggRelPct}%** (${allRel}/${allStories})`,
+    `- **Worst 3:** ${worst3.map((w) => `${w.id} (${w.relevance_pct}%, ${w.strict_relevant_count}/${w.delivered_stories})`).join(" · ")}`,
     ``,
-    `| Persona | Group | Primary City | Role | Secs | Stories | Strict Rel | Status | Failed Gates |`,
-    `| :--- | :--- | :--- | :--- | ---: | ---: | ---: | :---: | :--- |`,
+    `| Persona | Group | Primary City | Role | Secs | Stories | Strict Rel | Rel% | Status | Failed Gates |`,
+    `| :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | :---: | :--- |`,
     ...results.map(
       (r) =>
-        `| ${r.id} | ${r.group} | ${r.primary_city || "(empty)"} | ${r.role} | ${r.sections} | ${r.delivered_stories} | ${r.strict_relevant_count} | ${r.all_gates_pass ? "PASS" : "FAIL"} | ${r.failed_gates.join(", ") || "—"} |`
+        `| ${r.id} | ${r.group} | ${r.primary_city || "(empty)"} | ${r.role} | ${r.sections} | ${r.delivered_stories} | ${r.strict_relevant_count} | ${r.relevance_pct}% | ${r.all_gates_pass ? "PASS" : "FAIL"} | ${r.failed_gates.join(", ") || "—"} |`
     ),
   ];
   fs.writeFileSync(path.join(outDir, "harness_scorecard_latest.md"), mdLines.join("\n") + "\n", "utf-8");

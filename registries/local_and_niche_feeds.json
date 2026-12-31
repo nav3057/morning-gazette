@@ -26,6 +26,12 @@
     { "key": "niche_urbanism_smartcities", "source": "Smart Cities Dive", "url": "https://www.smartcitiesdive.com/feeds/news/", "domain": "urbanism_transit", "geo_tag": "", "metro_key": "", "tier": "tier_2_trade" },
     { "key": "niche_arch_dezeen", "source": "Dezeen", "url": "https://www.dezeen.com/feed/", "domain": "architecture_design", "geo_tag": "", "metro_key": "", "tier": "tier_2_trade" },
     { "key": "niche_macro_fed", "source": "Federal Reserve", "url": "https://www.federalreserve.gov/feeds/press_all.xml", "domain": "economics_macro", "geo_tag": "", "metro_key": "", "tier": "tier_1_primary" },
-    { "key": "niche_macro_ecb", "source": "European Central Bank", "url": "https://www.ecb.europa.eu/rss/press.html", "domain": "economics_macro", "geo_tag": "", "metro_key": "", "tier": "tier_1_primary" }
+    { "key": "niche_macro_ecb", "source": "European Central Bank", "url": "https://www.ecb.europa.eu/rss/press.html", "domain": "economics_macro", "geo_tag": "", "metro_key": "", "tier": "tier_1_primary" },
+    { "key": "niche_nz_business", "source": "RNZ Business", "url": "https://www.rnz.co.nz/rss/business.xml", "domain": "economics_macro", "geo_tag": "", "metro_key": "", "tier": "tier_1_primary" },
+    { "key": "niche_nz_political", "source": "RNZ Politics", "url": "https://www.rnz.co.nz/rss/political.xml", "domain": "climate_energy", "geo_tag": "", "metro_key": "", "tier": "tier_1_primary" },
+    { "key": "niche_ca_health_cbc", "source": "CBC Health", "url": "https://www.cbc.ca/webfeed/rss/rss-health", "domain": "biotech_medicine", "geo_tag": "", "metro_key": "", "tier": "tier_1_primary" },
+    { "key": "niche_oncology_medx", "source": "MedicalXpress Cancer", "url": "https://medicalxpress.com/rss-feed/cancer-news/", "domain": "biotech_medicine", "geo_tag": "", "metro_key": "", "tier": "tier_2_trade" },
+    { "key": "niche_us_ag_usda", "source": "USDA News", "url": "https://www.usda.gov/rss/latest-releases.xml", "domain": "climate_earth", "geo_tag": "", "metro_key": "", "tier": "tier_1_primary" },
+    { "key": "niche_us_ag_farmprogress", "source": "Farm Progress", "url": "https://www.farmprogress.com/rss.xml", "domain": "climate_earth", "geo_tag": "", "metro_key": "", "tier": "tier_2_trade" }
   ]
 }
