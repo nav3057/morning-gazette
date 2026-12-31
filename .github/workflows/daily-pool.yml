@@ -15,6 +15,7 @@ on:
       - "web/**"
       - "registries/**"
       - "scripts/build_public_pool.py"
+      - "scripts/build_local_pool.py"
       - "scripts/refresh_demo_editions.py"
       - "tests/**"
       - ".github/workflows/daily-pool.yml"
@@ -116,6 +117,20 @@ jobs:
           name: daily-pool-snapshot-${{ github.run_id }}
           path: /tmp/daily_pool.json.gz
           retention-days: 14
+
+      - name: Build curated local_pool.json (non-blocking, <150KB gz budget)
+        run: |
+          if uv run python scripts/build_local_pool.py --output web/public/local_pool.json; then
+            GZ_BYTES=$(gzip -9 -c web/public/local_pool.json | wc -c)
+            echo "local_pool.json built cleanly (${GZ_BYTES} bytes gzipped)"
+            if [ "${GZ_BYTES}" -gt 153600 ]; then
+              echo "::warning::local_pool.json exceeded 150KB gzip budget (${GZ_BYTES} bytes); omitting from Pages bundle."
+              rm -f web/public/local_pool.json
+            fi
+          else
+            echo "::warning::local_pool.json build failed; continuing with daily_pool.json only."
+            rm -f web/public/local_pool.json
+          fi
 
       - name: Refresh 10 worldwide published persona editions (non-blocking fallback)
         env:
