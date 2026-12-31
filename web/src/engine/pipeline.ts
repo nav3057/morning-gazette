@@ -3173,6 +3173,12 @@ export async function compileEditionFromPool(
         .filter((it) => {
           if (it.content_type === "paper") return false;
           if (!domainSet.has(it.domain)) return false;
+          // Hard freshness & undated/future gate on Outside Your Bubble candidates
+          const obAgeH = ageHoursFromIso(it.published_at, nowMs);
+          if (!Number.isFinite(obAgeH) || obAgeH < -1.0 || obAgeH > 120) {
+            totalFilteredCount += 1;
+            return false;
+          }
           if (exclusionGuard.isExcluded(it)) {
             totalFilteredCount += 1;
             return false;
@@ -3181,7 +3187,23 @@ export async function compileEditionFromPool(
         })
         .map((it, i) => poolItemToCandidate(it, i));
     } else if (isLocalSec && cityGeoProfiles.length > 0) {
-      const perCityBuckets: CandidateItem[][] = cityGeoProfiles.map(() => []);
+      // Local section purity: if the section title explicitly names cities (e.g. "Local Pulse: Pittsburgh"
+      // vs "Local Pulse: San Jose & Sangli"), scope strictly to those named cities; otherwise current cities only.
+      const secTitleLow = (sec.title || "").toLowerCase();
+      const titleNamedProfiles = cityGeoProfiles.filter((gp) =>
+        secTitleLow.includes(gp.shortName.toLowerCase())
+      );
+      const currentCityNames = new Set(
+        activeCitiesForGeo.filter((c) => c.role === "current").map((c) => c.name)
+      );
+      const currentOnlyProfiles = cityGeoProfiles.filter((gp) => currentCityNames.has(gp.cityName));
+      const localProfiles =
+        titleNamedProfiles.length > 0
+          ? titleNamedProfiles
+          : currentOnlyProfiles.length > 0
+            ? currentOnlyProfiles
+            : cityGeoProfiles.slice(0, 1);
+      const perCityBuckets: CandidateItem[][] = localProfiles.map(() => []);
       const seenIds = new Set<string>();
       const readerInterestTerms = [
         ...(blueprint.profile.checklist_interests || []),
@@ -3228,8 +3250,8 @@ export async function compileEditionFromPool(
         let bestTier: "direct" | "regional" | "none" = "none";
         const matchedCityNames: string[] = [];
 
-        for (let pIdx = 0; pIdx < cityGeoProfiles.length; pIdx += 1) {
-          const prof = cityGeoProfiles[pIdx];
+        for (let pIdx = 0; pIdx < localProfiles.length; pIdx += 1) {
+          const prof = localProfiles[pIdx];
           const shortLow = prof.shortName.toLowerCase();
           const fullLow = prof.cityName.toLowerCase();
           const antiHit = prof.antiTerms.some((at) =>
@@ -3904,7 +3926,17 @@ export async function compileEditionFromPool(
       articles,
       ...(isOutsideBubbleSec ? { is_outside_bubble_section: true } : {}),
       ...(isLocalSec && activeCitiesForGeo.length > 0
-        ? { local_cities: activeCitiesForGeo.map((c) => c.name) }
+        ? {
+            local_cities: (() => {
+              const secTitleLow = (sec.title || "").toLowerCase();
+              const named = activeCitiesForGeo.filter((c) =>
+                secTitleLow.includes(c.name.split(",")[0].trim().toLowerCase())
+              );
+              if (named.length > 0) return named.map((c) => c.name);
+              const cur = activeCitiesForGeo.filter((c) => c.role === "current");
+              return (cur.length > 0 ? cur : activeCitiesForGeo.slice(0, 1)).map((c) => c.name);
+            })(),
+          }
         : {}),
       ...(podcastPulseDigest ? { podcast_pulse_digest: podcastPulseDigest } : {}),
     };
@@ -3959,8 +3991,51 @@ export async function compileEditionFromPool(
           return !LIFESTYLE_SECTION_RE.test(other.title);
         });
         if (target) {
-          const nextIdx = target.articles.length + 1;
-          target.articles.push({ ...orphan, index: nextIdx, uid: `${target.slug}-${nextIdx}` });
+          const dupInTarget = target.articles.some(
+            (a) =>
+              normalizeArticleKey(a.url, a.title) === normalizeArticleKey(orphan.url, orphan.title) ||
+              areNearDuplicateEvents(a.title, orphan.title)
+          );
+          if (!dupInTarget) {
+            const nextIdx = target.articles.length + 1;
+            target.articles.push({ ...orphan, index: nextIdx, uid: `${target.slug}-${nextIdx}` });
+          }
+          editionSections.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  // Final edition-wide dedupe sweep (guarantees 0 duplicate URLs or near-duplicate events across all sections)
+  {
+    const finalSeenKeys = new Set<string>();
+    const finalSeenTitles: string[] = [];
+    for (let sIdx = editionSections.length - 1; sIdx >= 0; sIdx -= 1) {
+      // Sweep forward in section order by rebuilding from index 0
+      void sIdx;
+    }
+    for (const sec of editionSections) {
+      const kept: EditionArticle[] = [];
+      for (const art of sec.articles) {
+        const key = normalizeArticleKey(art.url, art.title);
+        if (finalSeenKeys.has(key)) continue;
+        if (finalSeenTitles.some((t) => areNearDuplicateEvents(t, art.title))) continue;
+        finalSeenKeys.add(key);
+        finalSeenTitles.push(art.title);
+        const newIdx = kept.length + 1;
+        const oldUid = art.uid;
+        const newUid = `${sec.slug}-${newIdx}`;
+        const origCand = candidateOriginByUid.get(oldUid);
+        if (origCand && newUid !== oldUid) {
+          candidateOriginByUid.set(newUid, origCand);
+        }
+        kept.push({ ...art, index: newIdx, uid: newUid });
+      }
+      sec.articles = kept;
+    }
+    if (poolHasAnyContent) {
+      for (let i = editionSections.length - 1; i >= 0; i -= 1) {
+        if (editionSections[i].articles.length === 0) {
           editionSections.splice(i, 1);
         }
       }

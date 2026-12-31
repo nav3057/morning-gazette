@@ -11,7 +11,12 @@ import {
   type LocalPoolPayload,
 } from "../engine/ranker/retrievalPrototype";
 import { generateInferredSuggestions } from "../onboarding/ecosystemGraph";
-import { inferBlueprintFromText } from "../onboarding/resumePdf";
+import {
+  buildBlueprintFromResumeOrBio,
+  inferBlueprintFromText,
+} from "../onboarding/resumePdf";
+import { HOUSE_PROXY_SENTINEL } from "../engine/geminiClient";
+import { vi } from "vitest";
 import type { DailyPool } from "../schema/blueprint";
 
 const NOW_MS = Date.parse("2027-01-04T12:00:00Z");
@@ -326,5 +331,158 @@ describe("Next Wave Guards (Steps 2–5): Retrieval, Receipt, Extractor, Edition
       .flatMap((s) => s.articles)
       .filter((a) => /boston dynamics/i.test(a.title));
     expect(atlasMatches.length).toBeLessThanOrEqual(1);
+  });
+
+  it("Part B Regression: Teradyne/Industrial Robotics dedupe, AI-invented TER/INTC/AVGO/MU & Student local blocked, Seoul excluded from Local Pulse Pittsburgh, undated OYB dropped", async () => {
+    // 1. Adversarial AI intake trying to inject TER/INTC/AVGO/MU + "Student local"
+    const origFetch = globalThis.fetch;
+    vi.stubEnv("VITE_HOUSE_AI_PROXY_URL", "https://mock-proxy.example.com");
+    globalThis.fetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          model: "mock-flash-lite",
+          json: {
+            profile: {
+              watchlist: ["TER", "INTC", "AVGO", "MU"],
+              checklist_interests: ["Student local", "industrial robotics"],
+            },
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    ) as unknown as typeof fetch;
+
+    let minJunBp;
+    try {
+      const built = await buildBlueprintFromResumeOrBio(
+        "I am a robotics PhD student in Pittsburgh, PA originally from Seoul, tracking industrial robotics, semiconductors, and Pittsburgh local news.",
+        { apiKey: HOUSE_PROXY_SENTINEL, refineWithGemini: true }
+      );
+      minJunBp = built.blueprint;
+    } finally {
+      globalThis.fetch = origFetch;
+      vi.unstubAllEnvs();
+    }
+
+    expect(minJunBp.profile.watchlist).toEqual([]);
+    expect((minJunBp.profile.checklist_interests || []).some((x) => /student\s+local/i.test(x))).toBe(false);
+    expect(minJunBp.profile.cities.some((c) => /pittsburgh/i.test(c.name) && c.role === "current")).toBe(true);
+
+    // 2. Pool with Teradyne Bengaluru duplicate across Robotics & Semis + Seoul local + undated OYB
+    if (!minJunBp.sections.some((s) => s.slug === "local_news")) {
+      minJunBp.sections.push({
+        slug: "local_news",
+        title: "Local Pulse: Pittsburgh",
+        source_domains: ["local_news"],
+        stories: 4,
+        include_podcasts: false,
+        outside_bubble_slot: false,
+        expires_at: null,
+      });
+    }
+    const pool: DailyPool = {
+      schema_version: "1.0",
+      date: "2027-01-04",
+      generated_at: H2,
+      domains: {},
+      items: [
+        {
+          id: "ter1",
+          title: "Teradyne Opens New Robotics Operations Hub in Bengaluru",
+          source: "Reuters",
+          url: "https://reuters.com/ter1",
+          domain: "robotics_hardware",
+          topic_key: "robotics_hardware",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: H2,
+          snippet: "Teradyne expanded its Bengaluru robotics hub.",
+        },
+        {
+          id: "ter2",
+          title: "Teradyne Expands Robotics Hub in Bengaluru Amid Chip Demand",
+          source: "Bloomberg",
+          url: "https://bloomberg.com/ter2",
+          domain: "semiconductors",
+          topic_key: "semiconductors",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: H2,
+          snippet: "Teradyne adds semiconductor test and robotics staff in Bengaluru.",
+        },
+        {
+          id: "seoul1",
+          title: "Seoul metro expands subway express line across Gangnam district",
+          source: "Korea Herald",
+          url: "https://koreaherald.example/seoul1",
+          domain: "local_news",
+          topic_key: "local_seoul",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: H2,
+          snippet: "Seoul transit officials unveiled new subway schedules.",
+          geo_tag: "Seoul, KR",
+        },
+        {
+          id: "pgh1",
+          title: "Pittsburgh transit agency approves new bus rapid transit corridor",
+          source: "PublicSource",
+          url: "https://publicsource.org/pgh1",
+          domain: "local_news",
+          topic_key: "local_pgh",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: H2,
+          snippet: "Pittsburgh commuters gain faster downtown connections.",
+          geo_tag: "Pittsburgh, PA",
+        },
+        {
+          id: "pgh2",
+          title: "Pittsburgh robotics corridor attracts $80M industrial manufacturing grant",
+          source: "WESA",
+          url: "https://wesa.fm/pgh2",
+          domain: "local_news",
+          topic_key: "local_pgh",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: H2,
+          snippet: "Allegheny County officials announced robotics funding.",
+          geo_tag: "Pittsburgh, PA",
+        },
+        {
+          id: "oyb_undated",
+          title: "Undated cultural essay with missing publication timestamp",
+          source: "Culture Mag",
+          url: "https://culture.example/undated",
+          domain: "culture",
+          topic_key: "culture",
+          tier: "tier_2_trade",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: "",
+          snippet: "No date attached.",
+        },
+      ],
+      podcasts: [],
+      stats: { feed_count: 6, ok_feeds: 6, failed_feeds: 0, item_count: 6, podcast_count: 0, domain_count: 4 },
+    };
+
+    const ed = await compileEditionFromPool(pool, minJunBp, { nowMs: NOW_MS, fetchWeather: false });
+    const allArts = ed.sections.flatMap((s) => s.articles);
+    // Teradyne Bengaluru appears at most ONCE across the whole edition
+    expect(allArts.filter((a) => /teradyne/i.test(a.title)).length).toBeLessThanOrEqual(1);
+    // Undated Outside Your Bubble item is NEVER delivered
+    expect(allArts.some((a) => a.url === "https://culture.example/undated")).toBe(false);
+    // Local Pulse Pittsburgh has ZERO Seoul stories
+    const localSec = ed.sections.find((s) => s.slug === "local_news");
+    if (localSec) {
+      expect(localSec.articles.some((a) => /seoul/i.test(a.title))).toBe(false);
+      expect((localSec.local_cities || []).some((c) => /seoul/i.test(c))).toBe(false);
+    }
   });
 });

@@ -79,6 +79,13 @@ export function areNearDuplicateEvents(titleA: string, titleB: string): boolean 
   const jaccard = unionSize > 0 ? sharedTokens / unionSize : 0;
   if (jaccard >= 0.45) return true;
 
+  // Overlap coefficient: catches reworded headlines covering the same event or market report
+  // (e.g., "Teradyne Opens New Robotics Hub in Bengaluru" vs "Teradyne Expands Robotics Hub in Bengaluru")
+  // without collapsing unrelated local stories that only share a city + 1 generic word.
+  const minTokSize = Math.min(tokA.size, tokB.size);
+  const overlapCoeff = minTokSize > 0 ? sharedTokens / minTokSize : 0;
+  if (sharedTokens >= 4 && overlapCoeff >= 0.55) return true;
+
   const entA = extractProperEntities(titleA);
   const entB = extractProperEntities(titleB);
   let sharedEntities = 0;

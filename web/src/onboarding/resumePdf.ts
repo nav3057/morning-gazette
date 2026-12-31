@@ -2274,9 +2274,14 @@ export function extractChecklistInterests(
     }
   }
 
-  // 3. Explicit local city beat (never invent from silent timezone fallback unless localOnly)
+  // 3. Explicit local city beat (never invent from silent timezone fallback or role/status words)
   if (curCity && (!usedTimezoneFallback || localOnly)) {
-    if (curCityShort) {
+    if (
+      curCityShort &&
+      !/^(?:student|phd|grad|graduate|undergrad|engineer|analyst|manager|founder|developer|designer|scientist|researcher|consultant|teacher|nurse|farmer)$/i.test(
+        curCityShort
+      )
+    ) {
       push(`${curCityShort} local`);
     }
   }
@@ -2859,6 +2864,10 @@ function sanitizeAndMergeAiPatch(
       const pushDeduped = (raw: string) => {
         const clean = String(raw || "").trim().slice(0, 80);
         if (clean.length < 2 || isBlockedText(clean) || isGarbageInterestFragment(clean)) return;
+        // Reject invented "<role/status> local" beats (e.g. "Student local", "Engineer local")
+        if (/\b(?:student|phd|grad|graduate|undergrad|engineer|analyst|manager|founder|developer|designer|scientist|researcher|consultant|teacher|nurse|farmer)\s+local\b/i.test(clean)) {
+          return;
+        }
         const key = normalizeInterestDedupKey(clean);
         if (seenNorms.has(key)) return;
         for (const existingKey of seenNorms) {
@@ -2888,18 +2897,17 @@ function sanitizeAndMergeAiPatch(
     if (Array.isArray(p.watchlist)) {
       const explicitUserTickers = extractExplicitWatchlistTickers(rawInputText);
       const explicitSet = new Set(explicitUserTickers);
-      // Reject ambiguous 2-3 letter acronyms (e.g. AI, EUV, DUV, HBM, API, ARR, FIA, ILS) unless explicitly in Watchlist:
-      const AMBIGUOUS_ACRONYM_TICKERS = new Set([
-        "AI", "EUV", "DUV", "HBM", "GPU", "CPU", "API", "ARR", "B2B", "CIO", "CEO", "CFO", "CTO", "CRO",
-        "VP", "MD", "PE", "VC", "US", "UK", "EU", "JP", "IN", "CA", "TX", "OH", "MN", "DC", "NY", "IT",
-        "IP", "HR", "QA", "QC", "ML", "LLM", "OS", "PM", "PR", "IR", "FX", "EM", "DM", "HY", "IG", "ILS",
-        "FIA", "CFA", "MBA", "PHD", "BBA", "CMS", "FDA", "EPA", "SEC", "FED", "ECB", "BOJ", "RBI", "UPI",
-        "DEF", "EV", "AV", "AR", "VR", "OSAT", "ASIC", "EMIB", "TAVR", "PFA",
-      ]);
+      // Part B2 Guard: NEVER allow AI refinement to invent unstated tickers (e.g. TER/INTC/AVGO/MU).
+      // A ticker is kept ONLY if explicitly listed in Watchlist: or literally written in uppercase in rawInputText.
       const aiClean = p.watchlist
         .map((t) => String(t || "").trim().toUpperCase().replace(/[^A-Z0-9^.=_-]/g, ""))
-        .filter((t) => TICKER_SCHEMA_RE.test(t) && (explicitSet.has(t) || !AMBIGUOUS_ACRONYM_TICKERS.has(t)));
-      // Always keep any explicit user-listed tickers (e.g. "Watchlist: 6954.T, SNOW, MDB") ahead of AI suggestions
+        .filter((t) => {
+          if (!TICKER_SCHEMA_RE.test(t)) return false;
+          if (explicitSet.has(t)) return true;
+          if (!rawInputText || t.length < 2) return false;
+          const esc = t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          return new RegExp(`(?<![A-Za-z0-9])${esc}(?![A-Za-z0-9])`).test(rawInputText);
+        });
       const mergedTickers = Array.from(new Set([...explicitUserTickers, ...aiClean])).slice(0, 15);
       merged.profile.watchlist = mergedTickers;
     }
