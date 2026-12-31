@@ -1866,8 +1866,10 @@ Return ONLY valid JSON:
       }
     }
 
+    const isLocalSec = slug === "local_news" || slug.startsWith("local_");
     // Per-interest slot reservation: ensure each distinct reader checklist interest present
     // among this section's finalists gets at least 1 slot before filling remaining slots!
+    // Never reserve a `<city> local` interest slot inside a non-local core beat (blocks local sports/arcade filler).
     if (!isDedicatedOutsideSec && !isPodcastOnlySec) {
       const representedInterests = new Set(
         picked.map((p) => (p.interest_match_label || "").toLowerCase()).filter(Boolean)
@@ -1877,6 +1879,7 @@ Return ONLY valid JSON:
       for (const f of finalists) {
         const labelLow = (f.interest_match_label || "").toLowerCase();
         if (!labelLow || representedInterests.has(labelLow) || seenRepInterests.has(labelLow)) continue;
+        if (!isLocalSec && /\blocal\b/i.test(labelLow)) continue;
         seenRepInterests.add(labelLow);
         distinctInterestReps.push(f);
       }
@@ -1954,16 +1957,54 @@ Return ONLY valid JSON:
             return sortedOyb;
           })()
         : finalists;
+      const hasPersonalizedChecklist = (blueprint.profile.checklist_interests?.length || 0) > 0;
+      const sectionTopicTerms = Array.from(
+        new Set([
+          ...sec.title
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .filter((w) => w.length >= 4 && !STOPWORDS.has(w) && !["pulse", "brief", "desk", "daily", "news", "world", "local"].includes(w)),
+          ...(blueprint.profile.checklist_interests || [])
+            .filter((x) => !/\blocal\b/i.test(x))
+            .flatMap((x) => x.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOPWORDS.has(w))),
+          ...(blueprint.editorial.boost_entities || [])
+            .map((e) => e.toLowerCase().trim())
+            .filter((e) => e.length >= 3),
+          ...(blueprint.editorial.ecosystem_lenses || []).flatMap((l) =>
+            l.aspects
+              .filter((a) => a.enabled)
+              .flatMap((a) => a.keywords.map((k) => k.toLowerCase().trim()).filter((k) => k.length >= 3))
+          ),
+        ])
+      );
+      const cityLowerSet = new Set(
+        (blueprint.profile.cities || []).map((c) => c.name.split(",")[0].trim().toLowerCase()).filter(Boolean)
+      );
+      const topicalOnlyTerms = sectionTopicTerms.filter((t) => !cityLowerSet.has(t));
+
       for (const f of fillPool) {
         if (picked.length >= effectiveLimit) break;
-        if (
-          stage3UsedAi &&
-          !isDedicatedOutsideSec &&
-          !isPodcastOnlySec &&
-          (f.relevance_signal || 0) < 0.55 &&
-          (f.geo_bonus || 0) < 2.0
-        ) {
-          continue;
+        if (!isDedicatedOutsideSec && !isPodcastOnlySec) {
+          const rel = f.relevance_signal || 0;
+          const geo = f.geo_bonus || 0;
+          const hasNonLocalTag = Boolean(
+            (f.interest_match_label && !/\blocal\b/i.test(f.interest_match_label)) ||
+            (f.interest_tag && !/\blocal\b/i.test(f.interest_tag))
+          );
+          if (isLocalSec) {
+            if (geo < 2.0 && !f.geo_tag) continue;
+          } else if (hasPersonalizedChecklist) {
+            const hay = `${f.title} ${f.snippet}`.toLowerCase();
+            const hitsTopical =
+              topicalOnlyTerms.length === 0 ||
+              topicalOnlyTerms.some((t) => wordMatchesWithMorphology(hay, t));
+            // Never pad non-local sections with off-beat filler (e.g. Steelers/Arcade/SpaceX) just to hit quota,
+            // and never let city-name geo_bonus alone bypass topical relevance in non-local sections.
+            if (!hitsTopical && !hasNonLocalTag) continue;
+            if (stage3UsedAi && rel < 0.55 && !hasNonLocalTag) continue;
+          } else if (stage3UsedAi && rel < 0.55 && geo < 2.0) {
+            continue;
+          }
         }
         tryAdd(f);
       }
@@ -2824,10 +2865,18 @@ const DEMONYM_TO_STEM: Record<string, string[]> = {
   german: ["germany", "german", "berlin"],
 };
 
+const EXACT_WORD_SYNONYMS: Record<string, string[]> = {
+  semiconductor: ["semiconductor", "semiconductors", "chipmaker", "chipmakers", "chips", "foundry", "wafer", "wafers", "hbm", "dram"],
+  semiconductors: ["semiconductor", "semiconductors", "chipmaker", "chipmakers", "chips", "foundry", "wafer", "wafers", "hbm", "dram"],
+};
+
 function wordMatchesWithMorphology(hayLower: string, word: string): boolean {
   if (keywordMatchesBounded(hayLower, word)) return true;
   if (DEMONYM_TO_STEM[word]) {
     if (DEMONYM_TO_STEM[word].some((v) => keywordMatchesBounded(hayLower, v))) return true;
+  }
+  if (EXACT_WORD_SYNONYMS[word]) {
+    if (EXACT_WORD_SYNONYMS[word].some((v) => keywordMatchesBounded(hayLower, v))) return true;
   }
   // Safe morphological stems (e.g. robots <-> robotics, semiconductors <-> semiconductor/chips)
   if (word.length >= 5) {
@@ -2850,16 +2899,21 @@ function matchesInterestText(hayLower: string, interest: string): boolean {
     const cityBase = localCityMatch[1].split(",")[0].trim();
     return cityBase.length >= 3 && keywordMatchesBounded(hayLower, cityBase);
   }
+  // Split only on explicit disjunctive separators (/, &, comma, "and")
   const subTerms = clean
     .split(/[\/&,]|\band\b/i)
     .map((t) => t.trim())
     .filter((t) => t.length >= 3);
-  if (subTerms.some((t) => keywordMatchesBounded(hayLower, t))) return true;
+  if (subTerms.length > 1) {
+    return subTerms.some((t) => matchesInterestText(hayLower, t));
+  }
+  if (keywordMatchesBounded(hayLower, clean)) return true;
   const words = clean.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOPWORDS.has(w));
   if (words.length >= 2) {
-    const hitCount = words.filter((w) => wordMatchesWithMorphology(hayLower, w)).length;
-    if (hitCount >= Math.min(2, words.length)) return true;
-  } else if (words.length === 1) {
+    // STRICT conjunction: EVERY significant word must match (humanoid != general robotics; Korean semi requires Korea + semi)
+    return words.every((w) => wordMatchesWithMorphology(hayLower, w));
+  }
+  if (words.length === 1) {
     return wordMatchesWithMorphology(hayLower, words[0]);
   }
   return false;
@@ -4510,27 +4564,49 @@ Return ONLY valid JSON:
           .filter((s) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section)
           .map((s) => s.title);
 
-  // Step 3: Honest Coverage Receipt strictly from DELIVERED stories only (no domain-only false positives!)
+  // Single-source receipt & stale-card truth:
+  // 1) Guarantee every delivered story >72h carries visible freshness_window="120h" + developing_this_week=true.
+  // 2) Tag each delivered story with exact matched_interests from factual text ONLY (title + box_headline + rss_summary; NEVER AI commentary/why_selected).
+  // 3) Compute coverage_receipt.covered_interests / quiet_interests strictly by aggregating delivered story tags.
+  const coveredTagSet = new Set<string>();
+  for (const { sec, art, orig } of allSelectedArticles) {
+    if (art.published_at && ageHoursFromIso(art.published_at, nowMs) > 72) {
+      art.freshness_window = "120h";
+      art.developing_this_week = true;
+    }
+    const factualHay = `${art.title} ${art.box_headline} ${art.rss_summary}`.toLowerCase();
+    const matchedForStory: string[] = [];
+    for (const interest of interestsToAudit) {
+      const intLow = interest.trim().toLowerCase();
+      const isLocalInterest = /\blocal\b/i.test(intLow);
+      const cityShort = isLocalInterest ? intLow.replace(/\blocal\b/i, "").trim() : "";
+      let isHit = false;
+      if (isLocalInterest) {
+        if (sec.slug === "local_news" || sec.slug.startsWith("local_")) {
+          if (!cityShort) {
+            isHit = true;
+          } else {
+            const localHay = `${factualHay} ${orig?.geo_tag || ""}`.toLowerCase();
+            isHit = keywordMatchesBounded(localHay, cityShort);
+          }
+        } else if (cityShort && orig?.geo_tag && orig.geo_tag.toLowerCase().includes(cityShort)) {
+          isHit = true;
+        }
+      } else {
+        isHit = matchesInterestText(factualHay, interest);
+      }
+      if (isHit) {
+        matchedForStory.push(interest);
+        coveredTagSet.add(interest);
+      }
+    }
+    art.matched_interests = matchedForStory;
+  }
+
   const coveredInterests: string[] = [];
   const quietInterests: string[] = [];
   for (const interest of interestsToAudit) {
-    const intLow = interest.trim().toLowerCase();
-    const isLocalInterest = /\blocal\b/i.test(intLow);
-    const cityShort = isLocalInterest ? intLow.replace(/\blocal\b/i, "").trim() : "";
-    const hasMatch = allSelectedArticles.some(({ sec, art, orig }) => {
-      if (isLocalInterest) {
-        if (sec.slug === "local_news" || sec.slug.startsWith("local_")) {
-          if (!cityShort) return true;
-          const localHay = `${art.title} ${art.box_headline} ${art.rss_summary} ${orig?.geo_tag || ""}`.toLowerCase();
-          return keywordMatchesBounded(localHay, cityShort);
-        }
-        if (cityShort && orig?.geo_tag && orig.geo_tag.toLowerCase().includes(cityShort)) return true;
-      }
-      // Strictly judge from delivered story fields (title + box_headline + rss_summary + summary_paragraphs; NEVER why_selected)
-      const hay = `${art.title} ${art.box_headline} ${art.rss_summary} ${(art.summary_paragraphs || []).join(" ")}`.toLowerCase();
-      return matchesInterestText(hay, interest);
-    });
-    if (hasMatch) {
+    if (coveredTagSet.has(interest)) {
       coveredInterests.push(interest);
     } else {
       quietInterests.push(interest);

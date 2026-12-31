@@ -1619,9 +1619,18 @@ export const PersonalPaperBuilder: React.FC<PersonalPaperBuilderProps> = ({
 
               {/* Pre-AI Section Tailoring & Priority Controls (Item #12) */}
               <div style={{ marginBottom: 14 }}>
-                <strong style={{ fontSize: "0.84rem" }}>
-                  Tailor &amp; Prioritize Your Sections ({pendingBlueprint.sections.length}):
-                </strong>
+                {(() => {
+                  const hasOybPlanned = pendingBlueprint.sections.some(
+                    (s) => s.slug === "outside_bubble" || Boolean(s.is_outside_bubble_section)
+                  );
+                  const corePlanned = pendingBlueprint.sections.length - (hasOybPlanned ? 1 : 0);
+                  return (
+                    <strong style={{ fontSize: "0.84rem" }}>
+                      Tailor &amp; Prioritize Your Sections ({corePlanned} {corePlanned === 1 ? "beat" : "beats"}
+                      {hasOybPlanned ? " + Outside" : ""}):
+                    </strong>
+                  );
+                })()}
                 <p className="muted-meta" style={{ margin: "2px 0 8px", fontSize: "0.78rem" }}>
                   Move your highest-priority beats (current role, industry, stocks, local city) to the top, or remove sections you don&apos;t want today.
                 </p>

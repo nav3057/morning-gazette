@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   createDefaultBlueprint,
+  getEditionCounts,
   safeHttpUrl,
   type AudioStyle,
   type Blueprint,
@@ -355,18 +356,19 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
     }
   }, [screen]);
 
-  const totalEditionStories = useMemo(
-    () =>
-      (edition.sections || [])
-        .filter((s) => s.kind === "news")
-        .reduce((acc, s) => acc + (s.articles?.length || 0), 0),
-    [edition.sections]
-  );
+  const editionCounts = useMemo(() => getEditionCounts(edition), [edition]);
+  const totalEditionStories = editionCounts.totalStories;
   const estReadMinutes = Math.max(4, Math.round(totalEditionStories * 0.75));
   const newsSectionsList = useMemo(
-    () => (edition.sections || []).filter((s) => s.kind === "news"),
+    () => (edition.sections || []).filter((s) => s.kind === "news" && (s.articles?.length || 0) > 0),
     [edition.sections]
   );
+  const isStaleOver72h = (art: EditionArticle): boolean => {
+    if (art.developing_this_week || art.freshness_window === "120h") return true;
+    const pubMs = Date.parse(art.published_at || "");
+    const refMs = Date.parse(edition.compiled_at || edition.pool_generated_at || "") || Date.now();
+    return !Number.isNaN(pubMs) && (refMs - pubMs) > 72 * 3_600_000;
+  };
   const visitedNewsCount = useMemo(
     () => newsSectionsList.filter((s) => visitedSectionSlugs.includes(s.slug)).length,
     [newsSectionsList, visitedSectionSlugs]
@@ -1162,7 +1164,8 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     }}
                   >
                     <span className="badge badge-journal">
-                      For you: {newsSectionsList.length} {newsSectionsList.length === 1 ? "beat" : "beats"} · {totalEditionStories} {totalEditionStories === 1 ? "story" : "stories"}
+                      For you: {editionCounts.coreBeatSections} {editionCounts.coreBeatSections === 1 ? "beat" : "beats"}
+                      {editionCounts.hasOutsideBubble ? " + Outside" : ""} · {editionCounts.totalStories} {editionCounts.totalStories === 1 ? "story" : "stories"}
                     </span>
                     {edition.coverage_receipt && edition.coverage_receipt.quiet_interests.length > 0 && (
                       <span className="badge">
@@ -1972,8 +1975,8 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                             {art.is_outside_bubble && (
                               <span className="badge badge-bubble">OUTSIDE YOUR BUBBLE</span>
                             )}
-                            {(art.developing_this_week || art.freshness_window === "120h") && (
-                              <span className="badge">DEVELOPING THIS WEEK</span>
+                            {isStaleOver72h(art) && (
+                              <span className="badge">OLDER (&gt;72H) · DEVELOPING THIS WEEK</span>
                             )}
                             {art.content_type === "podcast_brief" && (
                               <span className="badge badge-podcast">PODCAST BRIEF</span>
@@ -2119,8 +2122,8 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                         {art.is_outside_bubble && (
                           <span className="badge badge-bubble">OUTSIDE YOUR BUBBLE</span>
                         )}
-                        {(art.developing_this_week || art.freshness_window === "120h") && (
-                          <span className="badge">DEVELOPING THIS WEEK</span>
+                        {isStaleOver72h(art) && (
+                          <span className="badge">OLDER (&gt;72H) · DEVELOPING THIS WEEK</span>
                         )}
                         {art.content_type === "podcast_brief" && (
                           <span className="badge badge-podcast">PODCAST BRIEF</span>
@@ -2213,8 +2216,8 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                     OUTSIDE YOUR BUBBLE · ADJACENT PERSPECTIVE
                   </span>
                 )}
-                {(currentArticle.developing_this_week || currentArticle.freshness_window === "120h") && (
-                  <span className="badge">DEVELOPING THIS WEEK</span>
+                {isStaleOver72h(currentArticle) && (
+                  <span className="badge">OLDER (&gt;72H) · DEVELOPING THIS WEEK</span>
                 )}
                 {currentArticle.content_type === "podcast_brief" && (
                   <span className="badge badge-podcast">PODCAST BRIEF</span>
@@ -2680,7 +2683,7 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
               <div className="desk-block">
                 <div className="badge-row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
                   <span className="kicker" style={{ margin: 0 }}>
-                    Topic Mix (Auto or More / Less)
+                    Topic Mix ({editionCounts.coreBeatSections} beats{editionCounts.hasOutsideBubble ? " + Outside" : ""} · {editionCounts.totalStories} stories)
                   </span>
                   <button
                     type="button"

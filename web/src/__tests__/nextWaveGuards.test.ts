@@ -17,7 +17,7 @@ import {
 } from "../onboarding/resumePdf";
 import { HOUSE_PROXY_SENTINEL } from "../engine/geminiClient";
 import { vi } from "vitest";
-import type { DailyPool } from "../schema/blueprint";
+import { getEditionCounts, type DailyPool } from "../schema/blueprint";
 
 const NOW_MS = Date.parse("2027-01-04T12:00:00Z");
 const H2 = new Date(NOW_MS - 2 * 3_600_000).toISOString();
@@ -571,5 +571,144 @@ describe("Next Wave Guards (Steps 2–5): Retrieval, Receipt, Extractor, Edition
       "I am a pediatric nurse in Minneapolis tracking FDA clearances. No local news."
     );
     expect(bpNoLocal.sections.some((s) => s.slug === "local_news")).toBe(false);
+  });
+
+  it("Receipt Truth & Filler Guard: humanoid != general robotics, Korean semi exact, off-beat filler blocked, >72h labelled, single-source counts", async () => {
+    const nowMs = Date.parse("2026-12-31T12:00:00Z");
+    const freshIso = "2026-12-31T08:00:00Z";
+    const stale90hIso = "2026-12-27T18:00:00Z"; // 90h old (>72h, <=120h)
+
+    const { blueprint: rawBp } = inferBlueprintFromText(
+      "PhD student in Pittsburgh tracking humanoid robots and Korean semiconductors."
+    );
+    const bp = {
+      ...rawBp,
+      profile: {
+        ...rawBp.profile,
+        checklist_interests: ["humanoid robots", "Korean semiconductors"],
+      },
+      sections: [
+        {
+          slug: "robotics_semi",
+          title: "Robotics & Semiconductors",
+          source_domains: ["ai_tech", "semiconductors_eda"],
+          stories: 6,
+          include_podcasts: false,
+          outside_bubble_slot: false,
+          expires_at: null,
+        },
+        {
+          slug: "outside_bubble",
+          title: "Outside Your Bubble",
+          source_domains: ["climate_earth"],
+          stories: 1,
+          include_podcasts: false,
+          outside_bubble_slot: true as const,
+          is_outside_bubble_section: true,
+          expires_at: null,
+        },
+      ],
+    };
+
+    const pool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-31",
+      generated_at: freshIso,
+      domains: {},
+      items: [
+        // General industrial robotics (NO "humanoid") -> must NOT cover "humanoid robots"
+        {
+          id: "gen-robot-1",
+          title: "Industrial robotic arms accelerate factory welding lines",
+          url: "https://example.com/2026/12/31/industrial-robotic-arms",
+          source: "IEEE Spectrum",
+          domain: "ai_tech",
+          topic_key: "ai_tech",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Factory automation arms improve automotive assembly throughput.",
+        },
+        // Generic US semiconductor (NO "Korea/Korean/Samsung/SK Hynix") -> must NOT cover "Korean semiconductors"
+        {
+          id: "us-semi-1",
+          title: "Arizona semiconductor fab expands logic wafer capacity",
+          url: "https://example.com/2026/12/31/arizona-semiconductor-fab",
+          source: "SemiAnalysis",
+          domain: "semiconductors_eda",
+          topic_key: "semiconductors_eda",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: stale90hIso, // >72h -> MUST carry visible 120h + developing_this_week label
+          snippet: "Logic wafer production scales in Phoenix across advanced nodes.",
+        },
+        // Off-beat Steelers / Arcade / SpaceX filler in same domain -> MUST be rejected by filler threshold
+        {
+          id: "filler-steelers",
+          title: "Pittsburgh Steelers unveil retro arcade lounge at stadium",
+          url: "https://example.com/2026/12/31/steelers-arcade",
+          source: "Local Blog",
+          domain: "ai_tech",
+          topic_key: "ai_tech",
+          tier: "tier_2_trade",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Fans play classic pinball and arcade games before kickoff.",
+        },
+        {
+          id: "filler-spacex",
+          title: "SpaceX Starlink launches weekend satellite batch",
+          url: "https://example.com/2026/12/31/spacex-batch",
+          source: "Space Blog",
+          domain: "ai_tech",
+          topic_key: "ai_tech",
+          tier: "tier_2_trade",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Routine orbital deployment adds broadband satellites.",
+        },
+        // Outside Your Bubble story
+        {
+          id: "oyb-climate",
+          title: "North Sea offshore wind grid links Norway and UK",
+          url: "https://example.com/2026/12/31/north-sea-wind",
+          source: "Financial Times",
+          domain: "climate_earth",
+          topic_key: "climate_earth",
+          tier: "tier_1_primary",
+          full_text_allowed: true,
+          content_type: "article",
+          published_at: freshIso,
+          snippet: "Interconnector cable balances renewable power across northern Europe.",
+        },
+      ],
+      podcasts: [],
+      stats: { feed_count: 5, ok_feeds: 5, failed_feeds: 0, item_count: 5, podcast_count: 0, domain_count: 3 },
+    };
+
+    const ed = await compileEditionFromPool(pool, bp, { nowMs, fetchWeather: false });
+    // 1. Exact interest tags: neither "humanoid robots" nor "Korean semiconductors" is covered!
+    expect(ed.coverage_receipt?.covered_interests).not.toContain("humanoid robots");
+    expect(ed.coverage_receipt?.covered_interests).not.toContain("Korean semiconductors");
+    expect(ed.coverage_receipt?.quiet_interests).toContain("humanoid robots");
+    expect(ed.coverage_receipt?.quiet_interests).toContain("Korean semiconductors");
+    // 2. Off-beat Steelers/Arcade/SpaceX filler NOT padded into Robotics & Semiconductors
+    const coreArts = ed.sections.filter((s) => s.slug === "robotics_semi").flatMap((s) => s.articles);
+    expect(coreArts.some((a) => /steelers|arcade|spacex/i.test(a.title))).toBe(false);
+    // 3. Stale >72h story carries visible 120h + developing_this_week label
+    const staleArt = coreArts.find((a) => /arizona semiconductor/i.test(a.title));
+    if (staleArt) {
+      expect(staleArt.freshness_window).toBe("120h");
+      expect(staleArt.developing_this_week).toBe(true);
+    }
+    // 4. Single-source getEditionCounts matches exact delivered totals
+    const counts = getEditionCounts(ed);
+    const actualStories = ed.sections.reduce((acc, s) => acc + s.articles.length, 0);
+    expect(counts.totalStories).toBe(actualStories);
+    expect(counts.coreBeatSections + (counts.hasOutsideBubble ? 1 : 0)).toBe(ed.sections.length);
   });
 });

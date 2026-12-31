@@ -318,6 +318,8 @@ export interface EditionArticle {
   developing_this_week?: boolean;
   podcast_brief: PodcastBrief | null;
   is_peer_reviewed_journal?: boolean;
+  /** Exact reader checklist interests satisfied by this delivered story's factual text. */
+  matched_interests?: string[];
 }
 
 export interface PodcastPulseControversy {
@@ -481,6 +483,43 @@ export interface Edition {
   quotes_fetched_at?: string;
   requested_language_notice?: string;
   major_world_events?: MajorWorldEvent[];
+}
+
+export interface EditionCounts {
+  coreBeatSections: number;
+  hasOutsideBubble: boolean;
+  totalNewsSections: number;
+  coreStories: number;
+  outsideStories: number;
+  totalStories: number;
+}
+
+/** Single-source edition count computation shared across Front Page, Hub, Desk, and Harness. */
+export function getEditionCounts(edition: Pick<Edition, "sections">): EditionCounts {
+  const newsSecs = (edition.sections || []).filter((s) => s.kind === "news" && (s.articles?.length || 0) > 0);
+  let coreBeatSections = 0;
+  let hasOutsideBubble = false;
+  let coreStories = 0;
+  let outsideStories = 0;
+  for (const s of newsSecs) {
+    const isOyb = s.slug === "outside_bubble" || Boolean(s.is_outside_bubble_section);
+    const n = s.articles?.length || 0;
+    if (isOyb) {
+      hasOutsideBubble = true;
+      outsideStories += n;
+    } else {
+      coreBeatSections += 1;
+      coreStories += n;
+    }
+  }
+  return {
+    coreBeatSections,
+    hasOutsideBubble,
+    totalNewsSections: coreBeatSections + (hasOutsideBubble ? 1 : 0),
+    coreStories,
+    outsideStories,
+    totalStories: coreStories + outsideStories,
+  };
 }
 
 export interface ReadHistoryEntry {

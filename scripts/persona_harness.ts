@@ -20,7 +20,7 @@ import { HOUSE_PROXY_SENTINEL } from "../web/src/engine/geminiClient";
 import { compileEditionFromPool } from "../web/src/engine/pipeline";
 import { areNearDuplicateEvents } from "../web/src/engine/ranker/v0Ranker";
 import { buildBlueprintFromResumeOrBio, finalizeBlueprint } from "../web/src/onboarding/resumePdf";
-import type { DailyPool, Edition } from "../web/src/schema/blueprint";
+import { getEditionCounts, type DailyPool, type Edition } from "../web/src/schema/blueprint";
 
 interface HarnessPersona {
   id: string;
@@ -288,12 +288,19 @@ function evaluateHardGates(
   gates.push({ gate: "G3_exclusions_held", pass: leaks === 0, detail: `leaks=${leaks}` });
 
   // G4: Receipt honest (every covered interest actually appears in delivered stories or matching local section)
+  // G4: Receipt honesty — single-source delivered story matched_interests == covered_interests (0 false-covered)
   const falseCovered: string[] = [];
+  const deliveredMatchedSet = new Set<string>(
+    allArts.flatMap(({ art }) => art.matched_interests || [])
+  );
   for (const cov of ed.coverage_receipt?.covered_interests || []) {
+    if (!deliveredMatchedSet.has(cov)) {
+      falseCovered.push(cov);
+      continue;
+    }
     const covLow = cov.trim().toLowerCase();
     const isLocal = /\blocal\b/i.test(covLow);
     const cityShort = covLow.replace(/\blocal\b/i, "").trim();
-    const words = covLow.split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
     const stemOf = (w: string): string => {
       if (w === "korean") return "korea";
       if (w === "japanese") return "japan";
@@ -305,15 +312,26 @@ function evaluateHardGates(
       if (w.length >= 5) return w.replace(/(?:ics|ic|ies|es|s)$/i, "");
       return w;
     };
+    const wordHit = (hay: string, w: string): boolean => {
+      if (w === "semiconductor" || w === "semiconductors") {
+        return /\b(?:semiconductor|semiconductors|chipmaker|chipmakers|chips|foundry|wafer|wafers|hbm|dram)\b/i.test(hay);
+      }
+      const s = stemOf(w);
+      return new RegExp(`\\b${s}[a-z]{0,4}\\b`, "i").test(hay);
+    };
+    const subTerms = covLow
+      .split(/[\/&,]|\band\b/i)
+      .map((t) => t.trim())
+      .filter((t) => t.length >= 3);
     const matched = allArts.some(({ sec, art }) => {
-      const hay = `${art.title} ${art.box_headline} ${art.rss_summary} ${(art.summary_paragraphs || []).join(" ")}`.toLowerCase();
+      const hay = `${art.title} ${art.box_headline} ${art.rss_summary}`.toLowerCase();
       if (isLocal && (sec.slug === "local_news" || sec.slug.startsWith("local_"))) {
         return !cityShort || hay.includes(cityShort) || (sec.local_cities || []).some((c) => c.toLowerCase().includes(cityShort));
       }
       if (hay.includes(covLow)) return true;
-      return words.some((w) => {
-        const s = stemOf(w);
-        return new RegExp(`\\b${s}[a-z]{0,4}\\b`, "i").test(hay);
+      return subTerms.some((term) => {
+        const words = term.split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+        return words.length > 0 && words.every((w) => wordHit(hay, w));
       });
     });
     if (!matched) falseCovered.push(cov);
@@ -377,13 +395,19 @@ function evaluateHardGates(
     detail: localSec ? `local_cities=[${(localSec.local_cities || []).join(", ")}]` : "no_local_section",
   });
 
-  // G8: Section/story count integrity
+  // G8: Section/story count integrity (single-source getEditionCounts parity)
+  const counts = getEditionCounts(ed);
   const deliveredSum = ed.sections.reduce((acc, s) => acc + s.articles.length, 0);
-  const g8Pass = ed.sections.length > 0 && deliveredSum === allArts.length && ed.sections.every((s) => s.articles.length > 0);
+  const g8Pass =
+    ed.sections.length > 0 &&
+    deliveredSum === allArts.length &&
+    counts.totalStories === deliveredSum &&
+    counts.totalNewsSections === ed.sections.filter((s) => s.kind === "news").length &&
+    ed.sections.every((s) => s.articles.length > 0);
   gates.push({
     gate: "G8_sections_counts",
     pass: g8Pass,
-    detail: `sections=${ed.sections.length} delivered=${deliveredSum}`,
+    detail: `beats=${counts.coreBeatSections}${counts.hasOutsideBubble ? "+OYB" : ""} delivered=${counts.totalStories}`,
   });
 
   // G9: Receipt false-quiet = 0 (no quiet interest may clearly appear in delivered stories)
