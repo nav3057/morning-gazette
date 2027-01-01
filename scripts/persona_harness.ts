@@ -295,13 +295,18 @@ function evaluateHardGates(
     allArts.flatMap(({ art }) => art.matched_interests || [])
   );
   for (const cov of ed.coverage_receipt?.covered_interests || []) {
-    if (!deliveredMatchedSet.has(cov)) {
-      falseCovered.push(cov);
-      continue;
-    }
     const covLow = cov.trim().toLowerCase();
     const isLocal = /\blocal\b/i.test(covLow);
     const cityShort = covLow.replace(/\blocal\b/i, "").trim();
+    const wfpMatched = (ed.major_world_events || []).some((wfp) => {
+      const hay = `${wfp.title} ${wfp.source || ""}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (isLocal) return Boolean(cityShort && hay.includes(normCityStr(cityShort)));
+      return hay.includes(normCityStr(covLow));
+    });
+    if (!deliveredMatchedSet.has(cov) && !wfpMatched) {
+      falseCovered.push(cov);
+      continue;
+    }
     const stemOf = (w: string): string => {
       if (w === "korean") return "korea";
       if (w === "japanese") return "japan";
@@ -332,7 +337,11 @@ function evaluateHardGates(
         canadian: /\b(?:canada|canadian|ottawa|montr[eé]al|quebec|ontario)\b/i,
         rtd: /\b(?:rtd|regional\s+transportation\s+district)\b/i,
         rail: /\b(?:rail|light\s+rail|commuter\s+rail|a\s+line|b\s+line|e\s+line|w\s+line|train|trains|free\s+fares|fares)\b/i,
-        politics: /\b(?:politics|political|policy|veto|vetoes|legislation|lawmakers|governor|senate|congress|parliament)\b/i,
+        transit: /\b(?:transit|public\s+transit|rail|light\s+rail|commuter\s+rail|bus|buses|a\s+line|b\s+line|e\s+line|w\s+line|train|trains|subway|metro|streetcar|free\s+fares|fares|ridership|riders|commuters)\b/i,
+        politics: /\b(?:politics|political|policy|veto|vetoes|legislation|bill|bills|bipartisan|lawmakers|governor|senate|congress|congressional|parliament)\b/i,
+        southwest: /\b(?:southwest|southwestern|colorado|new\s+mexico|arizona|utah|nevada|colorado\s+river|rio\s+grande|four\s+corners)\b/i,
+        midwest: /\b(?:midwest|midwestern|iowa|kansas|missouri|nebraska|minnesota|illinois|indiana|ohio|wisconsin|michigan)\b/i,
+        northwest: /\b(?:northwest|pacific\s+northwest|washington|oregon|seattle|portland)\b/i,
         nz: /\b(?:nz|new\s+zealand|aotearoa)\b/i,
         uk: /\b(?:uk|united\s+kingdom|britain|british)\b/i,
         us: /\b(?:us|u\.s\.|united\s+states|america|american)\b/i,
@@ -352,24 +361,26 @@ function evaluateHardGates(
       .split(/[\/&,]|\band\b/i)
       .map((t) => t.trim())
       .filter((t) => t.length >= 3);
-    const matched = allArts.some(({ sec, art }) => {
-      const hay = `${art.title} ${art.box_headline} ${art.rss_summary} ${(art.summary_paragraphs || []).join(" ")} ${art.source || ""}`
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
-      if (isLocal && (sec.slug === "local_news" || sec.slug.startsWith("local_"))) {
-        return !cityShort || hay.includes(normCityStr(cityShort)) || (sec.local_cities || []).some((c) => normCityStr(c).includes(normCityStr(cityShort)));
-      }
-      if (hay.includes(normCityStr(covLow))) return true;
-      return subTerms.some((term) => {
-        const rawWords = normCityStr(term).split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
-        const words =
-          rawWords.length >= 3
-            ? rawWords.filter((w) => w !== "policy" && w !== "prices")
-            : rawWords;
-        return words.length > 0 && words.every((w) => wordHit(hay, w));
+    const matched =
+      wfpMatched ||
+      allArts.some(({ sec, art }) => {
+        const hay = `${art.title} ${art.box_headline} ${art.rss_summary} ${(art.summary_paragraphs || []).join(" ")} ${art.source || ""}`
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+        if (isLocal && (sec.slug === "local_news" || sec.slug.startsWith("local_"))) {
+          return !cityShort || hay.includes(normCityStr(cityShort)) || (sec.local_cities || []).some((c) => normCityStr(c).includes(normCityStr(cityShort)));
+        }
+        if (hay.includes(normCityStr(covLow))) return true;
+        return subTerms.some((term) => {
+          const rawWords = normCityStr(term).split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+          const words =
+            rawWords.length >= 3
+              ? rawWords.filter((w) => w !== "policy" && w !== "prices")
+              : rawWords;
+          return words.length > 0 && words.every((w) => wordHit(hay, w));
+        });
       });
-    });
     if (!matched) falseCovered.push(cov);
   }
   gates.push({

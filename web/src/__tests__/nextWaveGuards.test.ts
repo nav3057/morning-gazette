@@ -1365,5 +1365,32 @@ describe("Next Wave Guards (Steps 2–5): Retrieval, Receipt, Extractor, Edition
     expect(wellLocal).toBeDefined();
     expect(wellLocal!.articles.map((a) => a.title).join(" | ")).not.toMatch(/Auckland|Christchurch/i);
     expect(wellLocal!.articles.every((a) => /^City dispatch/i.test(a.why_selected))).toBe(true);
+
+    // 4. Live 2bd8580 regression: Jordan RTD transit + Southwest water politics covered via local/front stories (no false-quiet)
+    const jLiveBp = inferBlueprintFromText(
+      "Urban transit planner in Denver, CO tracking Denver RTD transit, Southwest water politics, and skiing."
+    ).blueprint;
+    jLiveBp.profile.checklist_interests = ["Denver RTD transit", "RTD transit", "Southwest water politics", "skiing"];
+    const jLivePool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-31",
+      generated_at: freshIso,
+      domains: {},
+      items: [
+        { id: "jl1", title: "RTD offers free fares on A Line and buses for New Year's Eve", url: "https://cpr.org/rtd-nye", source: "CPR News", domain: "local_news", topic_key: "local_denver_cpr", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "RTD A Line and bus riders get free fares overnight.", geo_tag: "Denver, CO" },
+        { id: "jl2", title: "Trump vetoes bipartisan bill to help provide clean drinking water to southeastern Colorado, again", url: "https://cpr.org/co-water-veto", source: "CPR News", domain: "local_news", topic_key: "local_denver_cpr", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Lawmakers criticize veto of southeastern Colorado drinking water conduit.", geo_tag: "Denver, CO" },
+        { id: "jl3", title: "Trump again vetoes Arkansas Valley Conduit refinancing, rejecting $500M aid package for key water project", url: "https://coloradosun.com/avc-veto", source: "Colorado Sun", domain: "local_news", topic_key: "local_denver_sun", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Key water project refinancing rejected for Colorado communities.", geo_tag: "Denver, CO" },
+      ],
+      podcasts: [],
+      stats: { feed_count: 1, ok_feeds: 1, failed_feeds: 0, item_count: 3, podcast_count: 0, domain_count: 1 },
+    };
+    const jLiveEd = await compileEditionFromPool(jLivePool, jLiveBp, { nowMs, fetchWeather: false, retrievalMode: "off" });
+    expect(jLiveEd.coverage_receipt?.covered_interests).toEqual(
+      expect.arrayContaining(["Denver RTD transit", "RTD transit", "Southwest water politics"])
+    );
+    expect(jLiveEd.coverage_receipt?.quiet_interests).not.toContain("Denver RTD transit");
+    expect(jLiveEd.coverage_receipt?.quiet_interests).not.toContain("RTD transit");
+    expect(jLiveEd.coverage_receipt?.quiet_interests).not.toContain("Southwest water politics");
+    expect(jLiveEd.coverage_receipt?.quiet_interests).toContain("skiing");
   });
 });

@@ -2936,6 +2936,9 @@ const DEMONYM_TO_STEM: Record<string, string[]> = {
   uk: ["uk", "united kingdom", "britain", "british"],
   us: ["us", "u.s.", "united states", "america", "american"],
   eu: ["eu", "european union", "european"],
+  southwest: ["southwest", "southwestern", "colorado", "new mexico", "arizona", "utah", "nevada", "colorado river", "rio grande", "four corners"],
+  midwest: ["midwest", "midwestern", "iowa", "kansas", "missouri", "nebraska", "minnesota", "illinois", "indiana", "ohio", "wisconsin", "michigan"],
+  northwest: ["northwest", "pacific northwest", "washington", "oregon", "seattle", "portland"],
 };
 
 const EXACT_WORD_SYNONYMS: Record<string, string[]> = {
@@ -2950,7 +2953,8 @@ const EXACT_WORD_SYNONYMS: Record<string, string[]> = {
   healthcare: ["healthcare", "health care", "health policy", "health system", "medicare"],
   rtd: ["rtd", "regional transportation district"],
   rail: ["rail", "light rail", "commuter rail", "a line", "b line", "e line", "w line", "train", "trains", "free fares", "fares"],
-  politics: ["politics", "political", "policy", "veto", "vetoes", "legislation", "lawmakers", "governor", "senate", "congress", "parliament"],
+  transit: ["transit", "public transit", "rail", "light rail", "commuter rail", "bus", "buses", "a line", "b line", "e line", "w line", "train", "trains", "subway", "metro", "streetcar", "free fares", "fares", "ridership", "riders", "commuters"],
+  politics: ["politics", "political", "policy", "veto", "vetoes", "legislation", "bill", "bills", "bipartisan", "lawmakers", "governor", "senate", "congress", "congressional", "parliament"],
   fda: ["fda", "food and drug administration", "510(k)"],
   mayo: ["mayo", "mayo clinic"],
   precision: ["precision"],
@@ -4848,18 +4852,34 @@ Return ONLY valid JSON:
           .filter((s) => s.slug !== "outside_bubble" && !s.is_outside_bubble_section)
           .map((s) => s.title);
 
+  // Compute Front Page Major World Events BEFORE receipt accounting so EVERY delivered story ID
+  // (section articles + Front Page major_world_events) is audited in one unified pass.
+  const primaryCityGeo = activeCitiesForGeo.find((c) => c.role === "current") || activeCitiesForGeo[0];
+  const majorWorldEvents = detectMajorWorldEvents(
+    effectivePoolItems,
+    nowMs,
+    blueprint.editorial.mute_entities || [],
+    {
+      primaryCountryCode: primaryCityGeo?.country_code || primaryCityGeo?.name.split(",")[1]?.trim(),
+      rootsCountry: blueprint.profile.roots_country,
+    },
+    [...(blueprint.editorial.mute_sources || []), ...(tasteProfile.muted_sources || [])],
+    extraAntiRegexes
+  );
+
   // Single-source receipt & stale-card truth from final delivered story IDs ONLY:
   // 1) Guarantee every delivered story >72h carries visible freshness_window="120h" + developing_this_week=true.
-  // 2) Tag each delivered story with exact matched_interests from factual source fields ONLY (title + box_headline + rss_summary + source; NEVER AI commentary/summary_paragraphs/why_selected).
-  // 3) Compute coverage_receipt.covered_interests / quiet_interests strictly by aggregating final delivered story IDs.
+  // 2) Tag each delivered story with exact matched_interests from factual source fields ONLY (title + box_headline + rss_summary + source + verified direct-city geo_tag; NEVER AI commentary/summary_paragraphs/why_selected, NEVER statewide/national geo_tag).
+  // 3) Compute coverage_receipt.covered_interests / quiet_interests strictly by aggregating final delivered story IDs (sections + Front Page major_world_events).
   const coveredTagSet = new Set<string>();
   for (const { sec, art, orig } of allSelectedArticles) {
     if (art.published_at && ageHoursFromIso(art.published_at, nowMs) > 72) {
       art.freshness_window = "120h";
       art.developing_this_week = true;
     }
+    const isDirectCity = Boolean(orig?.geo_match_label && /^City dispatch/i.test(orig.geo_match_label));
     const factualHay = stripDiacriticsLower(
-      `${art.title} ${art.box_headline} ${art.rss_summary} ${art.source || ""}`
+      `${art.title} ${art.box_headline} ${art.rss_summary} ${art.source || ""}${isDirectCity && orig?.geo_tag ? ` ${orig.geo_tag}` : ""}`
     );
     const matchedForStory: string[] = [];
     for (const interest of interestsToAudit) {
@@ -4872,10 +4892,8 @@ Return ONLY valid JSON:
           if (!cityShort) {
             isHit = true;
           } else {
-            // Require city name in factual text (or direct city dispatch, never purely statewide feed geo_tag alone)
-            const isDirectCity = Boolean(orig?.geo_match_label && /^City dispatch/i.test(orig.geo_match_label));
-            const localHay = isDirectCity ? `${factualHay} ${stripDiacriticsLower(orig?.geo_tag || "")}` : factualHay;
-            isHit = keywordMatchesBounded(localHay, cityShort);
+            // Require city name in factual text (or verified direct-city dispatch, never purely statewide feed geo_tag alone)
+            isHit = keywordMatchesBounded(factualHay, cityShort);
           }
         } else if (cityShort && keywordMatchesBounded(factualHay, cityShort)) {
           isHit = true;
@@ -4889,6 +4907,20 @@ Return ONLY valid JSON:
       }
     }
     art.matched_interests = matchedForStory;
+  }
+  for (const wfp of majorWorldEvents) {
+    const wfpHay = stripDiacriticsLower(`${wfp.title} ${wfp.source || ""}`);
+    for (const interest of interestsToAudit) {
+      const intNorm = stripDiacriticsLower(interest).trim();
+      if (/\blocal\b/i.test(intNorm)) {
+        const cityShort = intNorm.replace(/\blocal\b/i, "").trim();
+        if (cityShort && keywordMatchesBounded(wfpHay, cityShort)) {
+          coveredTagSet.add(interest);
+        }
+      } else if (matchesInterestText(wfpHay, interest)) {
+        coveredTagSet.add(interest);
+      }
+    }
   }
 
   const coveredInterests: string[] = [];
@@ -5147,19 +5179,6 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
     reqLang && !/^english$/i.test(reqLang)
       ? `Coming soon in ${reqLang}! Version 1 of The Morning Gazette is edited in English.`
       : undefined;
-
-  const primaryCityGeo = activeCitiesForGeo.find((c) => c.role === "current") || activeCitiesForGeo[0];
-  const majorWorldEvents = detectMajorWorldEvents(
-    effectivePoolItems,
-    nowMs,
-    blueprint.editorial.mute_entities || [],
-    {
-      primaryCountryCode: primaryCityGeo?.country_code || primaryCityGeo?.name.split(",")[1]?.trim(),
-      rootsCountry: blueprint.profile.roots_country,
-    },
-    [...(blueprint.editorial.mute_sources || []), ...(tasteProfile.muted_sources || [])],
-    extraAntiRegexes
-  );
 
   // Enforce unique, valid [[slug:index]] citations across Front Page editorial & section editorials
   const validDeliveredRefSet = new Set(
