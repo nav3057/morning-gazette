@@ -1,0 +1,221 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "p1_semiconductor_india",
+  "name": "Semiconductor + India Corridor",
+  "description": "Official, trade, university, public newsletter, and local feeds for semiconductor manufacturing (etch/lithography/packaging/fabs) and the San Jose <-> India (Bengaluru/Gujarat/UP/Gorakhpur) corridor.",
+  "beats": [
+    {
+      "beat_id": "semi_front_end",
+      "label": "Lithography, Etch & Front-End Process",
+      "domain": "semiconductors",
+      "keywords": ["euv", "high-na", "lithography", "etch", "deposition", "ald", "cvd", "wafer fab", "gaa", "gate-all-around", "2nm", "3nm", "backside power", "advanced packaging", "cowos", "hbm", "hybrid bonding"]
+    },
+    {
+      "beat_id": "india_semiconductor_corridor",
+      "label": "India Semiconductor Mission & Fabs",
+      "domain": "semiconductors",
+      "keywords": ["india semiconductor", "ism", "dholera", "sanand", "morigaon", "assam", "tata electronics", "micron india", "kaynes", "hcl foxconn", "cg power", "meity", "osat", "atmp", "semicon india"]
+    },
+    {
+      "beat_id": "san_jose_local",
+      "label": "San Jose & Silicon Valley Local",
+      "domain": "local_news",
+      "keywords": ["san jose", "santa clara", "silicon valley", "vta", "sjc", "south bay", "milpitas", "sunnyvale"]
+    },
+    {
+      "beat_id": "up_gorakhpur_roots",
+      "label": "Uttar Pradesh & Gorakhpur Local/Infra",
+      "domain": "local_news",
+      "keywords": ["gorakhpur", "uttar pradesh", "lucknow", "noida", "jewar", "purvanchal", "aiims gorakhpur", "iit kanpur"]
+    }
+  ],
+  "entities": [
+    { "id": "asml", "canonical": "ASML", "aliases": ["asml holding", "asml lithography", "high-na euv", "twinscan"], "domain": "semiconductors", "anti_terms": [] },
+    { "id": "tsmc", "canonical": "TSMC", "aliases": ["taiwan semiconductor", "tsm", "tsmc arizona", "tsmc kumamoto", "n2 node", "cowos"], "domain": "semiconductors", "anti_terms": [] },
+    { "id": "applied_materials", "canonical": "Applied Materials", "aliases": ["amat", "applied materials inc"], "domain": "semiconductors", "anti_terms": [] },
+    { "id": "lam_research", "canonical": "Lam Research", "aliases": ["lrcx", "lam research corp"], "domain": "semiconductors", "anti_terms": ["lamb", "lambeau"] },
+    { "id": "kla", "canonical": "KLA", "aliases": ["kla corp", "kla corporation", "klac", "kla-tencor"], "domain": "semiconductors", "anti_terms": [] },
+    { "id": "tokyo_electron", "canonical": "Tokyo Electron", "aliases": ["tel semiconductor", "tokyo electron ltd"], "domain": "semiconductors", "anti_terms": ["telephone", "telco"] },
+    { "id": "tata_electronics", "canonical": "Tata Electronics", "aliases": ["tata semiconductor", "tata dholera", "tata jagiroad", "tata osat"], "domain": "semiconductors", "anti_terms": [] },
+    { "id": "micron", "canonical": "Micron Technology", "aliases": ["micron", "micron sanand", "micron hbm", "micron gujarat"], "domain": "semiconductors", "anti_terms": ["micrometer", "micron filter"] },
+    { "id": "ism_india", "canonical": "India Semiconductor Mission", "aliases": ["semicon india", "meity semiconductor", "dholera fab", "sanand atmp"], "domain": "semiconductors", "anti_terms": [] },
+    { "id": "nvidia", "canonical": "Nvidia", "aliases": ["nvda", "blackwell", "rubin gpu", "cuda"], "domain": "semiconductors", "anti_terms": [] },
+    { "id": "intel_foundry", "canonical": "Intel Foundry", "aliases": ["intel 18a", "intel 14a", "intel foundry services", "intc"], "domain": "semiconductors", "anti_terms": ["military intelligence", "intel report"] },
+    { "id": "samsung_foundry", "canonical": "Samsung Foundry", "aliases": ["samsung semiconductor", "samsung taylor", "samsung hbm", "sf2"], "domain": "semiconductors", "anti_terms": ["galaxy phone review", "samsung tv deal"] }
+  ],
+  "exclusions": [
+    "cryptocurrency price prediction",
+    "celebrity gossip",
+    "best laptop deals",
+    "smartphone unboxing"
+  ],
+  "sources": [
+    {
+      "key": "p1_local_sanjose_spotlight",
+      "source": "San Jose Spotlight",
+      "url": "https://sanjosespotlight.com/feed/",
+      "tier_bucket": "tier_1_local_outlet",
+      "tier": "tier_1_primary",
+      "domain": "local_news",
+      "geo_tag": "San Jose, CA",
+      "metro_key": "san jose",
+      "beat_ids": ["san_jose_local"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p1_local_kqed_bayarea",
+      "source": "KQED News",
+      "url": "https://www.kqed.org/news/feed",
+      "tier_bucket": "tier_1_local_outlet",
+      "tier": "tier_1_primary",
+      "domain": "local_news",
+      "geo_tag": "San Jose, CA",
+      "metro_key": "san jose",
+      "beat_ids": ["san_jose_local"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p1_local_ht_up",
+      "source": "Hindustan Times India",
+      "url": "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
+      "tier_bucket": "tier_1_local_outlet",
+      "tier": "tier_1_primary",
+      "domain": "local_news",
+      "geo_tag": "Gorakhpur, IN",
+      "metro_key": "gorakhpur",
+      "beat_ids": ["up_gorakhpur_roots", "india_semiconductor_corridor"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p1_niche_semiengineering",
+      "source": "Semiconductor Engineering",
+      "url": "https://semiengineering.com/feed/",
+      "tier_bucket": "tier_2_official_niche",
+      "tier": "tier_2_trade",
+      "domain": "semiconductors",
+      "geo_tag": "",
+      "metro_key": "",
+      "beat_ids": ["semi_front_end", "india_semiconductor_corridor"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p1_niche_eetimes",
+      "source": "EE Times",
+      "url": "https://www.eetimes.com/feed/",
+      "tier_bucket": "tier_2_official_niche",
+      "tier": "tier_2_trade",
+      "domain": "semiconductors",
+      "geo_tag": "",
+      "metro_key": "",
+      "beat_ids": ["semi_front_end", "india_semiconductor_corridor"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p1_niche_ieee_spectrum",
+      "source": "IEEE Spectrum",
+      "url": "https://spectrum.ieee.org/feeds/topic/semiconductors.rss",
+      "tier_bucket": "tier_2_official_niche",
+      "tier": "tier_1_primary",
+      "domain": "semiconductors",
+      "geo_tag": "",
+      "metro_key": "",
+      "beat_ids": ["semi_front_end"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p1_niche_mit_news_chips",
+      "source": "MIT News",
+      "url": "https://news.mit.edu/topic/mitsemiconductors-rss.xml",
+      "tier_bucket": "tier_2_official_niche",
+      "tier": "tier_1_primary",
+      "domain": "semiconductors",
+      "geo_tag": "",
+      "metro_key": "",
+      "beat_ids": ["semi_front_end"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p1_niche_livemint_tech",
+      "source": "Mint Technology",
+      "url": "https://www.livemint.com/rss/technology",
+      "tier_bucket": "tier_2_official_niche",
+      "tier": "tier_1_primary",
+      "domain": "semiconductors",
+      "geo_tag": "India",
+      "metro_key": "india",
+      "beat_ids": ["india_semiconductor_corridor"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p1_newsletter_semiwiki",
+      "source": "SemiWiki",
+      "url": "https://semiwiki.com/feed/",
+      "tier_bucket": "tier_3_public_newsletter",
+      "tier": "tier_2_trade",
+      "domain": "semiconductors",
+      "geo_tag": "",
+      "metro_key": "",
+      "beat_ids": ["semi_front_end"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p1_newsletter_asianometry",
+      "source": "Asianometry",
+      "url": "https://www.asianometry.com/feed",
+      "tier_bucket": "tier_3_public_newsletter",
+      "tier": "tier_2_trade",
+      "domain": "semiconductors",
+      "geo_tag": "",
+      "metro_key": "",
+      "beat_ids": ["semi_front_end", "india_semiconductor_corridor"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p1_newsletter_chipstrat",
+      "source": "Chip Strat",
+      "url": "https://www.chipstrat.com/feed",
+      "tier_bucket": "tier_3_public_newsletter",
+      "tier": "tier_2_trade",
+      "domain": "semiconductors",
+      "geo_tag": "",
+      "metro_key": "",
+      "beat_ids": ["semi_front_end"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p1_search_gdelt_india_semi",
+      "source": "Domain Search: India Semi Corridor",
+      "url": "https://news.google.com/rss/search?q=(site:reuters.com+OR+site:livemint.com+OR+site:semiengineering.com+OR+site:eetimes.com)+(semiconductor+OR+%22Tata+Electronics%22+OR+ASML+OR+%22wafer+fab%22)+when:5d&hl=en-US&gl=US&ceid=US:en",
+      "tier_bucket": "tier_4_search_fallback",
+      "tier": "tier_2_trade",
+      "domain": "semiconductors",
+      "geo_tag": "India",
+      "metro_key": "india",
+      "beat_ids": ["india_semiconductor_corridor", "semi_front_end"],
+      "full_text_allowed": false
+    }
+  ],
+  "golden_personas": [
+    {
+      "id": "P1_G01_EtchSJ",
+      "name": "Rohan Verma",
+      "expectedCity": "San Jose",
+      "exclusions": ["crypto"],
+      "bio": "Process integration engineer in San Jose, CA originally from Gorakhpur, India, tracking EUV lithography, plasma etch, India Semiconductor Mission fabs, and San Jose local news. No crypto."
+    },
+    {
+      "id": "P1_G02_PackagingIndia",
+      "name": "Ananya Iyer",
+      "expectedCity": "Bengaluru",
+      "exclusions": ["celebrity"],
+      "bio": "Semiconductor packaging lead in Bengaluru, IN tracking CoWoS, HBM, Tata Electronics Dholera fab, Micron Sanand ATMP, and ASML equipment. No celebrity gossip."
+    },
+    {
+      "id": "P1_G03_EquipmentAnalyst",
+      "name": "David Cho",
+      "expectedCity": "San Jose",
+      "exclusions": ["sports"],
+      "bio": "Wafer fab equipment analyst in San Jose, CA tracking Applied Materials, Lam Research, KLA, Tokyo Electron, and TSMC 2nm ramp. No sports."
+    }
+  ]
+}

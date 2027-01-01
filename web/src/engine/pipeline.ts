@@ -26,6 +26,13 @@ import {
   generateAiJsonWithMeta,
 } from "./geminiClient";
 import {
+  resolveGapRetrievalFlag,
+  runTwoLayerGapRetrieval,
+  type DomainPackRegistry,
+  type GapRetrievalFlag,
+  type SourceTierBucket,
+} from "./gapRetrieval";
+import {
   beginBuildTelemetrySession,
   finishBuildTelemetry,
   snapshotActiveTelemetrySession,
@@ -3241,6 +3248,9 @@ export async function compileEditionFromPool(
     rankerPolicy?: V0SelectionPolicy;
     retrievalMode?: RetrievalFlag;
     localPool?: { items?: PoolItem[] } | null;
+    gapRetrievalMode?: GapRetrievalFlag;
+    gapRetrievalPacks?: DomainPackRegistry[];
+    offlinePackItems?: Array<PoolItem & { source_key?: string; tier_bucket?: SourceTierBucket; pack_id?: string }>;
     onProgress?: (msg: string) => void;
     onBuildEvent?: (ev: BuildProgressEvent) => void;
   }
@@ -3367,10 +3377,21 @@ export async function compileEditionFromPool(
     retrievalFlag === "local_pool" && Array.isArray(options?.localPool?.items)
       ? options.localPool.items
       : [];
+  const gapFlag = resolveGapRetrievalFlag(options?.gapRetrievalMode);
+  let gapFetchedItems: PoolItem[] = [];
+  if (gapFlag !== "off" && options?.gapRetrievalPacks && options.gapRetrievalPacks.length > 0) {
+    const gapRes = await runTwoLayerGapRetrieval([...liveFetchedItems, ...localPoolItems, ...pool.items], blueprint, {
+      mode: gapFlag,
+      nowMs,
+      packs: options.gapRetrievalPacks,
+      offlinePackItems: options.offlinePackItems,
+    });
+    gapFetchedItems = gapRes.items;
+  }
   const seenPoolUrls = new Set<string>();
   const effectivePoolItems: PoolItem[] = [];
   let totalFilteredCount = 0;
-  for (const it of [...liveFetchedItems, ...localPoolItems, ...pool.items]) {
+  for (const it of [...liveFetchedItems, ...gapFetchedItems, ...localPoolItems, ...pool.items]) {
     const key = normalizeArticleKey(it.url, it.title);
     if (!seenPoolUrls.has(key)) {
       seenPoolUrls.add(key);

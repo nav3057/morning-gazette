@@ -1,0 +1,203 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "p2_agriculture_kc",
+  "name": "Agriculture / Grain + Kansas City Local",
+  "description": "Official USDA, grain/crop market, Midwest ag-weather, public ag-econ newsletters, and Kansas City local/sports feeds proving coverage lift on the worst category.",
+  "beats": [
+    {
+      "beat_id": "grain_crop_markets",
+      "label": "Grain Prices, Corn/Soy/Wheat & Exports",
+      "domain": "climate_earth",
+      "keywords": ["corn", "soybean", "soybeans", "wheat", "grain", "bushel", "wasde", "usda", "cbot", "ethanol", "fertilizer", "crop", "harvest", "planting", "row-crop", "export sales", "livestock", "cattle"]
+    },
+    {
+      "beat_id": "ag_policy_trade",
+      "label": "Agricultural Policy, Farm Bill & Tariffs",
+      "domain": "law_policy",
+      "keywords": ["farm bill", "usda", "crop insurance", "biofuel", "45z", "epa rfs", "ag tariff", "agricultural policy", "snap", "conservation reserve"]
+    },
+    {
+      "beat_id": "midwest_ag_weather",
+      "label": "Midwest Weather, Drought & Soil Moisture",
+      "domain": "climate_earth",
+      "keywords": ["midwest weather", "drought monitor", "soil moisture", "missouri river", "plains storm", "frost", "heat dome", "rainfall", "winter wheat", "noaa", "nws kansas city"]
+    },
+    {
+      "beat_id": "kansas_city_local",
+      "label": "Kansas City Local & Chiefs",
+      "domain": "local_news",
+      "keywords": ["kansas city", "jackson county", "johnson county", "missouri", "kansas", "kc metro", "arrowhead", "kansas city chiefs", "kc streetcar", "kci"]
+    }
+  ],
+  "entities": [
+    { "id": "usda", "canonical": "USDA", "aliases": ["u.s. department of agriculture", "wasde", "usda nass", "usda ers", "usda ams"], "domain": "climate_earth", "anti_terms": [] },
+    { "id": "deere", "canonical": "John Deere", "aliases": ["deere & company", "deere", "john deere"], "domain": "climate_earth", "anti_terms": [] },
+    { "id": "cargill", "canonical": "Cargill", "aliases": ["cargill inc", "cargill grain"], "domain": "climate_earth", "anti_terms": [] },
+    { "id": "adm", "canonical": "ADM", "aliases": ["archer-daniels-midland", "archer daniels midland"], "domain": "climate_earth", "anti_terms": ["admiral"] },
+    { "id": "bunge", "canonical": "Bunge", "aliases": ["bunge global", "bunge limited"], "domain": "climate_earth", "anti_terms": [] },
+    { "id": "corteva", "canonical": "Corteva", "aliases": ["corteva agriscience", "pioneer seed"], "domain": "climate_earth", "anti_terms": [] },
+    { "id": "kc_chiefs", "canonical": "Kansas City Chiefs", "aliases": ["chiefs", "arrowhead stadium", "patrick mahomes", "andy reid"], "domain": "local_news", "anti_terms": ["fire chief", "police chief", "chief executive"] }
+  ],
+  "exclusions": [
+    "cryptocurrency",
+    "celebrity gossip",
+    "fashion week"
+  ],
+  "sources": [
+    {
+      "key": "p2_local_kc_beacon",
+      "source": "The Beacon KC",
+      "url": "https://kcbeacon.org/feed/",
+      "tier_bucket": "tier_1_local_outlet",
+      "tier": "tier_1_primary",
+      "domain": "local_news",
+      "geo_tag": "Kansas City, MO",
+      "metro_key": "kansas city",
+      "beat_ids": ["kansas_city_local"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p2_local_kcur",
+      "source": "KCUR 89.3",
+      "url": "https://www.kcur.org/index.rss",
+      "tier_bucket": "tier_1_local_outlet",
+      "tier": "tier_1_primary",
+      "domain": "local_news",
+      "geo_tag": "Kansas City, MO",
+      "metro_key": "kansas city",
+      "beat_ids": ["kansas_city_local", "midwest_ag_weather"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p2_local_moind",
+      "source": "Missouri Independent",
+      "url": "https://missouriindependent.com/feed/",
+      "tier_bucket": "tier_1_local_outlet",
+      "tier": "tier_1_primary",
+      "domain": "local_news",
+      "geo_tag": "Kansas City, MO",
+      "metro_key": "kansas city",
+      "beat_ids": ["kansas_city_local", "ag_policy_trade"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p2_local_kc_chiefs",
+      "source": "Arrowhead Pride",
+      "url": "https://www.arrowheadpride.com/rss/current.xml",
+      "tier_bucket": "tier_1_local_outlet",
+      "tier": "tier_2_trade",
+      "domain": "local_news",
+      "geo_tag": "Kansas City, MO",
+      "metro_key": "kansas city",
+      "beat_ids": ["kansas_city_local"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p2_official_usda_releases",
+      "source": "USDA News",
+      "url": "https://www.usda.gov/rss/latest-releases.xml",
+      "tier_bucket": "tier_2_official_niche",
+      "tier": "tier_1_primary",
+      "domain": "climate_earth",
+      "geo_tag": "",
+      "metro_key": "",
+      "beat_ids": ["grain_crop_markets", "ag_policy_trade"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p2_niche_farmprogress",
+      "source": "Farm Progress",
+      "url": "https://www.farmprogress.com/rss.xml",
+      "tier_bucket": "tier_2_official_niche",
+      "tier": "tier_2_trade",
+      "domain": "climate_earth",
+      "geo_tag": "",
+      "metro_key": "",
+      "beat_ids": ["grain_crop_markets", "ag_policy_trade", "midwest_ag_weather"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p2_niche_agweb",
+      "source": "AgWeb",
+      "url": "https://www.agweb.com/rss.xml",
+      "tier_bucket": "tier_2_official_niche",
+      "tier": "tier_2_trade",
+      "domain": "climate_earth",
+      "geo_tag": "",
+      "metro_key": "",
+      "beat_ids": ["grain_crop_markets", "ag_policy_trade"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p2_niche_brownfield",
+      "source": "Brownfield Ag News",
+      "url": "https://brownfieldagnews.com/feed/",
+      "tier_bucket": "tier_2_official_niche",
+      "tier": "tier_2_trade",
+      "domain": "climate_earth",
+      "geo_tag": "Kansas City, MO",
+      "metro_key": "kansas city",
+      "beat_ids": ["grain_crop_markets", "ag_policy_trade", "midwest_ag_weather"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p2_newsletter_farmdoc",
+      "source": "farmdoc daily (UIUC)",
+      "url": "https://farmdocdaily.illinois.edu/feed",
+      "tier_bucket": "tier_3_public_newsletter",
+      "tier": "tier_1_primary",
+      "domain": "climate_earth",
+      "geo_tag": "",
+      "metro_key": "",
+      "beat_ids": ["grain_crop_markets", "ag_policy_trade"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p2_newsletter_ag_economists",
+      "source": "Agricultural Economic Insights",
+      "url": "https://aei.ag/feed/",
+      "tier_bucket": "tier_3_public_newsletter",
+      "tier": "tier_2_trade",
+      "domain": "climate_earth",
+      "geo_tag": "",
+      "metro_key": "",
+      "beat_ids": ["grain_crop_markets", "ag_policy_trade"],
+      "full_text_allowed": false
+    },
+    {
+      "key": "p2_search_gdelt_grain_usda",
+      "source": "Domain Search: USDA & Grain Markets",
+      "url": "https://news.google.com/rss/search?q=(site:usda.gov+OR+site:dtnpf.com+OR+site:agweb.com+OR+site:reuters.com)+(USDA+OR+corn+OR+soybean+OR+wheat+OR+%22grain+prices%22+OR+%22farm+bill%22)+when:5d&hl=en-US&gl=US&ceid=US:en",
+      "tier_bucket": "tier_4_search_fallback",
+      "tier": "tier_2_trade",
+      "domain": "climate_earth",
+      "geo_tag": "",
+      "metro_key": "",
+      "beat_ids": ["grain_crop_markets", "ag_policy_trade", "midwest_ag_weather"],
+      "full_text_allowed": false
+    }
+  ],
+  "golden_personas": [
+    {
+      "id": "P2_G01_TomKC",
+      "name": "Tom Becker",
+      "expectedCity": "Kansas City",
+      "exclusions": [],
+      "bio": "Row-crop farmer in Kansas City, MO tracking grain prices, Midwest weather, agricultural policy, and Kansas City local news."
+    },
+    {
+      "id": "P2_G02_GrainMerchandiser",
+      "name": "Rachel Miller",
+      "expectedCity": "Kansas City",
+      "exclusions": ["crypto"],
+      "bio": "Grain merchandiser in Kansas City, MO tracking USDA WASDE reports, corn and soybean basis, Cargill and ADM exports, and Kansas City Chiefs. No crypto."
+    },
+    {
+      "id": "P2_G03_AgPolicyAnalyst",
+      "name": "Caleb Brooks",
+      "expectedCity": "Kansas City",
+      "exclusions": ["celebrity"],
+      "bio": "Agricultural policy analyst in Kansas City, MO tracking the Farm Bill, biofuel 45Z tax credits, Midwest drought conditions, and Missouri state news. No celebrity gossip."
+    }
+  ]
+}
