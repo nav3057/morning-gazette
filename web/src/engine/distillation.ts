@@ -15,7 +15,7 @@
  *  5. Same-event clustering: 1 story per event, importance from independent reputable coverage, disagreement labelled
  */
 import type { PoolItem } from "../schema/blueprint";
-import type { PackEntityDef } from "./gapRetrieval";
+import { parsePreviewFlags, type PackEntityDef } from "./gapRetrieval";
 import { areNearDuplicateEvents } from "./ranker/v0Ranker";
 
 export type DistillationFlag = "off" | "pack_only";
@@ -63,11 +63,12 @@ export interface EventCluster {
   disagreement_note: string;
 }
 
-export function resolveDistillationFlag(explicit?: DistillationFlag): DistillationFlag {
+export function resolveDistillationFlag(explicit?: DistillationFlag, search?: string): DistillationFlag {
   if (explicit === "off" || explicit === "pack_only") return explicit;
   const g = globalThis as { __MG_DISTILLATION__?: string; process?: { env?: Record<string, string | undefined> } };
   const val = g.__MG_DISTILLATION__ || g.process?.env?.DISTILLATION;
   if (val === "pack_only") return "pack_only";
+  if (parsePreviewFlags(search).distill) return "pack_only";
   return "off";
 }
 

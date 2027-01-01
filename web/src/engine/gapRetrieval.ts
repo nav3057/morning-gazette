@@ -113,13 +113,35 @@ export function clearGapRetrievalCache(): void {
   gapCache.clear();
 }
 
-export function resolveGapRetrievalFlag(explicit?: GapRetrievalFlag): GapRetrievalFlag {
+export function parsePreviewFlags(search?: string): { gap: boolean; distill: boolean } {
+  const rawSearch =
+    search !== undefined
+      ? search
+      : typeof window !== "undefined" && window.location?.search
+        ? window.location.search
+        : "";
+  if (!rawSearch) return { gap: false, distill: false };
+  const preview = new URLSearchParams(rawSearch).get("preview");
+  if (!preview) return { gap: false, distill: false };
+  const tokens = preview
+    .toLowerCase()
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+  return {
+    gap: tokens.includes("gap"),
+    distill: tokens.includes("distill"),
+  };
+}
+
+export function resolveGapRetrievalFlag(explicit?: GapRetrievalFlag, search?: string): GapRetrievalFlag {
   if (explicit === "off" || explicit === "pack_offline" || explicit === "live_flagged") {
     return explicit;
   }
   const g = globalThis as { __MG_GAP_RETRIEVAL__?: string; process?: { env?: Record<string, string | undefined> } };
   const val = g.__MG_GAP_RETRIEVAL__ || g.process?.env?.GAP_RETRIEVAL;
   if (val === "pack_offline" || val === "live_flagged") return val;
+  if (parsePreviewFlags(search).gap) return "pack_offline";
   return "off";
 }
 
