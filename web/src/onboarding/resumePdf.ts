@@ -1514,8 +1514,8 @@ export function extractMentionedCityPhrases(rawText: string): ExtractedCityPhras
     const idx = m.index ?? 0;
     const before = text.slice(Math.max(0, idx - 60), idx);
     if (/\b(?:watchlist|tickers?|hold|holding|stocks?|etfs?)\s*:?\s*$/i.test(before)) continue;
-    // Do NOT treat "family-owned" as hometown roots!
-    const isRoots = /\b(parents\s+(?:still\s+)?live|originally\s+from|roots\s+in|grew\s+up|born\s+in|hometown|ties\s+to|family\s+(?:still\s+)?(?:in|lives))\b/i.test(before);
+    // Do NOT treat "family-owned" as hometown roots! Past-job/alumni/mentioned cities go to roots only (never current/local/weather).
+    const isRoots = /\b(parents\s+(?:still\s+)?live|originally\s+from|roots\s+in|grew\s+up|born\s+in|hometown|ties\s+to|family\s+(?:still\s+)?(?:in|lives)|previously\s+(?:worked|lived|based|in)|formerly\s+(?:in|at|based\s+in)|past\s+(?:role|job|work)\s+in|graduated\s+from|studied\s+in|moved\s+from|relocated\s+from|visited|travel(?:ed|ing)\s+to|conference\s+in)\b/i.test(before);
     push(`${m[1]}, ${m[2]}`, isRoots ? "roots" : "current");
   }
 
@@ -1524,7 +1524,7 @@ export function extractMentionedCityPhrases(rawText: string): ExtractedCityPhras
   for (const m of text.matchAll(prepCityRe)) {
     const idx = m.index ?? 0;
     const before = text.slice(Math.max(0, idx - 55), idx);
-    const isRoots = /\b(parents\s+(?:still\s+)?live|originally\s+from|roots\s+in|grew\s+up|born\s+in|hometown|ties\s+to|family\s+(?:still\s+)?(?:in|lives))\b/i.test(before);
+    const isRoots = /\b(parents\s+(?:still\s+)?live|originally\s+from|roots\s+in|grew\s+up|born\s+in|hometown|ties\s+to|family\s+(?:still\s+)?(?:in|lives)|previously\s+(?:worked|lived|based|in)|formerly\s+(?:in|at|based\s+in)|past\s+(?:role|job|work)\s+in|graduated\s+from|studied\s+in|moved\s+from|relocated\s+from|visited|travel(?:ed|ing)\s+to|conference\s+in)\b/i.test(before);
     const cand = m[1].trim();
     // Skip obvious non-city phrases, currencies, or phrases starting with a nationality adjective
     if (/\b(Research|University|College|Institute|School|Bank|Group|Capital|Labs|Inc|Corp|Tech|Health|Policy|Science|Engineering|Markets|News|English|Hindi|Spanish|French|German|Kroner|Dollars|Euros|Pesos|Yen|Rupees|Chips|Semiconductors|Hardware|Software|Systems|Models|Data|Cloud)\b/i.test(cand)) {
@@ -1870,7 +1870,7 @@ export function inferSmartCitiesAndRoots(
     }
     const isIndiaCity = entry.city.name.endsWith(", IN");
     const nearRootsRe = new RegExp(
-      `(?:(?:attended\\s+)?(?:high|secondary)\\s+school\\s*(?:,|in\\s+)|vidyalaya|jr\\.?\\s+college|hometown|born\\s+in|grew\\s+up|originally\\s+from|roots\\s+in|native\\s+of|parents\\s+(?:still\\s+)?live|family\\s+(?:still\\s+)?(?:in|lives)).{0,60}${escapedPat}|${escapedPat}.{0,45}(?:hometown|vidyalaya|jr\\.?\\s+college)`,
+      `(?:(?:attended\\s+)?(?:high|secondary)\\s+school\\s*(?:,|in\\s+)|vidyalaya|jr\\.?\\s+college|hometown|born\\s+in|grew\\s+up|originally\\s+from|roots\\s+in|native\\s+of|parents\\s+(?:still\\s+)?live|family\\s+(?:still\\s+)?(?:in|lives)|previously\\s+(?:worked|lived|based|in)|formerly\\s+(?:in|at|based\\s+in)|past\\s+(?:role|job|work)\\s+in|graduated\\s+from|studied\\s+in|moved\\s+from|relocated\\s+from|visited|travel(?:ed|ing)\\s+to|conference\\s+in).{0,60}${escapedPat}|${escapedPat}.{0,45}(?:hometown|vidyalaya|jr\\.?\\s+college)`,
       "i"
     );
     const hasExplicitCurrentCue = new RegExp(
@@ -2882,7 +2882,7 @@ const VALID_TONES = new Set<EditorialTone>([
 const VALID_CITY_ROLES = new Set(["current", "work", "roots", "travel"]);
 const TICKER_SCHEMA_RE = /^[A-Z0-9^.=_-]{1,12}$/;
 
-function sanitizeAndMergeAiPatch(
+export function sanitizeAndMergeAiPatch(
   base: Blueprint,
   patch: AiProfilePatch,
   allowedDomains: string[],
@@ -2968,12 +2968,13 @@ function sanitizeAndMergeAiPatch(
     if (Array.isArray(p.watchlist)) {
       const explicitUserTickers = extractExplicitWatchlistTickers(rawInputText);
       const explicitSet = new Set(explicitUserTickers);
-      // Part B2 Guard: NEVER allow AI refinement to invent unstated tickers (e.g. TER/INTC/AVGO/MU).
-      // A ticker is kept ONLY if explicitly listed in Watchlist: or literally written in uppercase in rawInputText.
+      // Part B2 Guard: NEVER allow AI refinement to invent unstated tickers or leak macro/agency/exchange acronyms (e.g. LME/US/RBA).
+      // A ticker is kept ONLY if explicitly listed in Watchlist: or literally written in uppercase in rawInputText AND not a junk acronym.
       const aiClean = p.watchlist
         .map((t) => String(t || "").trim().toUpperCase().replace(/[^A-Z0-9^.=_-]/g, ""))
         .filter((t) => {
           if (!TICKER_SCHEMA_RE.test(t)) return false;
+          if (NON_TICKER_ACRONYMS.has(t)) return false;
           if (explicitSet.has(t)) return true;
           if (!rawInputText || t.length < 2) return false;
           const esc = t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -3313,20 +3314,28 @@ const COUNTRY_NAME_BY_CODE: Record<string, string> = {
   SG: "singapore", IN: "india", BR: "brazil", MX: "mexico", AU: "australia",
 };
 
+export const NON_TICKER_ACRONYMS = new Set([
+  "AND", "OR", "THE", "FOR", "WITH", "NONE", "NULL", "ALL", "MY", "TO", "IN", "OF", "ON", "AT",
+  "NYSE", "NASDAQ", "NSE", "BSE", "LON", "LSE", "SWX", "SIX", "ASX", "NZX", "TSX", "SGX", "HKEX", "EPA",
+  "LME", "COMEX", "NYMEX", "CBOT", "CME", "ICE", "FTSE",
+  "US", "USA", "UK", "EU", "NZ", "AU", "CA", "JP", "CN", "CH", "DE", "FR", "SG", "HK",
+  "RBA", "RBNZ", "ECB", "BOJ", "BOE", "FED", "FOMC", "IMF", "WTO", "OPEC", "SNB", "BOC",
+  "FDA", "SEC", "FTC", "DOJ", "IRS", "CDC", "WHO", "NIH", "USDA", "RTD",
+  "GDP", "CPI", "PPI", "PCE", "PMI", "IPO", "ETF", "ETFS", "ESG", "AI", "EV", "ML", "LLM", "LLMS",
+  "CEO", "CFO", "CTO", "COO", "VP", "HR", "PR", "IT", "SAAS", "B2B", "B2C", "FX", "YOY", "QOQ", "MOM",
+  "APR", "APY", "LIBOR", "SOFR", "USD", "EUR", "GBP", "AUD", "NZD", "CAD", "JPY", "INR", "CHF", "CNY",
+  "WATCHLIST", "TICKERS", "STOCKS", "SYMBOLS", "EQUITIES",
+]);
+
 /**
  * Extracts explicit tickers from labeled clauses ("Watchlist: LNG, SHEL, LT.NS") or exchange tags ("(NYSE: KAI)").
  */
 export function extractExplicitWatchlistTickers(rawText: string): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
-  const STOP_NON_TICKER = new Set([
-    "AND", "OR", "THE", "FOR", "WITH", "NONE", "NULL", "ALL", "MY", "TO", "IN", "OF", "ON", "AT",
-    "NYSE", "NASDAQ", "NSE", "BSE", "LON", "LSE", "SWX", "SIX", "ASX", "TSX", "SGX", "HKEX", "EPA",
-    "WATCHLIST", "TICKERS", "STOCKS", "SYMBOLS", "EQUITIES",
-  ]);
   const push = (raw: string) => {
     const clean = raw.trim().toUpperCase().replace(/^[^A-Z0-9^]+|[^A-Z0-9]+$/g, "");
-    if (!clean || clean.length > 12 || STOP_NON_TICKER.has(clean)) return;
+    if (!clean || clean.length > 12 || NON_TICKER_ACRONYMS.has(clean)) return;
     if (!/^[A-Z0-9^.=_-]{1,12}$/.test(clean)) return;
     if (!/[A-Z]/.test(clean)) return;
     if (!seen.has(clean)) {

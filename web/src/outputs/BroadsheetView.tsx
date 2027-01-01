@@ -882,7 +882,9 @@ export const BroadsheetView: React.FC<BroadsheetViewProps> = ({
                 <div className="masthead">
                   <div className="masthead-circulation">
                     CIRCULATION: 1 · EDITED FOR{" "}
-                    {(edition.reader_name || "YOU").toUpperCase()}
+                    {edition.reader_name && !/^reader$/i.test(edition.reader_name.trim())
+                      ? edition.reader_name.toUpperCase()
+                      : "PERSONAL EDITION"}
                   </div>
                   <h1>{edition.title.toUpperCase()}</h1>
                   <div className="masthead-sub">

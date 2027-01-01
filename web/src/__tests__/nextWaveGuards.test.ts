@@ -1393,4 +1393,97 @@ describe("Next Wave Guards (Steps 2–5): Retrieval, Receipt, Extractor, Edition
     expect(jLiveEd.coverage_receipt?.quiet_interests).not.toContain("Southwest water politics");
     expect(jLiveEd.coverage_receipt?.quiet_interests).toContain("skiing");
   });
+
+  it("Track A/B/C: quiet beat ladder, keyword collisions, non-article filters, no-Reader header, past-job roots, watchlist junk", async () => {
+    const nowMs = Date.parse("2026-12-31T16:00:00Z");
+    const freshIso = "2026-12-31T10:00:00Z";
+    const dev100hIso = "2026-12-27T12:00:00Z"; // 100h old -> Developing this week (120h)
+
+    // Track A1: Quiet beat ladder (exact 72h -> exact 120h Developing -> borrowed <= 1/3 -> honest thin)
+    const { selectWithQuietBeatLadder, hasKeywordCollision, isNonArticlePage } = await import("../engine/pipeline");
+    const ladderOut = selectWithQuietBeatLadder(
+      [
+        { id: "l2a", published_at: freshIso, relevance_signal: 0.1 },
+        { id: "l2b", published_at: freshIso, relevance_signal: 0.1 },
+        { id: "l2c", published_at: freshIso, relevance_signal: 0.1 },
+        { id: "l0_120", published_at: dev100hIso, relevance_signal: 1.5 },
+        { id: "l0_72", published_at: freshIso, relevance_signal: 1.5 },
+      ],
+      6,
+      nowMs
+    );
+    expect(ladderOut[0].id).toBe("l0_72");
+    expect(ladderOut[1].id).toBe("l0_120");
+    expect(ladderOut[1].freshness_window).toBe("120h");
+    const borrowed = ladderOut.filter((x) => x.borrowed_field_slot);
+    expect(borrowed.length).toBeLessThanOrEqual(2); // <= 1/3 of limit=6
+    expect(borrowed.every((x) => /^Field context \(borrowed\):/i.test(x.why_selected || ""))).toBe(true);
+
+    // Track A2: Keyword collision guards
+    expect(hasKeywordCollision("house of the dragon season finale features aegon targaryen on hbo", "aegon insurance")).toBe(true);
+    expect(hasKeywordCollision("aegon reports q4 insurance earnings and pension inflows", "aegon insurance")).toBe(false);
+    expect(hasKeywordCollision("autonomous security soc platform blocks ransomware threats", "autonomous driving")).toBe(true);
+    expect(hasKeywordCollision("waymo expands autonomous driving robotaxi fleet", "autonomous driving")).toBe(false);
+    expect(hasKeywordCollision("beloved high school teacher retires after 30 years in classroom", "pension retirement planning")).toBe(true);
+    expect(hasKeywordCollision("defined-benefit pension fund adjusts retirement income allocations", "pension retirement planning")).toBe(false);
+
+    // Track B: Non-article filter (quote, tearsheet, registry, product page)
+    expect(isNonArticlePage("https://finance.yahoo.com/quote/NVDA/", "NVIDIA (NVDA) Stock Price & Overview")).toBe(true);
+    expect(isNonArticlePage("https://funds.example.com/tearsheet/vti", "VTI ETF Tear Sheet & Fund Profile")).toBe(true);
+    expect(isNonArticlePage("https://clinicaltrials.gov/study/NCT05912345", "Clinical Trial Registry Entry")).toBe(true);
+    expect(isNonArticlePage("https://vendor.example.com/products/cloud-siem", "Cloud SIEM Product Overview & Pricing")).toBe(true);
+    expect(isNonArticlePage("https://reuters.com/technology/nvidia-chips-2026-12-31/", "Nvidia expands next-generation chip packaging capacity")).toBe(false);
+
+    // Track C: No "Reader" header when no literal name; past-job city -> roots only; watchlist junk LME/US/RBA rejected; currency correct
+    const { extractExplicitWatchlistTickers, sanitizeAndMergeAiPatch } = await import("../onboarding/resumePdf");
+    const anonBio = "Actuary based in Denver, CO. Previously worked in Austin, TX. Tracking pension policy, LME, US, RBA, and Watchlist: NVDA, BHP.AX, LME, US, RBA.";
+    const anonBp = inferBlueprintFromText(anonBio).blueprint;
+    expect(anonBp.profile.cities.find((c) => /denver/i.test(c.name))?.role).toBe("current");
+    const austinCity = anonBp.profile.cities.find((c) => /austin/i.test(c.name));
+    if (austinCity) expect(austinCity.role).toBe("roots");
+
+    const tickers = extractExplicitWatchlistTickers(anonBio);
+    expect(tickers).toContain("NVDA");
+    expect(tickers).toContain("BHP.AX");
+    expect(tickers).not.toContain("LME");
+    expect(tickers).not.toContain("US");
+    expect(tickers).not.toContain("RBA");
+
+    const refined = sanitizeAndMergeAiPatch(
+      anonBp,
+      { profile: { watchlist: ["NVDA", "BHP.AX", "LME", "US", "RBA"] } },
+      [],
+      new Set<string>(),
+      false,
+      anonBio
+    );
+    expect(refined.profile.watchlist).not.toContain("LME");
+    expect(refined.profile.watchlist).not.toContain("US");
+    expect(refined.profile.watchlist).not.toContain("RBA");
+
+    const anonPool: DailyPool = {
+      schema_version: "1.0",
+      date: "2026-12-31",
+      generated_at: freshIso,
+      domains: {},
+      market_quotes: {
+        NVDA: { price: "$142.50", change_pct: "+1.2%", is_up: true },
+        "BHP.AX": { price: "$41.20", change_pct: "+0.5%", is_up: true },
+      },
+      items: [
+        { id: "ok1", title: "Colorado pension fund updates asset allocation for 2027", url: "https://cpr.org/pension-2027", source: "CPR News", domain: "finance_investing", topic_key: "finance_investing", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Defined-benefit pension trustees review bond yields." },
+        { id: "bad1", title: "NVIDIA (NVDA) Stock Price & Overview", url: "https://finance.yahoo.com/quote/NVDA/", source: "Yahoo Finance", domain: "finance_investing", topic_key: "finance_investing", tier: "tier_1_primary", full_text_allowed: false, content_type: "article", published_at: freshIso, snippet: "Live stock quote for NVDA." },
+      ],
+      podcasts: [],
+      stats: { feed_count: 1, ok_feeds: 1, failed_feeds: 0, item_count: 2, podcast_count: 0, domain_count: 1 },
+    };
+    const anonEd = await compileEditionFromPool(anonPool, anonBp, { nowMs, fetchWeather: false, retrievalMode: "off" });
+    expect(anonEd.reader_name).toBe("");
+    expect(anonEd.edition_label).not.toMatch(/\bReader\b/i);
+    expect(anonEd.editors_brief.headline).not.toMatch(/\bReader\b/i);
+    const bhpQ = anonEd.stock_quotes.find((q) => q.symbol === "BHP.AX");
+    expect(bhpQ?.price).toBe("A$41.20");
+    const deliveredTitles = anonEd.sections.flatMap((s) => s.articles.map((a) => a.title)).join(" | ");
+    expect(deliveredTitles).not.toMatch(/Stock Price & Overview/i);
+  });
 });

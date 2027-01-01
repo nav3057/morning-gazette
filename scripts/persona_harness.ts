@@ -694,6 +694,8 @@ async function main() {
   const allStories = results.reduce((acc, r) => acc + r.delivered_stories, 0);
   const allRel = results.reduce((acc, r) => acc + r.strict_relevant_count, 0);
   const aggRelPct = allStories > 0 ? +((allRel / allStories) * 100).toFixed(1) : 0;
+  const allOffTopic = Math.max(0, allStories - allRel);
+  const aggOffTopicPct = allStories > 0 ? +((allOffTopic / allStories) * 100).toFixed(1) : 0;
   const worst3 = [...results].sort((a, b) => a.relevance_pct - b.relevance_pct).slice(0, 3);
 
   const scorecard = {
@@ -710,6 +712,7 @@ async function main() {
     fixed10_macro_mean_pct: fixedMacroMean,
     fixed10_at_80_count: fixedAt80,
     aggregate_relevance_pct: aggRelPct,
+    off_topic_proxy_pct: aggOffTopicPct,
     all_passed: passedCount === results.length && !stoppedEarlyAt,
     results,
   };
@@ -723,7 +726,7 @@ async function main() {
     `- **Command:** \`${scorecard.command}\``,
     `- **Seed:** \`${seed}\` · **Runtime:** \`${elapsedMs} ms\` · **Snapshots:** \`${scorecard.snapshot}\`${scorecard.local_snapshot ? ` + \`${scorecard.local_snapshot}\`` : ""}`,
     `- **Result:** **${passedCount} / ${results.length} PASS**${stoppedEarlyAt ? ` (FAIL-FAST stopped at ${stoppedEarlyAt})` : ""}`,
-    `- **Relevance:** Fixed10 macro mean **${fixedMacroMean}%** · Fixed10 >=80%: **${fixedAt80}/${fixedRes.length}** · Aggregate (all ${results.length}): **${aggRelPct}%** (${allRel}/${allStories})`,
+    `- **Relevance:** Fixed10 macro mean **${fixedMacroMean}%** · Fixed10 >=80%: **${fixedAt80}/${fixedRes.length}** · Aggregate (all ${results.length}): **${aggRelPct}%** (${allRel}/${allStories}) · **Off-topic proxy:** **${aggOffTopicPct}%** (${allOffTopic}/${allStories})`,
     `- **Worst 3:** ${worst3.map((w) => `${w.id} (${w.relevance_pct}%, ${w.strict_relevant_count}/${w.delivered_stories})`).join(" · ")}`,
     ``,
     `| Persona | Group | Primary City | Role | Secs | Stories | Strict Rel | Rel% | Status | Failed Gates |`,

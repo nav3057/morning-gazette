@@ -116,6 +116,7 @@ export interface CandidateItem {
   outside_bubble_score: number;
   relevance_level?: "L0" | "L1" | "L2";
   freshness_window?: "72h" | "120h";
+  borrowed_field_slot?: boolean;
   geo_bonus?: number;
   geo_match_label?: string;
   geo_tag?: string;
@@ -888,6 +889,53 @@ const IRRELEVANT_ITEM_RE =
 
 const IRRELEVANT_TITLE_START_RE = /^(?:steam\s+down\b|latest\s+polls\b|archive\s*:)/i;
 
+// Track B: Non-article page filter (quote pages, tearsheets/fact sheets, registry/directory pages, product/pricing pages)
+const NON_ARTICLE_URL_RE =
+  /\/(?:quote|quotes|tearsheet|tear-sheet|factsheet|fact-sheet|registry|directory|pricing|solutions|shop|store|buy)\/(?:[a-z0-9._-]+\/?)?$|\/investing\/stock\/|\/stocks\/[A-Z0-9._-]+\/?$|\/edgar\/browse|clinicaltrials\.gov\/study\/NCT\d+|\/products?\/[a-z0-9._-]+\/?$/i;
+
+const NON_ARTICLE_TITLE_RE =
+  /\b(?:stock\s+price(?:\s+&\s+overview)?|quote\s+&\s+news|live\s+stock\s+quote|share\s+price\s+today|stock\s+quote\s*:|tear\s*sheet|fact\s*sheet|fund\s+profile|etf\s+profile|company\s+profile\s*&?\s*overview|clinical\s+trial\s+registry|business\s+directory|company\s+directory|sec\s+edgar\s+filings?\s+index|official\s+registry\s+entry|pricing\s+&\s+plans|product\s+overview|buy\s+now|request\s+a\s+demo|start\s+your\s+free\s+trial|enterprise\s+pricing)\b|\([A-Z]{1,5}\)\s+stock\s+price\b/i;
+
+export function isNonArticlePage(url?: string, title?: string, snippet?: string): boolean {
+  const u = (url || "").trim();
+  const t = (title || "").trim();
+  const s = (snippet || "").trim();
+  if (u && NON_ARTICLE_URL_RE.test(u)) return true;
+  if (t && NON_ARTICLE_TITLE_RE.test(t)) return true;
+  if (s && /\b(?:live\s+stock\s+quote|tear\s*sheet|request\s+a\s+demo|start\s+your\s+free\s+trial|add\s+to\s+cart)\b/i.test(s) && s.length < 180) {
+    return true;
+  }
+  return false;
+}
+
+// Track A: General keyword-collision disambiguation (never let homonym collisions fill a beat)
+export function hasKeywordCollision(hayLower: string, targetContextLower: string): boolean {
+  // 1. Corporate/financial homonyms vs TV/fiction/entertainment (e.g. Aegon insurer != Game of Thrones / House of the Dragon)
+  if (
+    /\b(?:aegon|blackrock|vanguard|apollo|titan|oracle|meta|apple|amazon)\b/i.test(targetContextLower) &&
+    /\b(?:game\s+of\s+thrones|house\s+of\s+the\s+dragon|targaryen|westeros|hbo\s+series|spinoff|season\s+finale|episode\s+\d+|cast\s+members?)\b/i.test(hayLower)
+  ) {
+    return true;
+  }
+  // 2. Autonomous driving / vehicles / robotics != cybersecurity / autonomous security / SOC / SIEM
+  if (
+    /\b(?:autonomous\s+(?:driving|vehicle|vehicles|car|cars)|self[- ]driving|robotaxi|waymo|robotics?\s*&\s*autonomy)\b/i.test(targetContextLower) &&
+    /\b(?:autonomous\s+security|cybersecurity|soc\s+platform|siem|endpoint\s+security|threat\s+detection|ransomware|malware|zero[- ]trust|phishing)\b/i.test(hayLower) &&
+    !/\b(?:self[- ]driving|robotaxi|waymo|cruise|lidar|vehicle|automotive|car|cars|truck|humanoid)\b/i.test(hayLower)
+  ) {
+    return true;
+  }
+  // 3. Pension / retirement finance != human-interest teacher/coach/athlete career retirement
+  if (
+    /\b(?:pension|pensions|retirement\s+(?:planning|savings|fund|funds|income|policy|system)|401\(k\)|401k|ira|superannuation|social\s+security)\b/i.test(targetContextLower) &&
+    /\b(?:(?:teacher|coach|player|athlete|quarterback|pitcher|actor|actress|singer|anchor|principal|sheriff|pastor)\s+retir(?:es?|ing|ed)|retir(?:es?|ing|ed)\s+(?:after\s+\d+\s+years|from\s+(?:teaching|coaching|the\s+nfl|the\s+nba|the\s+mlb|baseball|football|basketball|hockey|stage|screen)|(?:his|her|their)\s+jersey))\b/i.test(hayLower) &&
+    !/\b(?:pension|401\(k\)|401k|annuity|defined[- ]benefit|actuarial|retirement\s+fund|social\s+security|ira)\b/i.test(hayLower)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 const PORTLAND_OR_ANTI_RE =
   /\b(?:oregon|portland,\s*or\b|oregonlive|trimet|multnomah|willamette|pacific\s+northwest|hillsboro|beaverton|katu|kgw|koin|opb|trail\s+blazers|blazers|blue\s+star\s+donuts|voodoo\s+doughnut|powell'?s\s+books)\b/i;
 
@@ -1100,7 +1148,12 @@ export function stage1HygieneAndCluster(
           return false;
         }
         const hay = `${item.title} ${item.snippet}`.toLowerCase();
-        if (IRRELEVANT_ITEM_RE.test(hay) || IRRELEVANT_TITLE_START_RE.test((item.title || "").trim())) {
+        if (
+          IRRELEVANT_ITEM_RE.test(hay) ||
+          IRRELEVANT_TITLE_START_RE.test((item.title || "").trim()) ||
+          isNonArticlePage(item.url, item.title, item.snippet) ||
+          hasKeywordCollision(hay, `${item.interest_tag || ""} ${item.domain || ""}`.toLowerCase())
+        ) {
           filteredCount += 1;
           return false;
         }
@@ -2322,7 +2375,7 @@ function candidateToEditionArticle(cand: CandidateItem, sectionSlug: string, ind
 
 /**
  * Two-dimensional Persona Relevance Ladder (Context Ladder × Time Ladder):
- * Fill order: L0 (72h) -> L1 (72h) -> L2 (72h) -> ONLY if all 3 yield < 2 stories,
+ * Fill order: L0 (72h) -> L1 (72h) -> L2 (72h) -> ONLY if all 3 yield < 3 stories,
  * widen to 5 days (120h) in order L0 (120h) -> L1 (120h) -> L2 (120h).
  */
 export function selectWithRelevanceLadder<
@@ -2333,15 +2386,33 @@ export function selectWithRelevanceLadder<
     relevance_signal?: number;
     interest_match_label?: string;
     geo_tag?: string;
+    borrowed_field_slot?: boolean;
+    why_selected?: string;
   }
->(candidates: T[], limit: number, refTimeMs: number): Array<T & { relevance_level: "L0" | "L1" | "L2"; freshness_window: "72h" | "120h" }> {
+>(
+  candidates: T[],
+  limit: number,
+  refTimeMs: number
+): Array<
+  T & {
+    relevance_level: "L0" | "L1" | "L2";
+    freshness_window: "72h" | "120h";
+    borrowed_field_slot?: boolean;
+    why_selected?: string;
+  }
+> {
   const classifyLevel = (c: T): "L0" | "L1" | "L2" => {
     if (c.relevance_level) return c.relevance_level;
     if (c.interest_match_label || c.geo_tag || (c.relevance_signal || 0) >= 1.2) return "L0";
     if ((c.relevance_signal || 0) >= 0.45) return "L1";
     return "L2";
   };
-  type Labeled = T & { relevance_level: "L0" | "L1" | "L2"; freshness_window: "72h" | "120h" };
+  type Labeled = T & {
+    relevance_level: "L0" | "L1" | "L2";
+    freshness_window: "72h" | "120h";
+    borrowed_field_slot?: boolean;
+    why_selected?: string;
+  };
   const tiers72: Record<"L0" | "L1" | "L2", Labeled[]> = { L0: [], L1: [], L2: [] };
   const tiers120: Record<"L0" | "L1" | "L2", Labeled[]> = { L0: [], L1: [], L2: [] };
 
@@ -2362,13 +2433,102 @@ export function selectWithRelevanceLadder<
       if (out.length < limit) out.push(item);
     }
   }
-  // Widen to 120h (5 days, "Developing this week") whenever all three 72h levels yield < 3 stories!
   if (out.length < 3) {
     for (const lvl of ["L0", "L1", "L2"] as const) {
       for (const item of tiers120[lvl]) {
         if (out.length < limit) out.push(item);
       }
     }
+  }
+  return out;
+}
+
+/**
+ * Track A Quiet Beat Ladder:
+ * 1. Exact <=72h (L0 72h)
+ * 2. Exact 72-120h (L0 120h, labelled "Developing this week")
+ * 3. Related field (L1 72h -> L1 120h)
+ * 4. Borrowed field research (L2) strictly capped at <= 1/3 of limit and labelled borrowed_field_slot=true
+ * 5. Otherwise leave honest quiet/thin (never pad off-topic filler beyond 1/3)
+ */
+export function selectWithQuietBeatLadder<
+  T extends {
+    published_at: string;
+    relevance_level?: "L0" | "L1" | "L2";
+    freshness_window?: "72h" | "120h";
+    relevance_signal?: number;
+    interest_match_label?: string;
+    geo_tag?: string;
+    borrowed_field_slot?: boolean;
+    why_selected?: string;
+  }
+>(
+  candidates: T[],
+  limit: number,
+  refTimeMs: number
+): Array<
+  T & {
+    relevance_level: "L0" | "L1" | "L2";
+    freshness_window: "72h" | "120h";
+    borrowed_field_slot?: boolean;
+    why_selected?: string;
+  }
+> {
+  const classifyLevel = (c: T): "L0" | "L1" | "L2" => {
+    if (c.relevance_level) return c.relevance_level;
+    if (c.interest_match_label || c.geo_tag || (c.relevance_signal || 0) >= 1.2) return "L0";
+    if ((c.relevance_signal || 0) >= 0.45) return "L1";
+    return "L2";
+  };
+  type Labeled = T & {
+    relevance_level: "L0" | "L1" | "L2";
+    freshness_window: "72h" | "120h";
+    borrowed_field_slot?: boolean;
+    why_selected?: string;
+  };
+  const tiers72: Record<"L0" | "L1" | "L2", Labeled[]> = { L0: [], L1: [], L2: [] };
+  const tiers120: Record<"L0" | "L1" | "L2", Labeled[]> = { L0: [], L1: [], L2: [] };
+
+  for (const c of candidates) {
+    const ageH = ageHoursFromIso(c.published_at, refTimeMs);
+    if (!Number.isFinite(ageH) || ageH > 120) continue;
+    const lvl = classifyLevel(c);
+    if (ageH <= 72) {
+      tiers72[lvl].push({ ...c, relevance_level: lvl, freshness_window: "72h" });
+    } else {
+      tiers120[lvl].push({ ...c, relevance_level: lvl, freshness_window: "120h" });
+    }
+  }
+
+  const out: Labeled[] = [];
+  for (const item of tiers72.L0) {
+    if (out.length < limit) out.push(item);
+  }
+  for (const item of tiers120.L0) {
+    if (out.length < limit) out.push(item);
+  }
+  for (const item of tiers72.L1) {
+    if (out.length < limit) out.push(item);
+  }
+  if (out.length < 3) {
+    for (const item of tiers120.L1) {
+      if (out.length < limit) out.push(item);
+    }
+  }
+  const maxBorrowed = Math.max(1, Math.floor(limit / 3));
+  let borrowedAdded = 0;
+  for (const item of [...tiers72.L2, ...(out.length < 3 ? tiers120.L2 : [])]) {
+    if (out.length >= limit || borrowedAdded >= maxBorrowed) break;
+    const labelPrefix =
+      item.why_selected && /^Field context \(borrowed\):/i.test(item.why_selected)
+        ? item.why_selected
+        : `Field context (borrowed): ${item.why_selected || "Adjacent research signal"}`;
+    out.push({
+      ...item,
+      borrowed_field_slot: true,
+      why_selected: labelPrefix,
+    });
+    borrowedAdded += 1;
   }
   return out;
 }
@@ -2840,7 +3000,13 @@ function startLiveSignalsFetch(bp: Blueprint): Promise<LiveSignalsPrefetchPayloa
       ? fetchLiveQuotes(tickers).catch(() => ({ quotes: {}, source: "Yahoo Finance", fetched_at: "" }))
       : Promise.resolve({ quotes: {}, source: "Yahoo Finance", fetched_at: "" }),
     activeCities.length > 0
-      ? Promise.all(activeCities.map((c) => fetchWeatherForCity(c.name, c.lat, c.lon, c.country_code).catch(() => null)))
+      ? (() => {
+          const primaryWeatherCities = activeCities.filter((c) => c.role !== "roots");
+          const weatherTargets = primaryWeatherCities.length > 0 ? primaryWeatherCities : activeCities;
+          return Promise.all(
+            weatherTargets.map((c) => fetchWeatherForCity(c.name, c.lat, c.lon, c.country_code).catch(() => null))
+          );
+        })()
       : Promise.resolve([]),
   ]).then(([fetchedNews, quotesRes, weatherArr]) => ({
     liveNews: fetchedNews,
@@ -2995,6 +3161,7 @@ function matchesInterestText(hayLower: string, interest: string): boolean {
   const hayNorm = stripDiacriticsLower(hayLower);
   const clean = stripDiacriticsLower(interest).trim();
   if (clean.length < 2) return false;
+  if (hasKeywordCollision(hayNorm, clean)) return false;
   const localCityMatch = clean.match(/^(.+?)\s+local$/i);
   if (localCityMatch) {
     const cityBase = localCityMatch[1].split(",")[0].trim();
@@ -3261,7 +3428,13 @@ export async function compileEditionFromPool(
   const passesPressroomGate = (it: PoolItem): boolean => {
     if (exclusionGuard.isExcluded(it)) return false;
     const hayRaw = `${it.title} ${it.snippet || ""}`;
-    if (IRRELEVANT_ITEM_RE.test(hayRaw) || IRRELEVANT_TITLE_START_RE.test((it.title || "").trim())) return false;
+    if (
+      IRRELEVANT_ITEM_RE.test(hayRaw) ||
+      IRRELEVANT_TITLE_START_RE.test((it.title || "").trim()) ||
+      isNonArticlePage(it.url, it.title, it.snippet)
+    ) {
+      return false;
+    }
     if (LOCAL_CRIME_BLOTTER_RE.test(hayRaw)) return false;
     const ageH = ageHoursFromIso(extractEarlierSourceDateIso(it.url, it.snippet || "", it.published_at || ""), nowMs);
     if (!Number.isFinite(ageH) || ageH < -1.0 || ageH > 120.0) return false;
@@ -3877,6 +4050,10 @@ export async function compileEditionFromPool(
           totalFilteredCount += 1;
           return false;
         }
+        if (hasKeywordCollision(`${f.title} ${f.snippet}`.toLowerCase(), `${sec.title} ${nonLocalChecklist.join(" ")}`.toLowerCase())) {
+          totalFilteredCount += 1;
+          return false;
+        }
         if (hasChecklist && isUmbrellaSec && f.content_type !== "podcast_brief") {
           const hay = `${f.title} ${f.snippet}`.toLowerCase();
           const hasExplicitTag = Boolean(f.interest_tag && !/\blocal\b/i.test(f.interest_tag));
@@ -4125,12 +4302,18 @@ export async function compileEditionFromPool(
     const isPodcastPulseSec = sec.slug === "podcast_pulse";
     const isOutsideBubbleSec = sec.slug === "outside_bubble" || Boolean(sec.is_outside_bubble_section);
     const rawChosen = selectedBySlug[sec.slug] || [];
-    // Edition-wide cross-section dedupe: never deliver the same URL or near-duplicate event in two sections
+    // Edition-wide cross-section dedupe + Track A quiet-beat borrowed cap (<= 1/3 borrowed field research)
     const chosen: CandidateItem[] = [];
+    const maxBorrowedInSec = Math.max(1, Math.floor((sec.stories || 3) / 3));
+    let borrowedInSec = 0;
     for (const cand of rawChosen) {
       const uKey = normalizeArticleKey(cand.url, cand.title);
       if (editionSeenUrlKeys.has(uKey)) continue;
       if (editionSeenTitles.some((prev) => areNearDuplicateEvents(prev, cand.title))) continue;
+      if (!isLocalSec && !isOutsideBubbleSec && !isPodcastPulseSec && cand.borrowed_field_slot) {
+        if (borrowedInSec >= maxBorrowedInSec) continue;
+        borrowedInSec += 1;
+      }
       editionSeenUrlKeys.add(uKey);
       editionSeenTitles.push(cand.title);
       chosen.push(cand);
@@ -4819,6 +5002,25 @@ Return ONLY valid JSON:
     }
   }
 
+  const formatQuotePriceWithCurrency = (sym: string, rawPrice: string): string => {
+    const p = (rawPrice || "").trim();
+    if (!p || p === "Watchlist") return p;
+    const upper = sym.toUpperCase();
+    const bareNum = p.replace(/^\$/, "");
+    if (/^\d/.test(bareNum)) {
+      if (upper.endsWith(".L")) return `£${bareNum}`;
+      if (upper.endsWith(".AX")) return `A$${bareNum}`;
+      if (upper.endsWith(".NZ")) return `NZ$${bareNum}`;
+      if (upper.endsWith(".TO") || upper.endsWith(".V")) return `C$${bareNum}`;
+      if (upper.endsWith(".SW")) return `CHF ${bareNum}`;
+      if (upper.endsWith(".T")) return `¥${bareNum}`;
+      if (upper.endsWith(".NS") || upper.endsWith(".BO")) return `₹${bareNum}`;
+      if (/\.(?:PA|DE|AS|MI|MC|BR|HE)$/.test(upper)) return `€${bareNum}`;
+      if (upper.endsWith(".HK")) return `HK$${bareNum}`;
+    }
+    return p;
+  };
+
   // Compute Coverage Receipt & Watchlist provenance BEFORE Front Page so Front Page sees honest quiet beats!
   const poolQuotes = effectiveMarketQuotes;
   const stockQuotes: StockQuote[] = blueprint.profile.watchlist
@@ -4829,7 +5031,7 @@ Return ONLY valid JSON:
       return {
         symbol: sym,
         label: sym,
-        price: q.price,
+        price: formatQuotePriceWithCurrency(sym, q.price),
         change_pct: q.change_pct || "",
         is_up: Boolean(q.is_up),
       };
@@ -4985,11 +5187,19 @@ Return ONLY valid JSON:
     .map((s) => ({ slug: s.slug, secTitle: s.title, art: s.articles.find((a) => a.is_outside_bubble) }))
     .find((x) => Boolean(x.art));
 
+  const hasLiteralReaderName = Boolean(
+    blueprint.profile.name &&
+      blueprint.profile.name.trim().length > 0 &&
+      !/^reader$/i.test(blueprint.profile.name.trim())
+  );
+
   let frontHeadline = topLead
     ? secondLead && frontLeadSecs[1]
       ? `${cleanHeadlineFragment(topLead.box_headline, 8)} — Plus ${frontLeadSecs[1].title}`
       : `${frontLeadSecs[0].title}: ${cleanHeadlineFragment(topLead.box_headline, 9)}`
-    : `Morning Briefing for ${blueprint.profile.name}`;
+    : hasLiteralReaderName
+      ? `Morning Briefing for ${blueprint.profile.name}`
+      : `Today's Morning Briefing`;
 
   const detFrontParas: string[] = [];
   if (topLead && frontLeadSecs[0]) {
@@ -5217,8 +5427,8 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
     date_display: dateDisplay,
     title: "The Morning Gazette",
     motto: `Calm, Finite & Personal — ${editionPeriod}`,
-    reader_name: blueprint.profile.name,
-    edition_label: `${blueprint.profile.name}'s ${editionPeriod}`,
+    reader_name: hasLiteralReaderName ? blueprint.profile.name : "",
+    edition_label: hasLiteralReaderName ? `${blueprint.profile.name}'s ${editionPeriod}` : editionPeriod,
     weather,
     secondary_weather: secondaryWeather,
     extra_weather: extraWeather,
