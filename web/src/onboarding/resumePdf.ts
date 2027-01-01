@@ -1870,14 +1870,14 @@ export function inferSmartCitiesAndRoots(
     }
     const isIndiaCity = entry.city.name.endsWith(", IN");
     const nearRootsRe = new RegExp(
-      `(?:(?:attended\\s+)?(?:high|secondary)\\s+school\\s*(?:,|in\\s+)|vidyalaya|jr\\.?\\s+college|hometown|born\\s+in|grew\\s+up|originally\\s+from|roots\\s+in|native\\s+of|parents\\s+(?:still\\s+)?live|family\\s+(?:still\\s+)?(?:in|lives)|previously\\s+(?:worked|lived|based|in)|formerly\\s+(?:in|at|based\\s+in)|past\\s+(?:role|job|work)\\s+in|graduated\\s+from|studied\\s+in|moved\\s+from|relocated\\s+from|visited|travel(?:ed|ing)\\s+to|conference\\s+in).{0,60}${escapedPat}|${escapedPat}.{0,45}(?:hometown|vidyalaya|jr\\.?\\s+college)`,
+      `(?:(?:attended\\s+)?(?:high|secondary)\\s+school\\s*(?:,|in\\s+)|vidyalaya|jr\\.?\\s+college|hometown|born\\s+in|grew\\s+up|originally\\s+from|roots\\s+in|native\\s+of|parents\\s+(?:still\\s+)?live|family\\s+(?:still\\s+)?(?:in|lives)|previously\\s+(?:worked|lived|based|in)|formerly\\s+(?:in|at|based\\s+in)|past\\s+(?:role|job|work)\\s+in|graduated\\s+from|studied\\s+in|moved\\s+from|relocated\\s+from|visited|travel(?:ed|ing)\\s+to|conference\\s+in)[^.;!?\\n]{0,60}${escapedPat}|${escapedPat}[^.;!?\\n]{0,45}(?:hometown|vidyalaya|jr\\.?\\s+college)`,
       "i"
     );
     const hasExplicitCurrentCue = new RegExp(
       `\\b(?:living\\s+in|live\\s+in|based\\s+in|located\\s+in|working\\s+in|residing\\s+in|near|currently\\s+in)\\s+${escapedPat}\\b`,
       "i"
     ).test(rawText);
-    const isRootsMatch = nearRootsRe.test(rawText);
+    const isRootsMatch = !hasExplicitCurrentCue && nearRootsRe.test(rawText);
     if (isIndiaCity && isRootsMatch && !rootsCountry) rootsCountry = "India";
     const firstMatch = new RegExp(`\\b${escapedPat}\\b`, "i").exec(rawText);
     const firstIndex = firstMatch ? firstMatch.index : 999999;
@@ -3618,6 +3618,17 @@ Return ONLY valid JSON:
   // 6. English-only V1: clear requested_language so Verify never promises undelivered non-English editions
   if (next.profile.requested_language) {
     delete next.profile.requested_language;
+  }
+
+  // 7. Global watchlist hygiene: strip macro/agency/exchange acronyms regardless of intake path
+  if (Array.isArray(next.profile.watchlist) && next.profile.watchlist.length > 0) {
+    next.profile.watchlist = Array.from(
+      new Set(
+        next.profile.watchlist
+          .map((t) => String(t || "").trim().toUpperCase())
+          .filter((t) => TICKER_SCHEMA_RE.test(t) && !NON_TICKER_ACRONYMS.has(t))
+      )
+    ).slice(0, 15);
   }
 
   return clampBlueprintToSchema(next);

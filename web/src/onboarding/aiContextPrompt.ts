@@ -5,7 +5,7 @@ import {
   type PoliticsBusinessBias,
   type SourcesCatalog,
 } from "../schema/blueprint";
-import { inferBlueprintFromText } from "./resumePdf";
+import { inferBlueprintFromText, NON_TICKER_ACRONYMS } from "./resumePdf";
 
 /**
  * Tailored copy-paste prompt users can drop into ChatGPT, Claude, or Gemini
@@ -444,7 +444,7 @@ export function parseAiContextResponse(
   ];
   const tickers = sanitizeStringArray(rawWatchlistInput, 12, 12)
     .map((t) => t.toUpperCase())
-    .filter((t) => /^[A-Z0-9^.=_-]{1,12}$/.test(t));
+    .filter((t) => /^[A-Z0-9^.=_-]{1,12}$/.test(t) && !NON_TICKER_ACRONYMS.has(t));
   next.profile.watchlist = Array.from(new Set(tickers)).slice(0, 15);
 
   const goals = sanitizeStringArray(parsedJson.growth_goals, 8, 120);

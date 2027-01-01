@@ -162,6 +162,17 @@ export interface BuildTelemetry {
     do_rpc_count: number;
   };
   beat_coverage: BeatCoverageEntry[];
+  invocation_trace?: {
+    quiet_beat_ladder_calls: number;
+    borrowed_field_capped_count: number;
+    non_article_filtered_count: number;
+    keyword_collision_filtered_count: number;
+    no_reader_sanitized: boolean;
+    roots_cities_count: number;
+    watchlist_count: number;
+    receipt_delivered_story_count: number;
+    dedupe_final_sweep_removed: number;
+  };
   ranker_shadow?: {
     policy: V0SelectionPolicy;
     threshold: number;

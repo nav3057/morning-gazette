@@ -517,6 +517,7 @@ export function detectMajorWorldEvents(
     // Filter out non-English headlines and low-tier aggregator noise from World's Front Page
     if (WFP_NON_ENGLISH_OR_LOW_TIER_RE.test(it.source || "")) return false;
     if (WFP_NON_ENGLISH_TITLE_RE.test(it.title || "")) return false;
+    if (isNonArticlePage(it.url, it.title, it.snippet)) return false;
     const ageH = ageHoursFromIso(it.published_at, nowMs);
     return Number.isFinite(ageH) && ageH <= 24;
   });
@@ -2465,7 +2466,8 @@ export function selectWithQuietBeatLadder<
 >(
   candidates: T[],
   limit: number,
-  refTimeMs: number
+  refTimeMs: number,
+  hasPersonalBeats = true
 ): Array<
   T & {
     relevance_level: "L0" | "L1" | "L2";
@@ -2478,6 +2480,7 @@ export function selectWithQuietBeatLadder<
     if (c.relevance_level) return c.relevance_level;
     if (c.interest_match_label || c.geo_tag || (c.relevance_signal || 0) >= 1.2) return "L0";
     if ((c.relevance_signal || 0) >= 0.45) return "L1";
+    if (!hasPersonalBeats) return "L1";
     return "L2";
   };
   type Labeled = T & {
@@ -3425,13 +3428,21 @@ export async function compileEditionFromPool(
   const userCityShortsNorm = activeCitiesForGeo
     .map((c) => stripDiacriticsLower(c.name.split(",")[0].trim()))
     .filter((s) => s.length >= 3);
+  let quietBeatLadderCalls = 0;
+  let borrowedFieldCappedCount = 0;
+  let nonArticleFilteredCount = 0;
+  let keywordCollisionFilteredCount = 0;
+  let dedupeFinalSweepRemoved = 0;
   const passesPressroomGate = (it: PoolItem): boolean => {
     if (exclusionGuard.isExcluded(it)) return false;
     const hayRaw = `${it.title} ${it.snippet || ""}`;
+    if (isNonArticlePage(it.url, it.title, it.snippet)) {
+      nonArticleFilteredCount += 1;
+      return false;
+    }
     if (
       IRRELEVANT_ITEM_RE.test(hayRaw) ||
-      IRRELEVANT_TITLE_START_RE.test((it.title || "").trim()) ||
-      isNonArticlePage(it.url, it.title, it.snippet)
+      IRRELEVANT_TITLE_START_RE.test((it.title || "").trim())
     ) {
       return false;
     }
@@ -3979,8 +3990,11 @@ export async function compileEditionFromPool(
       finalistsLimit: isOutsideBubbleSec ? 15 : 18,
       refTimeMs: nowMs,
     });
+    const hasPersonalBeatSignals =
+      (blueprint.profile.checklist_interests || []).length > 0;
     if (!isOutsideBubbleSec) {
-      finalists = selectWithRelevanceLadder(finalists, 18, nowMs);
+      quietBeatLadderCalls += 1;
+      finalists = selectWithQuietBeatLadder(finalists, 18, nowMs, hasPersonalBeatSignals);
     }
 
     // Strict Relevance Floor:
@@ -4052,6 +4066,7 @@ export async function compileEditionFromPool(
         }
         if (hasKeywordCollision(`${f.title} ${f.snippet}`.toLowerCase(), `${sec.title} ${nonLocalChecklist.join(" ")}`.toLowerCase())) {
           totalFilteredCount += 1;
+          keywordCollisionFilteredCount += 1;
           return false;
         }
         if (hasChecklist && isUmbrellaSec && f.content_type !== "podcast_brief") {
@@ -4084,13 +4099,15 @@ export async function compileEditionFromPool(
           extraAntiRegexes,
           globalPickedTokens,
         });
-        const scored120 = selectWithRelevanceLadder(
+        quietBeatLadderCalls += 1;
+        const scored120 = selectWithQuietBeatLadder(
           stage2ScoreFinalists(widened120, blueprint, sec.title, tasteProfile, {
             finalistsLimit: 18,
             refTimeMs: nowMs,
           }),
           18,
-          nowMs
+          nowMs,
+          hasPersonalBeatSignals
         );
         const existingIds = new Set(finalists.map((f) => f.cand_id));
         for (const cand of scored120) {
@@ -4098,6 +4115,11 @@ export async function compileEditionFromPool(
           if (existingIds.has(cand.cand_id)) continue;
           if (cand.freshness_window !== "120h") continue;
           const hay = `${cand.title} ${cand.snippet}`.toLowerCase();
+          if (hasKeywordCollision(hay, `${sec.title} ${nonLocalChecklist.join(" ")}`.toLowerCase())) {
+            totalFilteredCount += 1;
+            keywordCollisionFilteredCount += 1;
+            continue;
+          }
           const matchesSpecific =
             !hasChecklist ||
             !isUmbrellaSec ||
@@ -4306,16 +4328,26 @@ export async function compileEditionFromPool(
     const chosen: CandidateItem[] = [];
     const maxBorrowedInSec = Math.max(1, Math.floor((sec.stories || 3) / 3));
     let borrowedInSec = 0;
+    const pendingSeenUrlKeys: string[] = [];
+    const pendingSeenTitles: string[] = [];
     for (const cand of rawChosen) {
       const uKey = normalizeArticleKey(cand.url, cand.title);
-      if (editionSeenUrlKeys.has(uKey)) continue;
-      if (editionSeenTitles.some((prev) => areNearDuplicateEvents(prev, cand.title))) continue;
+      if (editionSeenUrlKeys.has(uKey) || pendingSeenUrlKeys.includes(uKey)) continue;
+      if (
+        editionSeenTitles.some((prev) => areNearDuplicateEvents(prev, cand.title)) ||
+        pendingSeenTitles.some((prev) => areNearDuplicateEvents(prev, cand.title))
+      ) {
+        continue;
+      }
       if (!isLocalSec && !isOutsideBubbleSec && !isPodcastPulseSec && cand.borrowed_field_slot) {
-        if (borrowedInSec >= maxBorrowedInSec) continue;
+        if (borrowedInSec >= maxBorrowedInSec) {
+          borrowedFieldCappedCount += 1;
+          continue;
+        }
         borrowedInSec += 1;
       }
-      editionSeenUrlKeys.add(uKey);
-      editionSeenTitles.push(cand.title);
+      pendingSeenUrlKeys.push(uKey);
+      pendingSeenTitles.push(cand.title);
       chosen.push(cand);
     }
 
@@ -4330,6 +4362,8 @@ export async function compileEditionFromPool(
     if (poolHasAnyContent && chosen.length === 0) {
       continue;
     }
+    for (const k of pendingSeenUrlKeys) editionSeenUrlKeys.add(k);
+    for (const t of pendingSeenTitles) editionSeenTitles.push(t);
 
     const articles = chosen.map((c, i) => {
       const art = candidateToEditionArticle(c, sec.slug, i + 1);
@@ -4567,10 +4601,22 @@ export async function compileEditionFromPool(
         const key = normalizeArticleKey(art.url, art.title);
         const canonUrl = art.url ? canonicalUrlKey(art.url) : "";
         const toks = titleTokens(art.title);
-        if (finalSeenKeys.has(key)) continue;
-        if (canonUrl && finalSeenCanonicalUrls.has(canonUrl)) continue;
-        if (finalSeenTitles.some((t) => areNearDuplicateEvents(t, art.title))) continue;
-        if (finalSeenTokenSets.some((prevToks) => isSameEvent(prevToks, toks))) continue;
+        if (finalSeenKeys.has(key)) {
+          dedupeFinalSweepRemoved += 1;
+          continue;
+        }
+        if (canonUrl && finalSeenCanonicalUrls.has(canonUrl)) {
+          dedupeFinalSweepRemoved += 1;
+          continue;
+        }
+        if (finalSeenTitles.some((t) => areNearDuplicateEvents(t, art.title))) {
+          dedupeFinalSweepRemoved += 1;
+          continue;
+        }
+        if (finalSeenTokenSets.some((prevToks) => isSameEvent(prevToks, toks))) {
+          dedupeFinalSweepRemoved += 1;
+          continue;
+        }
 
         finalSeenKeys.add(key);
         if (canonUrl) finalSeenCanonicalUrls.add(canonUrl);
@@ -5080,8 +5126,9 @@ Return ONLY valid JSON:
       art.developing_this_week = true;
     }
     const isDirectCity = Boolean(orig?.geo_match_label && /^City dispatch/i.test(orig.geo_match_label));
+    // Strictly factual source fields only (exclude LLM-rewritten box_headline/summary_paragraphs so live AI never causes false-covered)
     const factualHay = stripDiacriticsLower(
-      `${art.title} ${art.box_headline} ${art.rss_summary} ${art.source || ""}${isDirectCity && orig?.geo_tag ? ` ${orig.geo_tag}` : ""}`
+      `${art.title} ${art.rss_summary} ${art.source || ""}${isDirectCity && orig?.geo_tag ? ` ${orig.geo_tag}` : ""}`
     );
     const matchedForStory: string[] = [];
     for (const interest of interestsToAudit) {
@@ -5144,7 +5191,8 @@ Return ONLY valid JSON:
     const deliveredCityHit =
       droppedCity.length >= 3 &&
       allSelectedArticles.some(({ art, orig }) => {
-        const hay = `${art.title} ${art.box_headline} ${art.rss_summary} ${orig?.geo_tag || ""}`.toLowerCase();
+        const isDirect = Boolean(orig?.geo_match_label && /^City dispatch/i.test(orig.geo_match_label));
+        const hay = `${art.title} ${art.rss_summary}${isDirect && orig?.geo_tag ? ` ${orig.geo_tag}` : ""}`.toLowerCase();
         return keywordMatchesBounded(hay, droppedCity);
       });
     if (!deliveredCityHit) {
@@ -5567,6 +5615,17 @@ Return ONLY valid JSON: { "headline": "Bold 6-10 word front-page headline", "par
       do_rpc_count: telemSnap.doRpcCount,
     },
     beat_coverage: beatCoverage,
+    invocation_trace: {
+      quiet_beat_ladder_calls: quietBeatLadderCalls,
+      borrowed_field_capped_count: borrowedFieldCappedCount,
+      non_article_filtered_count: nonArticleFilteredCount,
+      keyword_collision_filtered_count: keywordCollisionFilteredCount,
+      no_reader_sanitized: !hasLiteralReaderName,
+      roots_cities_count: blueprint.profile.cities.filter((c) => c.role === "roots").length,
+      watchlist_count: blueprint.profile.watchlist.length,
+      receipt_delivered_story_count: allSelectedArticles.length,
+      dedupe_final_sweep_removed: dedupeFinalSweepRemoved,
+    },
     ...(rankerShadow ? { ranker_shadow: rankerShadow } : {}),
   });
 

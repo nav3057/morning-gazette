@@ -43,10 +43,14 @@ export function getNextEditionSchedule(now: Date = new Date()): {
 }
 
 function getSafeMastheadReaderName(edition: Edition): string {
+  const cleaned =
+    edition.reader_name && !/^reader$/i.test(edition.reader_name.trim())
+      ? edition.reader_name.trim()
+      : "";
   if (edition.is_demo) {
-    return edition.reader_name || "One Reader";
+    return cleaned || "Personal Edition";
   }
-  const raw = (edition.reader_name || "You").trim();
+  const raw = cleaned || "You";
   // Share card uses first name only so personal/company details never leak
   const firstToken = raw.split(/[\s(]/)[0]?.trim();
   return firstToken || "You";
